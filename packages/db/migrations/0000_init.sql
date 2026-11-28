@@ -53,6 +53,6 @@ CREATE TABLE "users" (
 ALTER TABLE "exercise_completions" ADD CONSTRAINT "exercise_completions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "exercise_starts" ADD CONSTRAINT "exercise_starts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "exercise_completions_user_exercise_idx" ON "exercise_completions" USING btree ("user_id","exercise_id","finished_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "exercise_completions_user_exercise_idx" ON "exercise_completions" USING btree ("user_id","exercise_id","finished_at");--> statement-breakpoint
 CREATE INDEX "subscriptions_user_idx" ON "subscriptions" USING btree ("user_id");--> statement-breakpoint
 CREATE VIEW "public"."exercise_badges" AS (select "user_id", "exercise_id", min("finished_at") as "earned_at" from "exercise_completions" group by "exercise_completions"."user_id", "exercise_completions"."exercise_id");

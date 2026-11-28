@@ -10,12 +10,13 @@ interface Props {
     description: string;
     heading: string;
     testid: string;
+    noindex?: boolean;
 }
 
-const { title, description, heading, testid } = Astro.props;
+const { title, description, heading, testid, noindex = false } = Astro.props;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} noindex={noindex}>
     <Nav />
     <main class="wrap page" id="main" data-testid={testid}>
         <h1>{heading}</h1>

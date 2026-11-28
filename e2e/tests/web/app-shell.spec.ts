@@ -11,6 +11,7 @@ import {
     LOCK,
     openExercise,
     pending,
+    proWhenGated,
     personaProgress,
     rail,
     railTab,
@@ -166,6 +167,7 @@ test.describe("APP-SHELL Top bar, location box, badge count, account menu, icon 
         setKeyboard,
     }) => {
         pending("APP-PROGRESS", "APP-DONE");
+        await proWhenGated(page);
         const catalog = await readOutline(page);
         const courses = await readCourseMap(page);
         const progress = personaProgress("midway", catalog);

@@ -1,10 +1,24 @@
 import { test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Os } from "./keys";
+import { isLive } from "./pending";
 import { FIXED_NOW, personaProgress, settings, STORAGE } from "./progress";
 import type { CatalogOutline, LocalProgress, Persona } from "./progress";
+import { signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
 
 const SEEDED = "cellwise.e2e.seeded";
+
+/**
+ * The app journeys play "Lock it with $", which is a Pro exercise. Until plan limits exist they
+ * run signed out; once BILL-GATE or API-CONTENT is live, this signs the context in as Pro first,
+ * so the journeys keep testing the player rather than the paywall. Seeded browser progress then
+ * reaches the account through the first sign-in merge (ACCT-MERGE).
+ */
+export async function proWhenGated(page: Page): Promise<void> {
+    if (!isLive("BILL-GATE") && !isLive("API-CONTENT")) return;
+    await page.context().setExtraHTTPHeaders({ [TEST_HEADERS.now]: FIXED_NOW.toISOString() });
+    await signInAs(page.request, testEmail(base.info(), "pro"), { plan: "pro" });
+}
 
 /**
  * Writes values into localStorage before the app's first script runs. Each seed writes once per
@@ -37,6 +51,8 @@ export interface Options {
     clockAt: Date | null;
     /** Page errors and console errors a test expects, which don't fail it. */
     allowedErrors: readonly (string | RegExp)[];
+    /** Runs proWhenGated before the test, for spec files that play Pro exercises signed out. */
+    pro: boolean;
 }
 
 export interface Fixtures {
@@ -61,11 +77,13 @@ const allowed = (text: string, list: Options["allowedErrors"]) =>
 export const test = base.extend<Fixtures & Options>({
     clockAt: [FIXED_NOW, { option: true }],
     allowedErrors: [[], { option: true }],
+    pro: [false, { option: true }],
 
     // Every page starts on the fixed clock, and fails its test on an uncaught error or a console
     // error, so a screen that throws can't pass on the static title alone.
-    page: async ({ page, clockAt, allowedErrors }, use) => {
+    page: async ({ page, clockAt, allowedErrors, pro }, use) => {
         if (clockAt) await page.clock.install({ time: clockAt });
+        if (pro) await proWhenGated(page);
         const errors: string[] = [];
         page.on("pageerror", (error) => {
             if (!allowed(error.message, allowedErrors)) errors.push(`pageerror: ${error.message}`);

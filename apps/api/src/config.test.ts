@@ -40,6 +40,10 @@ describe("loadConfig", () => {
     });
 
     it.each([
+        { NODE_ENV: "production" },
+        { NODE_ENV: "production", WEB_URL: "https://app.cellwise.test" },
+        { NODE_ENV: "production", DATABASE_URL: "postgres://u:p@db:5432/cellwise" },
+        { NODE_ENV: "production", WEB_URL: "https://app.cellwise.test", DATABASE_URL: "" },
         { PORT: "nope" },
         { PORT: "70000" },
         { DATABASE_URL: "mysql://x@y/z" },

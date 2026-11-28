@@ -21,6 +21,9 @@ import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-KEYBOARD. Reference: simple/app.js isMac, K, keyStr, MOD.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 const keyboard = (page: Page, os: Os) => item(page, SETTINGS.keyboardOption, ATTR.value, os);
 
 /** The help line on a fix step, from the reference's fix format. */

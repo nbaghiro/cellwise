@@ -17,7 +17,7 @@ surface("FMT-GUIDED", () => {
     test("FMT-GUIDED-01 the step shows its kicker, task, sheet and the pointing tip", async ({
         page,
     }) => {
-        await expect(tid(page, PLAYER.stepLabel)).toHaveText("Do it");
+        await expect(tid(page, PLAYER.kicker)).toHaveText("Do it");
         await expect(tid(page, PLAYER.stepTitle)).toHaveText("Subtotal for one row");
         await expect(tid(page, PLAYER.task)).toHaveText(
             "In D2, multiply the price by the quantity.",

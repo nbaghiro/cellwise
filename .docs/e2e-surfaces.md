@@ -88,6 +88,19 @@ surface has a journey here with no test.
 milestones), so a worker can watch its surface go green before flipping it.
 `CELLWISE_E2E_FORCE=all` runs everything.
 
+### The model exercise and plan limits
+
+The app journeys play "Lock it with $" (`formulas/lock-it-with-dollar`), which is a Pro exercise
+once plan limits exist (BILL-GATE, API-CONTENT). Until either surface is live they run signed out.
+Spec files about the player (APP-DONE, APP-EXERCISE, APP-HINTS, APP-STEPSTRIP, APP-POSTMARK,
+APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS) set `test.use({ pro: true })`, and single journeys
+elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`. Both do
+nothing until BILL-GATE or API-CONTENT is live, then sign the context in as Pro through the
+stand-in before the page opens; seeded browser progress reaches the account through the first
+sign-in merge (ACCT-MERGE). APP-PROGRESS stays signed out, since browser storage is what it tests:
+when BILL-GATE goes live, its journeys that play Lock it move to a free exercise with a scripted
+solution, such as `formulas/order-of-operations`.
+
 ### Test ids and attributes
 
 Every region or control a journey touches has a `data-testid` from
@@ -98,6 +111,11 @@ a grid cell is `data-testid="grid-cell" data-addr="B2"`. States that tests read 
 yet, step done or current, check passed or failed, toggles on or off) are on `data-state`, with
 the values listed on `ATTR.state`. `item(scope, id, attr, value)` in `e2e/src/support/testid.ts`
 finds one.
+
+Two player ids are easy to mix up. `PLAYER.stepLabel` is "Step n of N" in the exercise player
+(layout B), and `PLAYER.kicker` is the format's kicker ("Predict", "Do it", "New idea") that the
+format harness shows above each sample. `PLAYER.root` carries the misses counted so far on
+`ATTR.misses`, which the format journeys read for "no miss" and "one miss".
 
 Journeys still prefer roles and accessible names where they exist (`getByRole("button", { name:
 "Check" })`), because that also tests the labels. Test ids are for regions without a role and for
@@ -559,7 +577,7 @@ steps without a Check button.
 | APP-EXERCISE-04 | Type a wrong formula into the target cell                     | Feedback updates to the specific miss (`data-state="live"`), and the step doesn't pass       |
 | APP-EXERCISE-05 | Type the right formula                                        | Step passes: feedback `data-state="ok"`, cells marked ok, the primary button appears as Continue (Finish on the last step) |
 | APP-EXERCISE-06 | Press Continue                                                | Next step renders; progress marks step 1 done and step 2 now                                 |
-| APP-EXERCISE-07 | Step with a Check button (challenge, assemble): press Check with a wrong answer | Feedback `data-state="bad"` with the reason; the grid shakes; the miss is counted |
+| APP-EXERCISE-07 | Step with a Check button (challenge, assemble): press Check with a wrong answer | Feedback `data-state="bad"` with the reason; the grid shakes (a running animation whose keyframes name contains "shake", not the reveal flashes); the miss is counted |
 | APP-EXERCISE-08 | Read-only step (concept)                                      | Button reads Continue straight away; feedback reads "Read it, then continue."                |
 | APP-EXERCISE-09 | Press `PLAYER.close` mid-exercise                             | Returns to the exercise's unit; the exercise shows as Started there and in Continue          |
 | APP-EXERCISE-10 | Open an already earned exercise                               | Badge chip reads "Badge earned"; the exercise plays normally                                  |
@@ -608,7 +626,7 @@ Reference: `simple/simple.js` `initExercise` `onDone`.
 
 | Id          | Steps                                                         | Expected                                                                                      |
 | ----------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| APP-DONE-01 | Fresh: finish an exercise without hints                       | `DONE.badge` shows the postmark at 140px, dated today, with a burst; kicker "Badge earned"; title; "This badge is now on your profile. You didn't need a hint." |
+| APP-DONE-01 | Fresh: finish an exercise without hints                       | `DONE.badge` shows the postmark at 140px, dated today, with a burst (`DONE.burst`); kicker "Badge earned"; title; "This badge is now on your profile. You didn't need a hint." |
 | APP-DONE-02 | Read the stats                                                | `DONE.time` as m:ss, `DONE.hints` "0 hints", `DONE.unitProgress` "1/N in <Unit>", and the unit's badge row with this one earned |
 | APP-DONE-03 | Read the footer                                               | "Next in <Unit>: <title> Or pick anything else from the library."; button "Next exercise"     |
 | APP-DONE-04 | Press Next exercise                                           | The next not-done exercise in the unit opens                                                  |
@@ -784,7 +802,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 
 | Id             | Steps                        | Expected                                                                                  |
 | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
-| FMT-CONCEPT-01 | Open the concept sample      | Kicker "New idea", title, concept text and an example in `FMT.concept.example`            |
+| FMT-CONCEPT-01 | Open the concept sample      | `PLAYER.kicker` "New idea", title, concept text and an example in `FMT.concept.example`            |
 | FMT-CONCEPT-02 | Read the footer              | "Try the example on the right, then continue." (or the step's own line); button Continue  |
 | FMT-CONCEPT-03 | Press Continue               | The next step renders; no miss or hint is counted                                         |
 
@@ -792,7 +810,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 
 | Id            | Steps                                                         | Expected                                                                         |
 | ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| FMT-GUIDED-01 | Open the sample                                               | Kicker "Do it", task, grid, and "While typing a formula, click a cell to insert its reference. Drag to insert a range." |
+| FMT-GUIDED-01 | Open the sample                                               | `PLAYER.kicker` "Do it", task, grid, and "While typing a formula, click a cell to insert its reference. Drag to insert a range." |
 | FMT-GUIDED-02 | Enter the right formula by typing                             | Passes as soon as it's committed; target cells marked ok                         |
 | FMT-GUIDED-03 | Enter it by pointing (type `=`, click cells)                  | Passes the same way                                                              |
 | FMT-GUIDED-04 | Type a value instead of a formula                             | Doesn't pass; the live line names the cell and says it's a typed value           |
@@ -803,13 +821,13 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 
 | Id             | Steps                                              | Expected                                                                                 |
 | -------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| FMT-PREDICT-01 | Open the options sample                            | Kicker "Predict", the sheet read-only, the question and numbered options as a radiogroup |
-| FMT-PREDICT-02 | Press Check with nothing picked                    | "Pick an answer first. Number keys work too."; no miss counted                           |
+| FMT-PREDICT-01 | Open the options sample                            | `PLAYER.kicker` "Predict", the sheet read-only, the question and numbered options as a radiogroup |
+| FMT-PREDICT-02 | Press Check with nothing picked                    | "Pick an answer first. Number keys work too."; no miss counted (`ATTR.misses` stays "0") |
 | FMT-PREDICT-03 | Press 2                                            | Option 2 selected, `aria-checked="true"`                                                 |
 | FMT-PREDICT-04 | Check the right answer                             | "Right." with the explanation; the reveal fills the sheet cell by cell and marks them ok |
-| FMT-PREDICT-05 | Check a wrong answer                               | "Not quite. It's <answer>." with the explanation; options disabled, right one marked right, picked one wrong; button Continue; one miss |
+| FMT-PREDICT-05 | Check a wrong answer                               | "Not quite. It's <answer>." with the explanation; options disabled, right one marked right, picked one wrong; button Continue; one miss (`ATTR.misses` is "1") |
 | FMT-PREDICT-06 | Typed-number sample: press Enter with an empty box | "Type a number first."                                                                   |
-| FMT-PREDICT-07 | Type "$1,250" for an answer of 1250                | Accepted: `$`, commas, `%` and spaces are ignored; within 0.005 counts                   |
+| FMT-PREDICT-07 | Type " $1,250 ", "1250%", "12 50" and "1250.004" for an answer of 1250 | Each accepted with no miss: `$`, commas, `%` and spaces are ignored; within 0.005 counts |
 
 ### FMT-EXPLORE
 
@@ -826,7 +844,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 
 | Id         | Steps                                              | Expected                                                                                |
 | ---------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| FMT-FIX-01 | Open the sample                                    | Kicker "Fix the sheet", "Reported problems" list with "0 of N fixed", the grid           |
+| FMT-FIX-01 | Open the sample                                    | `PLAYER.kicker` "Fix the sheet", "Reported problems" list with "0 of N fixed", the grid           |
 | FMT-FIX-02 | Fix one problem                                    | Its item ticks (`data-state="done"`) with the why; count "1 of N fixed"; cell marked ok |
 | FMT-FIX-03 | Check with problems left                           | "N still open." with the first open symptom                                              |
 | FMT-FIX-04 | Hint 1                                             | "The cells with problems are outlined." and the cells get `data-state="suspect"`        |
@@ -1285,7 +1303,7 @@ unit.
 | BILL-WEBHOOK-01 | Post `checkout.session.completed` signed                      | 200; user's plan is Pro                                     |
 | BILL-WEBHOOK-02 | Post with a bad signature                                     | 400; nothing changes                                        |
 | BILL-WEBHOOK-03 | Post the same event twice                                     | Second is a no-op (idempotent by event id)                  |
-| BILL-WEBHOOK-04 | `customer.subscription.updated` to `past_due`, then `canceled` | Plan stays Pro while past due, then Free at period end      |
+| BILL-WEBHOOK-04 | `customer.subscription.updated` to `past_due`, then to `active` with `cancel_at_period_end`, then `customer.subscription.deleted` at the period end | Plan stays Pro while past due and until the period end, then Free once the subscription is deleted |
 | BILL-WEBHOOK-05 | Event for another product (no `cellwise_` metadata)           | 200 and ignored, since the Stripe account is shared         |
 | BILL-WEBHOOK-06 | Events arriving out of order                                  | The latest subscription state wins                          |
 
@@ -1345,7 +1363,7 @@ section at once, or wait for the animation to finish before checking visibility.
 
 | Id               | Steps       | Expected                                                    |
 | ---------------- | ----------- | ----------------------------------------------------------- |
-| SITE-SKELETON-01 | Open `/`    | Title contains "Cellwise"; the h1 contains the mark and "Cellwise" (replaced by SITE-HERO-01 in M7) |
+| SITE-SKELETON-01 | Open `/`    | Title contains "Cellwise"; the nav brand (`SITE.brand`) holds the mark and "Cellwise"; the page has exactly one h1 (the headline, SITE-HERO-01) |
 | SITE-SKELETON-02 | Open `/`, wait for fonts | Fonts are self-hosted: no request to Google Fonts; Manrope and Roboto Mono load, and every font file answers 200 from the site's own origin |
 | SITE-SKELETON-03 | Read the tokens          | `--primary` is `#1f4d3a` and the page background is the paper token `#f5f7f1` |
 
@@ -1512,7 +1530,7 @@ section at once, or wait for the animation to finish before checking visibility.
 
 | Id          | Steps                  | Expected                                                                  |
 | ----------- | ---------------------- | ------------------------------------------------------------------------- |
-| SITE-404-01 | (build) Open `/nothing-here` | Status 404; the site nav and footer; a line and links home and to the app |
+| SITE-404-01 | (build) Open `/nothing-here` | Status 404; noindex and no canonical link; the site nav and footer; a line and links home and to the app |
 
 ### SITE-PHONE
 
@@ -1530,8 +1548,8 @@ Run in the `api` project against the API, with the stand-ins and a test database
 
 | Id            | Steps              | Expected                                           |
 | ------------- | ------------------ | -------------------------------------------------- |
-| API-HEALTH-01 | `GET /health`      | 200 `{ ok: true, db }`                             |
-| API-HEALTH-02 | (after API-DB) Database down | 503 `{ ok: false }` so Render restarts or alerts |
+| API-HEALTH-01 | `GET /health`      | 200 `{ ok: true, db }`, with `db` "up" or "skipped" |
+| API-HEALTH-02 | (after API-DB) Database down | 503 `{ ok: false, db: "down" }` so Render restarts or alerts |
 
 ### API-DB
 

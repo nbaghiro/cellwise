@@ -58,7 +58,7 @@ const columns = [
     <footer class="foot wrap" data-testid={SITE.footer}>
         <div class="foot-cols">
             <div class="foot-brand">
-                <Brand />
+                <Brand data-testid={SITE.brand} />
                 <p>Short Excel exercises in a real sheet, checked on the result.</p>
             </div>
             {columns.map((column) => (

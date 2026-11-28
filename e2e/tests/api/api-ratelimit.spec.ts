@@ -15,9 +15,18 @@ import {
 import type { APIResponse } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, API-RATELIMIT. Each burst comes from its own documentation
-// address (RFC 5737), so it can't limit the other journeys running beside it.
+// address (RFC 5737), so it can't limit the other journeys running beside it. The addresses start
+// from a random offset that changes on every run and every retry (a retry gets a fresh worker), so
+// a run inside the limiter's window of an earlier one doesn't start already limited.
 
-const from = (n: number) => ({ "X-Forwarded-For": `203.0.113.${String(n)}` });
+const NETS = ["192.0.2", "198.51.100", "203.0.113"];
+const SPACE = NETS.length * 254;
+const offset = Math.floor(Math.random() * SPACE);
+
+const from = (n: number) => {
+    const k = (offset + n) % SPACE;
+    return { "X-Forwarded-For": `${NETS[Math.floor(k / 254)] ?? ""}.${String((k % 254) + 1)}` };
+};
 
 /** Sends up to `max` requests one after another and returns them, stopping at the first 429. */
 async function burst(max: number, send: (i: number) => Promise<APIResponse>) {

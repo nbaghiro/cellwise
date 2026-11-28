@@ -419,6 +419,11 @@ export function checkoutCompleted(
     };
 }
 
+/**
+ * A subscription event. Status "canceled" is sent as customer.subscription.deleted, which is how
+ * Stripe reports a subscription that has ended; a cancel at the period end is an update with
+ * status "active" and `cancelAtPeriodEnd`.
+ */
 export function subscriptionUpdated(
     id: string,
     user: Me,

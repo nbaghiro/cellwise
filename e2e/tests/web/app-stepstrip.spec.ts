@@ -21,6 +21,9 @@ import type { Page } from "@playwright/test";
 // Ids from .docs/e2e-surfaces.md, APP-STEPSTRIP. Reference: simple/exvars.js initExC (the
 // checklist), shown collapsible in layout B. "Lock it with $" has five steps.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 const OS: Os = "win";
 const toggle = (page: Page) => tid(page, STEPSTRIP.toggle);
 const stripItem = (page: Page, i: number) => item(page, STEPSTRIP.item, ATTR.step, String(i));

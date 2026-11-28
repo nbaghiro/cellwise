@@ -7,9 +7,11 @@ interface Props {
     description: string;
     /** The page opens on the green band, so the nav starts inverted. */
     band?: boolean;
+    /** Leaves the page out of search: no canonical link, and a noindex robots tag. */
+    noindex?: boolean;
 }
 
-const { title, description, band = false } = Astro.props;
+const { title, description, band = false, noindex = false } = Astro.props;
 // The build writes /privacy.html, but the page is served and listed in the sitemap as /privacy.
 const path = Astro.url.pathname.replace(/(index)?\.html$/, "").replace(/(.)\/$/, "$1");
 const canonical = new URL(path, Astro.site).href;
@@ -23,14 +25,18 @@ const canonical = new URL(path, Astro.site).href;
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>{title}</title>
         <meta name="description" content={description} />
-        <link rel="canonical" href={canonical} />
+        {noindex ? (
+            <meta name="robots" content="noindex" />
+        ) : (
+            <link rel="canonical" href={canonical} />
+        )}
         <meta name="theme-color" content="#1f4d3a" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Cellwise" />
         <meta property="og:locale" content="en_US" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={canonical} />
+        {!noindex && <meta property="og:url" content={canonical} />}
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />

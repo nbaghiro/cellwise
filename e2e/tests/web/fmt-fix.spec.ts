@@ -25,7 +25,7 @@ surface("FMT-FIX", () => {
     });
 
     test("FMT-FIX-01 the sample lists the reported problems beside the sheet", async ({ page }) => {
-        await expect(tid(page, PLAYER.stepLabel)).toHaveText("Fix the sheet");
+        await expect(tid(page, PLAYER.kicker)).toHaveText("Fix the sheet");
         await expect(tid(page, FMT.fix.issues)).toContainText("Reported problems");
         await expect(tid(page, FMT.fix.count)).toHaveText("0 of 4 fixed");
         await expect(issue(page, 0)).toContainText(

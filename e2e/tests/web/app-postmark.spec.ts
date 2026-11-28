@@ -29,6 +29,9 @@ import type { Locator } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-POSTMARK. Reference: data.js badge() and .scratchpad/badges.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 test.use({ locale: DATE_LOCALE });
 
 /** What a badge's SVG draws, outside its defs: waves are paths, rings and frames are shapes. */

@@ -13,7 +13,7 @@ surface("FMT-CONCEPT", () => {
     test("FMT-CONCEPT-01 the card shows its kicker, title, idea and a live example", async ({
         page,
     }) => {
-        await expect(tid(page, PLAYER.stepLabel)).toHaveText("New idea");
+        await expect(tid(page, PLAYER.kicker)).toHaveText("New idea");
         await expect(tid(page, PLAYER.stepTitle)).toHaveText("Relative and absolute references");
         await expect(tid(page, PLAYER.task)).toContainText(
             "Cycle through the four forms on the right",

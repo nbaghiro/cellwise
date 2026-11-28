@@ -39,14 +39,26 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
 
     const app = new Hono();
 
-    app.use(requestId());
+    // The id is always made here: an incoming X-Request-Id would let callers pick log ids.
+    app.use(requestId({ headerName: "" }));
+    app.use(async (c, next) => {
+        await next();
+        c.header("X-Request-Id", c.get("requestId"));
+    });
 
-    // Only the web app's origin gets CORS headers; other origins get none at all.
+    // Only the web app's origin gets CORS headers; other origins get none at all. Every response
+    // varies on Origin, so a shared cache never serves a header-less copy to the web app.
     const allowCors = cors({ origin: deps.config.webOrigin, credentials: true, maxAge: 600 });
     app.use(async (c, next) => {
-        if (c.req.header("origin") === deps.config.webOrigin) return allowCors(c, next);
-        await next();
-        return undefined;
+        if (c.req.header("origin") === deps.config.webOrigin) {
+            // A preflight comes back as a response without reaching the routes.
+            const preflight = await allowCors(c, next);
+            if (preflight) c.res = preflight;
+        } else {
+            await next();
+        }
+        const vary = c.res.headers.get("Vary") ?? "";
+        if (!/\borigin\b/i.test(vary)) c.header("Vary", "Origin", { append: true });
     });
 
     app.get("/health", async (c) => {

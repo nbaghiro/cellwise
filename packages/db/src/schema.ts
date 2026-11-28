@@ -11,6 +11,7 @@ import {
     primaryKey,
     text,
     timestamp,
+    uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core";
 
@@ -66,8 +67,13 @@ export const exerciseCompletions = pgTable(
         seconds: integer("seconds").notNull().default(0),
         firstTry: boolean("first_try").notNull().default(false),
     },
+    // Unique, so merging browser progress can use ON CONFLICT DO NOTHING and be retried.
     (t) => [
-        index("exercise_completions_user_exercise_idx").on(t.userId, t.exerciseId, t.finishedAt),
+        uniqueIndex("exercise_completions_user_exercise_idx").on(
+            t.userId,
+            t.exerciseId,
+            t.finishedAt,
+        ),
     ],
 );
 

@@ -25,6 +25,7 @@ import {
     LOCK,
     openExercise,
     pending,
+    proWhenGated,
     primary,
     rail,
     readRaw,
@@ -84,6 +85,7 @@ test.describe("APP-PHONE The app at phone width", () => {
         page,
     }) => {
         pending("APP-EXERCISE");
+        await proWhenGated(page);
         await openExercise(page, LOCK.id);
         const g = sheet(page);
         await g.ready();
@@ -156,6 +158,7 @@ test.describe("APP-PHONE The app at phone width", () => {
 
     test("APP-PHONE-07 an exercise stacks task, sheet and how-to", async ({ page }) => {
         pending("APP-EXERCISE", "APP-STEPSTRIP");
+        await proWhenGated(page);
         await openExercise(page, LOCK.id);
         const g = sheet(page);
         await g.ready();
@@ -173,6 +176,7 @@ test.describe("APP-PHONE The app at phone width", () => {
 
     test("APP-PHONE-08 the completion moment fits the width", async ({ page, setKeyboard }) => {
         pending("APP-DONE");
+        await proWhenGated(page);
         await setKeyboard("win");
         await openExercise(page, LOCK.id);
         await finishLock(page, "win");
@@ -213,6 +217,7 @@ test.describe("APP-PHONE The app at phone width", () => {
 
     test("APP-PHONE-11 in landscape the sheet fits the short height", async ({ page }) => {
         pending("APP-EXERCISE");
+        await proWhenGated(page);
         await openExercise(page, LOCK.id);
         const portrait = page.viewportSize() ?? { width: 412, height: 915 };
         await page.setViewportSize({ width: portrait.height, height: portrait.width });

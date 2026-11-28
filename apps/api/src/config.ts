@@ -8,8 +8,9 @@ const EnvSchema = z.object({
     NODE_ENV: optional(z.enum(["development", "test", "production"])),
     HOST: optional(z.string().min(1)),
     PORT: optional(z.coerce.number().int().min(1).max(65_535)),
-    /** Without it the API runs with no database and /health reports it as skipped. */
+    /** Outside production the API can run without it, and /health reports it as skipped. */
     DATABASE_URL: optional(z.url({ protocol: /^postgres(ql)?$/ })),
+    /** Required in production; locally it falls back to the web app's dev origin. */
     WEB_URL: optional(z.url({ protocol: /^https?$/ })),
     SENTRY_DSN: optional(z.url()),
     SENTRY_ENVIRONMENT: optional(z.string().min(1)),
@@ -37,6 +38,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
     const e = parsed.data;
     const nodeEnv = e.NODE_ENV ?? "development";
+    if (nodeEnv === "production") {
+        const missing = (["DATABASE_URL", "WEB_URL"] as const).filter((key) => !e[key]);
+        if (missing.length > 0) {
+            throw new ConfigError(`Production needs ${missing.join(" and ")}.`);
+        }
+    }
     return {
         env: nodeEnv,
         host: e.HOST ?? "127.0.0.1",

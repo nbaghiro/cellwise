@@ -21,6 +21,9 @@ import type { ExportedExercise, LocalProgress } from "../../src/support";
 // Ids from .docs/e2e-surfaces.md, CONTENT-FORMULAS. Every exercise in the Formulas unit, played from
 // its reference solution in the exported catalogue (see src/support/content.ts).
 
+// Most Formulas exercises are Pro: see proWhenGated.
+test.use({ pro: true });
+
 function formulas(): ExportedExercise[] {
     const unit = loadCatalog().units.find((u) => u.slug === "formulas");
     if (!unit) throw new Error("The catalogue has no Formulas unit");

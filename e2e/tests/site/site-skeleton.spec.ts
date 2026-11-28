@@ -1,4 +1,5 @@
-import { expect, pending, SITE_ROUTES, test } from "../../src/support";
+import { SITE } from "../../src/contract/testids";
+import { expect, pending, SITE_ROUTES, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-SKELETON. Also runs in site-build.
 
@@ -8,9 +9,10 @@ test.describe("SITE-SKELETON Home page skeleton with the brand", () => {
     test("SITE-SKELETON-01 the home page loads with the brand", async ({ page }) => {
         await page.goto(SITE_ROUTES.home);
         await expect(page).toHaveTitle(/Cellwise/);
-        const h1 = page.getByRole("heading", { level: 1 });
-        await expect(h1).toContainText("Cellwise");
-        await expect(h1.locator("svg")).toBeVisible();
+        const brand = tid(tid(page, SITE.nav), SITE.brand);
+        await expect(brand).toContainText("Cellwise");
+        await expect(brand.locator("svg")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     });
 
     test("SITE-SKELETON-02 fonts are self-hosted and load", async ({ page, baseURL }) => {

@@ -3,12 +3,6 @@ import { APP, HOME } from "../links";
 import { ATTR, SITE } from "../testids";
 import Brand from "./Brand.astro";
 
-interface Props {
-    /** Sets the brand as the page's h1, on the home page until the headline takes that role. */
-    brandHeading?: boolean;
-}
-
-const { brandHeading = false } = Astro.props;
 const links = [
     { value: "features", href: HOME.features, label: "How it works" },
     { value: "units", href: HOME.units, label: "Exercises" },
@@ -18,13 +12,7 @@ const links = [
 
 <nav class="top" id="nav" data-testid={SITE.nav} aria-label="Main">
     <div class="wrap">
-        {brandHeading ? (
-            <h1 class="brand-heading">
-                <Brand data-testid={SITE.brand} />
-            </h1>
-        ) : (
-            <Brand data-testid={SITE.brand} />
-        )}
+        <Brand data-testid={SITE.brand} />
         <div class="links">
             {links.map((link) => (
                 <a href={link.href} data-testid={SITE.navLink} {...{ [ATTR.value]: link.value }}>
@@ -70,9 +58,6 @@ const links = [
         gap: 30px;
         height: 64px;
     }
-    .brand-heading {
-        font-size: inherit;
-    }
     .links {
         display: flex;
         gap: 26px;
@@ -105,7 +90,7 @@ const links = [
         background: var(--primary);
         --mark-ink: #fff;
     }
-    :global(body.band) nav.top:not(.scrolled) :is(.brand-heading, .links a, .log-in),
+    :global(body.band) nav.top:not(.scrolled) :is(.links a, .log-in),
     :global(body.band) nav.top:not(.scrolled) :global(.brand) {
         color: #fff;
     }

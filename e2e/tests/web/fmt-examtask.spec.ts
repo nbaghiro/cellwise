@@ -31,7 +31,7 @@ surface("FMT-EXAMTASK", () => {
         page,
     }) => {
         const grid = await open(page);
-        await expect(tid(page, PLAYER.stepLabel)).toHaveText("Exam task");
+        await expect(tid(page, PLAYER.kicker)).toHaveText("Exam task");
         await expect(tid(page, PLAYER.stepTitle)).not.toBeEmpty();
         const objective = tid(page, FMT.examTask.objective);
         await expect(objective).toContainText("2.2 Format cells and ranges");

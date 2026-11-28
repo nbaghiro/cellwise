@@ -30,13 +30,23 @@ import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-DONE. Reference: simple/simple.js initExercise onDone.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 const OS: Os = "win";
 
 test.use({ locale: DATE_LOCALE });
 
-/** Animations running anywhere in the document, which is where the reference puts its burst. */
+/** Animations running anywhere in the document; reduced motion leaves none. */
 const running = (page: Page) =>
     page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+
+/**
+ * The burst's particles. The reference appends them to the body 120ms after the done screen opens
+ * and removes them after 950ms. Other animations run on every finish (the badge pop, the screen's
+ * entrance), so the burst is counted by its own test id.
+ */
+const burst = (page: Page) => tid(page, DONE.burst);
 
 /** The line under the completion: DONE.next, or the player's feedback line that holds it. */
 const nextLine = (page: Page) => tid(page, DONE.next).or(feedback(page)).first();
@@ -59,7 +69,7 @@ surface("APP-DONE", () => {
         await expect(art).toHaveAccessibleName(
             `${LOCK.title} badge, earned ${badgeDate(FIXED_NOW)}`,
         );
-        await expect.poll(() => running(page)).toBeGreaterThan(0);
+        await expect.poll(() => burst(page).count()).toBeGreaterThan(0);
         await expect(tid(page, DONE.kicker)).toHaveText("Badge earned");
         await expect(tid(page, DONE.title)).toHaveText(LOCK.title);
         await expect(tid(page, DONE.note)).toHaveText(
@@ -179,7 +189,8 @@ surface("APP-DONE", () => {
         await expect(tid(tid(page, DONE.badge), BADGE.art)).toHaveAccessibleName(
             `${LOCK.title} badge, earned 3 Nov 2026`,
         );
-        expect(await running(page)).toBe(0);
+        await page.clock.runFor(400);
+        await expect(burst(page)).toHaveCount(0);
     });
 
     test("APP-DONE-08 the badge count goes up and the exercise leaves Continue", async ({

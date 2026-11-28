@@ -137,6 +137,6 @@ test.describe("APP-ROUTES Client routes, deep links, history and the title per s
     test("APP-ROUTES-09 the web app's server proxies /health to the API", async ({ request }) => {
         const res = await request.get("/health");
         expect(res.status()).toBe(200);
-        expect(await res.json()).toMatchObject({ ok: true });
+        expect(await res.json()).toEqual({ ok: true, db: expect.stringMatching(/^(up|skipped)$/) });
     });
 });

@@ -17,6 +17,11 @@ async function open(page: Page, step = 0): Promise<void> {
     );
 }
 
+/** The player counts misses on its root; a wrong Check adds one, a prompt for input doesn't. */
+async function expectMisses(page: Page, count: number): Promise<void> {
+    await expect(tid(page, PLAYER.root)).toHaveAttribute(ATTR.misses, String(count));
+}
+
 const option = (page: Page, index: number) =>
     item(page, FMT.predict.option, ATTR.option, String(index));
 
@@ -25,7 +30,7 @@ surface("FMT-PREDICT", () => {
         page,
     }) => {
         await open(page);
-        await expect(tid(page, PLAYER.stepLabel)).toHaveText("Predict");
+        await expect(tid(page, PLAYER.kicker)).toHaveText("Predict");
         await expect(tid(page, FMT.predict.question)).toHaveText(
             "E2 holds =D2*G1. You fill it down to E4. What formula ends up in E4?",
         );
@@ -47,12 +52,14 @@ surface("FMT-PREDICT", () => {
         page,
     }) => {
         await open(page);
+        await expectMisses(page, 0);
         await tid(page, PLAYER.primary).click();
         await expect(tid(page, PLAYER.feedback)).toHaveText(
             "Pick an answer first. Number keys work too.",
         );
         await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(ATTR.state, "bad");
         await expect(tid(page, PLAYER.primary)).toHaveText("Check");
+        await expectMisses(page, 0);
     });
 
     test("FMT-PREDICT-03 a number key picks that option", async ({ page }) => {
@@ -84,6 +91,7 @@ surface("FMT-PREDICT", () => {
         page,
     }) => {
         await open(page);
+        await expectMisses(page, 0);
         await page.keyboard.press("1");
         await tid(page, PLAYER.primary).click();
         const feedback = tid(page, PLAYER.feedback);
@@ -94,6 +102,7 @@ surface("FMT-PREDICT", () => {
         await expect(option(page, 1)).toHaveAttribute(ATTR.state, "right");
         await expect(option(page, 0)).toHaveAttribute(ATTR.state, "wrong");
         await expect(tid(page, PLAYER.primary)).toHaveText("Continue");
+        await expectMisses(page, 1);
     });
 
     test("FMT-PREDICT-06 Enter in an empty number box asks for a number", async ({ page }) => {
@@ -103,6 +112,7 @@ surface("FMT-PREDICT", () => {
         await page.keyboard.press("Enter");
         await expect(tid(page, PLAYER.feedback)).toHaveText("Type a number first.");
         await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(ATTR.state, "bad");
+        await expectMisses(page, 0);
     });
 
     test("FMT-PREDICT-07 a typed number ignores $, commas, % and spaces", async ({ page }) => {
@@ -113,9 +123,12 @@ surface("FMT-PREDICT", () => {
         await expect(tid(page, PLAYER.feedback)).toHaveAttribute(ATTR.state, "ok");
         await expect(tid(page, PLAYER.feedback)).toContainText("Right.");
 
-        await open(page, TYPED_STEP);
-        await tid(page, FMT.predict.input).fill("1250.004");
-        await tid(page, FMT.predict.input).press("Enter");
-        await expect(tid(page, PLAYER.feedback)).toHaveAttribute(ATTR.state, "ok");
+        for (const typed of ["1250%", "12 50", "1250.004"]) {
+            await open(page, TYPED_STEP);
+            await tid(page, FMT.predict.input).fill(typed);
+            await tid(page, FMT.predict.input).press("Enter");
+            await expect(tid(page, PLAYER.feedback), typed).toHaveAttribute(ATTR.state, "ok");
+            await expectMisses(page, 0);
+        }
     });
 });

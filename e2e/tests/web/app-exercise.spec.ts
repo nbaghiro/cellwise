@@ -32,6 +32,12 @@ import type { Os } from "../../src/support";
 // Ids from .docs/e2e-surfaces.md, APP-EXERCISE. Reference: simple/exvars.js initExB and evAfter,
 // simple/player.js PLAYER.run, and the "lock-it" lesson in simple/lt-learn.js.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
+/** The reference's shake keyframes (plshake in player.css), allowing for a scoped or hashed name. */
+const SHAKE = /shake/i;
+
 const OS: Os = "win";
 const step = (n: number) => `Step ${String(n)} of ${String(LOCK.steps.length)}`;
 
@@ -134,7 +140,8 @@ surface("APP-EXERCISE", () => {
         await primary(page).click();
         await expect(feedback(page)).toHaveAttribute(ATTR.state, "bad");
         await expect(feedback(page)).toContainText("Not quite. It's =D4*G3.");
-        await expect.poll(() => animations(tid(page, PLAYER.stage))).toBeGreaterThan(0);
+        // The reveal flashes cells on every answer, so only the shake keyframes count.
+        await expect.poll(() => animations(tid(page, PLAYER.stage), SHAKE)).toBeGreaterThan(0);
         await expect(primary(page)).toHaveText("Continue");
         await primary(page).click();
         for (const i of [3, 4]) {

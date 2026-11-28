@@ -46,6 +46,8 @@ export const ATTR = {
      * "ready" once the sheet has sized itself and takes input).
      */
     state: "data-state",
+    /** Misses counted so far in the exercise, on PLAYER.root, such as "0". */
+    misses: "data-misses",
 } as const;
 
 /** App shell, present on every app screen. */
@@ -176,7 +178,10 @@ export const PLAYER = {
     badgeChip: "player-badge-chip",
     clock: "player-clock",
     taskHead: "player-task-head",
+    /** "Step n of N" in the exercise player. */
     stepLabel: "player-step-label",
+    /** The step's kicker from its format, such as "Predict" or "Do it", in the format harness. */
+    kicker: "player-kicker",
     stepTitle: "player-step-title",
     task: "player-task",
     stage: "player-stage",
@@ -203,6 +208,8 @@ export const STEPSTRIP = {
 export const DONE = {
     root: "done",
     badge: "done-badge",
+    /** Each particle of the burst over the badge, on a fresh finish only. */
+    burst: "done-burst",
     kicker: "done-kicker",
     title: "done-title",
     note: "done-note",

@@ -23,6 +23,9 @@ import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-UNIT. Reference: simple/simple.js initUnit and exTable.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 const row = (page: Page, id: string) => item(page, EXTABLE.row, ATTR.exercise, id);
 
 async function expectOpens(page: Page, id: string): Promise<void> {

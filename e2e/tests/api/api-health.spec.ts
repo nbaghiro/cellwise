@@ -8,7 +8,7 @@ test.describe("API-HEALTH Health check", () => {
     test("API-HEALTH-01 the health check answers", async ({ request }) => {
         const res = await request.get(API_ROUTES.health);
         expect(res.status()).toBe(200);
-        expect(await res.json()).toMatchObject({ ok: true });
+        expect(await res.json()).toEqual({ ok: true, db: expect.stringMatching(/^(up|skipped)$/) });
     });
 
     test("API-HEALTH-02 a database outage answers 503", async ({ request }) => {
@@ -17,7 +17,7 @@ test.describe("API-HEALTH Health check", () => {
             headers: { [TEST_HEADERS.fault]: "db" },
         });
         expect(res.status()).toBe(503);
-        expect(await res.json()).toEqual({ ok: false });
+        expect(await res.json()).toEqual({ ok: false, db: "down" });
         // The outage is per request: the next check reads the database again.
         expect((await request.get(API_ROUTES.health)).status()).toBe(200);
     });

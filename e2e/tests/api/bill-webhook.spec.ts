@@ -72,7 +72,7 @@ surface("BILL-WEBHOOK", () => {
         expect(await planAt(request, later)).toBe("free");
     });
 
-    test("BILL-WEBHOOK-04 past due keeps Pro; canceled ends it at the period end", async ({
+    test("BILL-WEBHOOK-04 past due keeps Pro; a cancel ends it at the period end", async ({
         request,
     }) => {
         const user = await signInAs(request, testEmail(test.info()));
@@ -86,17 +86,31 @@ surface("BILL-WEBHOOK", () => {
         expect((await postWebhook(request, due, { at: dueAt })).status()).toBe(200);
         expect(await planAt(request, dueAt)).toBe("pro");
 
+        // Cancelling in the portal keeps the subscription active until the period ends.
         const cancelAt = daysAfter(FIXED_NOW, 5);
-        const canceled = subscriptionUpdated(
-            `evt_${user.id}_canceled`,
+        const canceling = subscriptionUpdated(
+            `evt_${user.id}_canceling`,
+            user,
+            "active",
+            periodEnd,
+            cancelAt,
+            true,
+        );
+        expect((await postWebhook(request, canceling, { at: cancelAt })).status()).toBe(200);
+        expect(await planAt(request, cancelAt)).toBe("pro");
+        expect(await planAt(request, daysAfter(periodEnd, -0.01))).toBe("pro");
+
+        // At the period end Stripe deletes the subscription.
+        const endAt = daysAfter(periodEnd, 0.01);
+        const ended = subscriptionUpdated(
+            `evt_${user.id}_ended`,
             user,
             "canceled",
             periodEnd,
-            cancelAt,
+            endAt,
         );
-        expect((await postWebhook(request, canceled, { at: cancelAt })).status()).toBe(200);
-        expect(await planAt(request, cancelAt)).toBe("pro");
-        expect(await planAt(request, daysAfter(periodEnd, 0.01))).toBe("free");
+        expect((await postWebhook(request, ended, { at: endAt })).status()).toBe(200);
+        expect(await planAt(request, endAt)).toBe("free");
     });
 
     test("BILL-WEBHOOK-05 an event for another product is acknowledged and ignored", async ({

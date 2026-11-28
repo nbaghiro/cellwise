@@ -331,9 +331,21 @@ export async function signInWithCode(page: Page, email = "ada@example.com"): Pro
     await expect(tid(page, ACCOUNT.signIn)).toBeHidden();
 }
 
-/** Number of running animations inside an element, for burst, stamp and shake checks. */
-export async function animations(locator: Locator): Promise<number> {
+/**
+ * Number of running animations inside an element, for burst, stamp and shake checks. With `name`,
+ * only CSS animations whose keyframes name matches.
+ */
+export async function animations(locator: Locator, name?: RegExp): Promise<number> {
     return locator.evaluate(
-        (el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+        (el, source) =>
+            el
+                .getAnimations({ subtree: true })
+                .filter((a) => a.playState === "running")
+                .filter(
+                    (a) =>
+                        source === null ||
+                        (a instanceof CSSAnimation && new RegExp(source).test(a.animationName)),
+                ).length,
+        name ? name.source : null,
     );
 }

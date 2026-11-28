@@ -1,5 +1,5 @@
 {
-  "id": "1b5dd73e-fa5c-4e93-9b27-73fac87bc73b",
+  "id": "d2781341-32d4-4bb5-bd0c-32aa3bed930a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -85,7 +85,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -198,14 +198,12 @@
         "status": {
           "name": "status",
           "type": "subscription_status",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
         "interval": {
           "name": "interval",
           "type": "billing_interval",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -316,7 +314,6 @@
         "keyboard": {
           "name": "keyboard",
           "type": "keyboard",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
           "default": "'mac'"
@@ -338,7 +335,6 @@
         "plan": {
           "name": "plan",
           "type": "plan",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
           "default": "'free'"

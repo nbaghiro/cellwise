@@ -23,6 +23,9 @@ import type { Page } from "@playwright/test";
 // Ids from .docs/e2e-surfaces.md, APP-HINTS. Reference: simple/player.js (hint button), lt-learn.js
 // LA.hint and the hints on the "lock-it" steps.
 
+// Lock it with $ is a Pro exercise: see proWhenGated.
+test.use({ pro: true });
+
 const HINTS = [
     ["Nudge.", "Select D2 and type an equals sign."],
     ["More specific.", "Type =B2*C2, or click the cells instead of typing their addresses."],

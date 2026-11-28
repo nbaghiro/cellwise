@@ -82,19 +82,20 @@ describe("errors", () => {
         a.get("/boom", () => {
             throw new Error("secret detail");
         });
-        const res = await a.request("/boom", { headers: { "X-Request-Id": "req-1" } });
+        const res = await a.request("/boom");
         expect(res.status).toBe(500);
+        const id = res.headers.get("x-request-id");
         const text = await res.text();
         expect(JSON.parse(text)).toEqual({ error: "server" });
         expect(text).not.toContain("secret detail");
         expect(report).toHaveBeenCalledOnce();
         expect(report.mock.calls[0]?.[1]).toEqual({
-            requestId: "req-1",
+            requestId: id,
             method: "GET",
             path: "/boom",
         });
         expect(log).toHaveBeenCalledWith(
-            expect.objectContaining({ level: "error", requestId: "req-1", msg: "secret detail" }),
+            expect.objectContaining({ level: "error", requestId: id, msg: "secret detail" }),
         );
     });
 
@@ -174,9 +175,9 @@ describe("request ids", () => {
         expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
     });
 
-    it("keeps an incoming X-Request-Id", async () => {
+    it("ignores an incoming X-Request-Id", async () => {
         const res = await app().request("/nope", { headers: { "X-Request-Id": "abc-123" } });
-        expect(res.headers.get("x-request-id")).toBe("abc-123");
+        expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
     });
 });
 
@@ -206,4 +207,12 @@ describe("CORS", () => {
         expect(res.headers.get("access-control-allow-origin")).toBeNull();
         expect(res.headers.get("access-control-allow-credentials")).toBeNull();
     });
+
+    it.each([{}, { Origin: "https://evil.test" }, { Origin: WEB }])(
+        "varies on Origin once for %o",
+        async (headers) => {
+            const res = await app().request("/health", { headers });
+            expect(res.headers.get("vary")).toBe("Origin");
+        },
+    );
 });
