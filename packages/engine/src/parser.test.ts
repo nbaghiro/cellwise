@@ -88,6 +88,39 @@ describe("parse", () => {
         expect(parse("LAMBDA(x,x+1)(2)").t).toBe("invoke");
     });
 
+    it("reads a space between references as intersection", () => {
+        const ast = parse("SUM(A1:C1 B1:B3)");
+        expect(ast.t === "call" && ast.args[0]?.t).toBe("isect");
+        expect(parse("A1 B1:B2 C1").t).toBe("isect");
+        expect(parse("-A1:B2 B1").t).toBe("un");
+        expect(parse("(A1:B2) (B1)").t).toBe("isect");
+    });
+
+    it("keeps spaces around operators, separators and parentheses insignificant", () => {
+        expect(parse(" A1 + B1 ").t).toBe("bin");
+        expect(parse("SUM( A1 , B1 )")).toEqual(parse("SUM(A1,B1)"));
+        expect(parse('IF(A1, "a", B1 )')).toEqual(parse('IF(A1,"a",B1)'));
+        expect(parse("SUM (A1)")).toEqual(parse("SUM(A1)"));
+        expect(parse("{1, 2}")).toEqual(parse("{1,2}"));
+    });
+
+    it("reads a comma inside parentheses as union", () => {
+        const ast = parse("SUM((A1,C3:D4),B1)");
+        expect(ast.t === "call" && ast.args.length).toBe(2);
+        expect(ast.t === "call" && ast.args[0]?.t === "union" && ast.args[0].items.length).toBe(2);
+    });
+
+    it("reads a name with a sheet", () => {
+        expect(parse("Sheet2!Rate*2")).toEqual({
+            t: "bin",
+            op: "*",
+            l: { t: "name", name: "RATE", sheet: "Sheet2" },
+            r: { t: "num", v: 2 },
+        });
+        expect(parse("'Q1 Data'!Cap")).toEqual({ t: "name", name: "CAP", sheet: "Q1 Data" });
+        expect(parse("Sheet2!A1").t).toBe("ref");
+    });
+
     it("rejects broken formulas", () => {
         expect(() => parse("SUM(1,")).toThrow(ParseError);
         expect(() => parse("1+")).toThrow(ParseError);

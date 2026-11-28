@@ -8,10 +8,12 @@ import type { Ast, BinOp, RefSpec } from "./parser";
 import {
     type Area,
     ArrayValue,
+    type Binding,
     CellError,
     ERR,
     LambdaValue,
     matrix,
+    OMITTED,
     RefValue,
     type Scalar,
     type Scope,
@@ -54,11 +56,26 @@ export class EvalContext implements Context {
         if (this.depth >= MAX_DEPTH) throw ERR.NUM;
         return new EvalContext(this.host, sheet, this.row, this.col, EMPTY_SCOPE, this.depth + 1);
     }
-    apply(fn: LambdaValue, args: Value[]): Value {
-        if (args.length > fn.params.length) return ERR.VALUE;
+    apply(fn: LambdaValue, args: readonly Binding[]): Value {
+        if (fn.native !== null) {
+            const spec = FUNCTIONS[fn.native];
+            if (!spec || args.length < spec.min || args.length > spec.max) return ERR.VALUE;
+            const values = args.map((a) => (a === OMITTED ? undefined : a));
+            try {
+                return runSpec(spec, values, this);
+            } catch (e) {
+                if (e instanceof CellError) return e;
+                throw e;
+            }
+        }
+        if (args.length > fn.params.length || args.length < fn.required) return ERR.VALUE;
         const scope = new Map(fn.scope);
-        fn.params.forEach((p, i) => scope.set(p, args[i] ?? null));
+        fn.params.forEach((p, i) => scope.set(p, args[i] ?? OMITTED));
         return evaluate(fn.body, this.with(scope));
+    }
+    nameValue(name: string, sheet = this.sheet): Value | undefined {
+        const def = this.host.name(name.toUpperCase(), sheet);
+        return def ? evaluate(def.ast, this.at(def.sheet)) : undefined;
     }
 }
 
@@ -226,8 +243,43 @@ function ev(ast: Ast, ctx: EvalContext): Value {
             };
             return new RefValue([area]);
         }
+        case "isect": {
+            const l = ev(ast.l, ctx);
+            const r = ev(ast.r, ctx);
+            if (l instanceof CellError) return l;
+            if (r instanceof CellError) return r;
+            if (!(l instanceof RefValue) || !(r instanceof RefValue)) throw ERR.VALUE;
+            const areas: Area[] = [];
+            for (const a of l.areas) {
+                for (const b of r.areas) {
+                    const c = overlap(a, b);
+                    if (c) areas.push(c);
+                }
+            }
+            if (!areas.length) throw ERR.NULL;
+            return new RefValue(areas);
+        }
+        case "union": {
+            const areas: Area[] = [];
+            for (const item of ast.items) {
+                const v = ev(item, ctx);
+                if (v instanceof CellError) return v;
+                if (!(v instanceof RefValue)) throw ERR.VALUE;
+                areas.push(...v.areas);
+            }
+            if (areas.some((a) => a.sheet !== areas[0]?.sheet)) throw ERR.VALUE;
+            return new RefValue(areas);
+        }
         case "name": {
+            if (ast.sheet !== undefined) {
+                const id = ctx.host.sheetId(ast.sheet);
+                if (id === undefined) throw ERR.REF;
+                const def = ctx.host.name(ast.name, id);
+                if (!def) throw ERR.NAME;
+                return ev(def.ast, ctx.at(def.sheet));
+            }
             const bound = ctx.scope.get(ast.name);
+            if (bound === OMITTED) return null;
             if (bound !== undefined) return bound;
             const def = ctx.host.name(ast.name, ctx.sheet);
             if (def) return ev(def.ast, ctx.at(def.sheet));
@@ -268,14 +320,24 @@ function ev(ast: Ast, ctx: EvalContext): Value {
         case "invoke": {
             const fn = ev(ast.fn, ctx);
             if (!(fn instanceof LambdaValue)) throw ERR.VALUE;
-            return ctx.apply(
-                fn,
-                ast.args.map((a) => evaluate(a, ctx)),
-            );
+            return ctx.apply(fn, lambdaArgs(ast.args, ctx));
         }
         case "call":
             return call(ast.name, ast.args, ctx);
     }
+}
+
+function overlap(a: Area, b: Area): Area | null {
+    if (a.sheet !== b.sheet) return null;
+    const r1 = Math.max(a.r1, b.r1);
+    const c1 = Math.max(a.c1, b.c1);
+    const r2 = Math.min(a.r2, b.r2);
+    const c2 = Math.min(a.c2, b.c2);
+    return r1 > r2 || c1 > c2 ? null : { sheet: a.sheet, r1, c1, r2, c2 };
+}
+
+function lambdaArgs(args: readonly Ast[], ctx: EvalContext): Binding[] {
+    return args.map((a) => (a.t === "missing" ? OMITTED : evaluate(a, ctx)));
 }
 
 function truth(v: Scalar): boolean {
@@ -356,33 +418,43 @@ function call(name: string, args: Ast[], ctx: EvalContext): Value {
             }
             return ev(args.at(-1) ?? { t: "missing" }, inner);
         }
-        case "LAMBDA": {
-            if (args.length < 1) throw ERR.VALUE;
-            const params = args.slice(0, -1).map((a) => {
-                if (a.t !== "name") throw ERR.VALUE;
-                return a.name;
-            });
-            return new LambdaValue(params, args.at(-1) ?? { t: "missing" }, ctx.scope);
+        case "LAMBDA":
+            return lambda(args, ctx);
+        case "ISOMITTED": {
+            if (args.length !== 1) throw ERR.VALUE;
+            const a = args[0];
+            return a?.t === "name" && ctx.scope.get(a.name) === OMITTED;
         }
     }
     const bound = ctx.scope.get(name);
-    if (bound instanceof LambdaValue)
-        return ctx.apply(
-            bound,
-            args.map((a) => evaluate(a, ctx)),
-        );
+    if (bound instanceof LambdaValue) return ctx.apply(bound, lambdaArgs(args, ctx));
     const spec = FUNCTIONS[name];
     if (spec) return callSpec(spec, args, ctx);
     const named = ctx.host.name(name, ctx.sheet);
     if (named) {
         const fn = ev(named.ast, ctx.at(named.sheet));
-        if (fn instanceof LambdaValue)
-            return ctx.apply(
-                fn,
-                args.map((a) => evaluate(a, ctx)),
-            );
+        if (fn instanceof LambdaValue) return ctx.apply(fn, lambdaArgs(args, ctx));
     }
     throw ERR.NAME;
+}
+
+const OPTIONAL_PARAM = /^\[([A-Za-z_\\À-￿][\w.\\À-￿]*)\]$/;
+
+/** `LAMBDA(x,[y],body)`: parameters in brackets are optional and must come last. */
+function lambda(args: Ast[], ctx: EvalContext): LambdaValue {
+    if (args.length < 1) throw ERR.VALUE;
+    const params: string[] = [];
+    let required = 0;
+    for (const a of args.slice(0, -1)) {
+        const optional = a.t === "struct" && a.table === null ? OPTIONAL_PARAM.exec(a.spec) : null;
+        if (a.t === "name" && required === params.length) {
+            params.push(a.name);
+            required++;
+        } else if (optional?.[1]) params.push(optional[1].toUpperCase());
+        else throw ERR.VALUE;
+        if (params.indexOf(params.at(-1) ?? "") !== params.length - 1) throw ERR.VALUE;
+    }
+    return new LambdaValue(params, args.at(-1) ?? { t: "missing" }, ctx.scope, required);
 }
 
 function ifForm(args: Ast[], ctx: EvalContext): Value {
@@ -419,8 +491,24 @@ function isMulti(v: Value): boolean {
 
 function callSpec(spec: FnSpec, asts: Ast[], ctx: EvalContext): Value {
     if (asts.length < spec.min || asts.length > spec.max) throw ERR.VALUE;
+    const args: Arg[] = asts.map((a, i) => {
+        if (a.t === "missing") return spec.emptyIsBlank(i) ? null : undefined;
+        return (spec.takesLambda ? eta(a, ctx) : null) ?? evaluate(a, ctx);
+    });
+    return runSpec(spec, args, ctx);
+}
+
+/** A built-in function named without brackets, as in `BYROW(A1:C3,SUM)`, as a LAMBDA. */
+function eta(a: Ast, ctx: EvalContext): LambdaValue | null {
+    const spec = a.t === "name" && a.sheet === undefined ? FUNCTIONS[a.name] : undefined;
+    if (a.t !== "name" || !spec) return null;
+    if (ctx.scope.has(a.name) || ctx.host.name(a.name, ctx.sheet)) return null;
+    return new LambdaValue([], a, EMPTY_SCOPE, spec.min, a.name);
+}
+
+/** Calls a built-in function on calculated arguments, lifting it over arrays where it takes single values. */
+function runSpec(spec: FnSpec, args: Arg[], ctx: EvalContext): Value {
     if (spec.volatile) ctx.host.markVolatile();
-    const args: Arg[] = asts.map((a) => (a.t === "missing" ? undefined : evaluate(a, ctx)));
     const lifted: (Operand | undefined)[] = [];
     let lift = false;
     for (let i = 0; i < args.length; i++) {

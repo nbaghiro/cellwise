@@ -165,6 +165,25 @@ describe("statistics", () => {
         expect(calc('=COUNT(1,"2",TRUE,"x")')).toBe(3);
         expect(calc("=AVERAGE(A1:A3)", { A1: "x" })).toBe(ERR.DIV0);
     });
+
+    it("counts text as 0 and TRUE as 1 in the A family", () => {
+        const cells = { A1: 10, A2: "'20", A3: true, A4: false, A5: '=""', A7: "x" };
+        expect(calc("=AVERAGEA(A1:A7)", cells)).toBeCloseTo(11 / 6, 12);
+        expect(calc("=MAXA(A1:A7)", cells)).toBe(10);
+        expect(calc("=MINA(A1:A7)", cells)).toBe(0);
+        expect(calc("=MINA(A1:A2)", { A1: 5, A2: true })).toBe(1);
+        expect(calc("=MAXA(A1:A2)", { A1: -5, A2: "x" })).toBe(0);
+        expect(calc("=MAXA(A1:A3)")).toBe(0);
+        expect(calc("=AVERAGEA(A1:A3)")).toBe(ERR.DIV0);
+        expect(calc("=AVERAGEA(A1:A2)", { A1: 1, A2: "=1/0" })).toBe(ERR.DIV0);
+    });
+
+    it("coerces typed arguments in the A family", () => {
+        expect(calc('=AVERAGEA(1,"3",TRUE)')).toBeCloseTo(5 / 3, 12);
+        expect(calc('=MAXA("x")')).toBe(ERR.VALUE);
+        expect(calc('=AVERAGEA({1,TRUE,"x"})')).toBeCloseTo(2 / 3, 12);
+        expect(calc('=COUNTA(1,"",FALSE)')).toBe(3);
+    });
 });
 
 describe("conditional aggregates", () => {
@@ -712,6 +731,175 @@ describe("dynamic arrays", () => {
             [11, 12],
             [21, 22],
         ]);
+    });
+});
+
+describe("empty arguments", () => {
+    it.each<[string, Scalar]>([
+        ["=ROUND(2.5,)", 3],
+        ["=ROUND(,)", 0],
+        ['=LEFT("abc",)', ""],
+        ["=SUM(1,,2)", 3],
+        ["=COUNTA(1,)", 2],
+        ['=FIND("a","abc",)', ERR.VALUE],
+        ["=INDEX(A1:B3,2,)", 2],
+        ["=IF(FALSE,1,)", 0],
+        ["=IF(TRUE,,1)", 0],
+        ["=VLOOKUP(2,A1:B3,2,)", "b"],
+        ["=MATCH(2,A1:A3,)", 2],
+        ["=SORT(A1:A3,,-1)", 3],
+        ["=TRUNC(2.7,)", 2],
+    ])("%s is %s", (f, v) => {
+        const cells = { A1: 3, A2: 2, A3: 1, B1: "c", B2: "b", B3: "a" };
+        expect(calc(f, cells)).toBe(v);
+    });
+
+    it("leaves an empty optional argument at its default in the newer functions", () => {
+        expect(spill("=SEQUENCE(3,,10)", "AA1:AB3")).toEqual([
+            [10, null],
+            [11, null],
+            [12, null],
+        ]);
+        expect(calc("=XLOOKUP(9,A1:A3,B1:B3,,-1)", { A1: 1, A2: 5, A3: 10, B2: "x" })).toBe("x");
+        expect(calc("=PV(0.1,2,-100,,0)")).toBeCloseTo(173.553719, 6);
+    });
+});
+
+describe("LAMBDA parameters", () => {
+    const names = (wb: Workbook) => {
+        wb.defineName("Double", "=LAMBDA(x,x*2)");
+        wb.defineName("Greet", '=LAMBDA(name,[greeting],IF(ISOMITTED(greeting),"Hi","")&name)');
+    };
+    const run = (formula: string): Scalar => {
+        const wb = new Workbook();
+        names(wb);
+        wb.setInput("Sheet1", "A1", formula);
+        return wb.getValue("Sheet1", "A1");
+    };
+
+    it.each<[string, Scalar]>([
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1)", 1],
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1,2)", 3],
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1,)", 1],
+        ["=LAMBDA(x,y,ISOMITTED(y))(1,)", true],
+        ["=LAMBDA(x,[y],x+y)(1)", 1],
+        ["=LAMBDA([x],ISOMITTED(x))()", true],
+        ["=LAMBDA(x,ISOMITTED(x))(0)", false],
+        ["=LET(y,1,ISOMITTED(y))", false],
+        ["=ISOMITTED(A1)", false],
+        ["=LAMBDA([x],y,1)(1,2)", ERR.VALUE],
+        ["=LAMBDA(x,x,1)(1,2)", ERR.VALUE],
+        ["=LAMBDA(x,y,x+y)(1)", ERR.VALUE],
+        ["=LAMBDA(x,x)(1,2)", ERR.VALUE],
+        ["=Double()", ERR.VALUE],
+        ["=Double(4)", 8],
+        ['=Greet("Ana")', "HiAna"],
+        ['=Greet("Ana","x")', "Ana"],
+        ["=MAP({1,2},LAMBDA(a,b,a))", ERR.VALUE],
+    ])("%s is %s", (f, v) => {
+        expect(run(f)).toBe(v);
+    });
+
+    it("lists ISOMITTED among the functions", () => {
+        expect(Workbook.functions()).toContain("ISOMITTED");
+    });
+});
+
+describe("reference operators", () => {
+    const grid = { A1: 1, B1: 2, C1: 3, A2: 4, B2: 5, C2: 6, A3: 7, B3: 8, C3: 9 };
+
+    it.each<[string, Scalar]>([
+        ["=A1:C1 B1:B3", 2],
+        ["=SUM(A1:C2 B1:C3)", 16],
+        ["=SUM(A1:A2 C1:C2)", ERR.NULL],
+        ["=A1:A3 A2:C2", 4],
+        ["=SUM((A1,C3))", 10],
+        ["=SUM((A1:B1,C3),A2)", 16],
+        ["=COUNT((A1:A3,C1:C3))", 6],
+        ["=MAX((A1,C3,B2))", 9],
+        ["=(A1,C3)+1", ERR.VALUE],
+        ["=SUM((A1:C1,A3:C3) B1:B3)", 10],
+        ["=SUM((A1,1))", ERR.VALUE],
+        ["=AREAS((A1,B2:C3,C1))", 3],
+        ["=AREAS(A1:C3)", 1],
+        ["=INDEX((A1:A3,C1:C3),2,1,2)", 6],
+        ["=INDEX((A1:A3,C1:C3),2,1,3)", ERR.REF],
+        ["=INDEX(A1:C3,2,2,1)", 5],
+        ['=SUM(A1:C3 INDIRECT("B:B"))', 15],
+    ])("%s is %s", (f, v) => {
+        expect(calc(f, grid)).toBe(v);
+    });
+
+    it("recalculates when a cell in the intersection or union changes", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", { ...grid, E1: "=SUM(A1:C1 B1:B3)", E2: "=SUM((A1,C3))" });
+        wb.setInput("Sheet1", "B1", 20);
+        wb.setInput("Sheet1", "C3", 90);
+        expect(wb.getValue("Sheet1", "E1")).toBe(20);
+        expect(wb.getValue("Sheet1", "E2")).toBe(91);
+    });
+
+    it("rejects a union across sheets", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2"] });
+        wb.setInput("Sheet1", "C5", "=SUM((A1,Sheet2!A1))");
+        expect(wb.getValue("Sheet1", "C5")).toBe(ERR.VALUE);
+    });
+});
+
+describe("INDIRECT", () => {
+    const cells = { A1: 1, A2: 2, A3: 3, B1: 10, B2: 20, B3: 30 };
+
+    it.each<[string, Scalar]>([
+        ['=INDIRECT("R2C1",FALSE)', 2],
+        ['=INDIRECT("r3c2",FALSE)', 30],
+        ['=SUM(INDIRECT("R1C1:R3C1",FALSE))', 6],
+        ['=SUM(INDIRECT("R2",FALSE))', 22],
+        ['=SUM(INDIRECT("C2",FALSE))', 60],
+        ['=INDIRECT("R0C1",FALSE)', ERR.REF],
+        ['=INDIRECT("A1",FALSE)', ERR.REF],
+        ['=INDIRECT("R1C1",TRUE)', ERR.REF],
+        ['=INDIRECT("A2")', 2],
+    ])("%s is %s", (f, v) => {
+        expect(calc(f, cells)).toBe(v);
+    });
+
+    it("reads R1C1 brackets relative to the formula's cell", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", { ...cells, C2: '=INDIRECT("R[-1]C[-1]",FALSE)' });
+        wb.setInput("Sheet1", "C3", '=INDIRECT("RC[-2]",FALSE)');
+        expect(wb.getValue("Sheet1", "C2")).toBe(10);
+        expect(wb.getValue("Sheet1", "C3")).toBe(3);
+    });
+
+    it("reads a sheet in R1C1 style", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Q1 Data"] });
+        wb.setInput("Q1 Data", "B2", 42);
+        wb.setInput("Sheet1", "A1", "=INDIRECT(\"'Q1 Data'!R2C2\",FALSE)");
+        wb.setInput("Sheet1", "A2", '=INDIRECT("Nope!R1C1",FALSE)');
+        expect(wb.getValue("Sheet1", "A1")).toBe(42);
+        expect(wb.getValue("Sheet1", "A2")).toBe(ERR.REF);
+    });
+
+    it("resolves defined names and tables", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2"] });
+        wb.setInputs("Sheet1", { ...cells, D1: "Qty", D2: 4, D3: 5 });
+        wb.defineName("Sales", "=Sheet1!$B$1:$B$3");
+        wb.defineName("Rate", "=0.1");
+        wb.defineName("Local", "=Sheet2!$A$1", "Sheet2");
+        wb.setInput("Sheet2", "A1", 7);
+        wb.addTable("Orders", "Sheet1", "D1:D3");
+        wb.setInputs("Sheet1", {
+            F1: '=SUM(INDIRECT("Sales"))',
+            F2: '=INDIRECT("Rate")',
+            F3: '=INDIRECT("Sheet2!Local")',
+            F4: '=INDIRECT("Local")',
+            F5: '=SUM(INDIRECT("Orders[Qty]"))',
+        });
+        expect(wb.getValue("Sheet1", "F1")).toBe(60);
+        expect(wb.getValue("Sheet1", "F2")).toBe(ERR.REF);
+        expect(wb.getValue("Sheet1", "F3")).toBe(7);
+        expect(wb.getValue("Sheet1", "F4")).toBe(ERR.REF);
+        expect(wb.getValue("Sheet1", "F5")).toBe(9);
     });
 });
 

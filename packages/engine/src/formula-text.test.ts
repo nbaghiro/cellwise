@@ -6,6 +6,7 @@ import {
     formulaRefs,
     moveFormulaRefs,
     normalizeFormula,
+    removeSheetFromFormula,
     renameSheetInFormula,
     shiftFormula,
 } from "./formula-text";
@@ -17,6 +18,7 @@ describe("shiftFormula", () => {
         expect(shiftFormula("=Prices!B2*2", 3, 0)).toBe("=Prices!B5*2");
         expect(shiftFormula("=SUM(A2#)", 0, 1)).toBe("=SUM(B2#)");
         expect(shiftFormula('="A1"&A1', 1, 0)).toBe('="A1"&A2');
+        expect(shiftFormula("=SUM(A1:C1 B1:B3,(A1,C3))", 1, 0)).toBe("=SUM(A2:C2 B2:B4,(A2,C4))");
     });
 
     it("turns a reference pushed off the sheet into #REF!", () => {
@@ -131,5 +133,21 @@ describe("moveFormulaRefs", () => {
             "=SUM(F2:F4)+F3+#REF!+B1",
         );
         expect(moveFormulaRefs("=SUM(B1:B4)", move, "Sheet1")).toBe("=SUM(B1:B4)");
+    });
+});
+
+describe("removeSheetFromFormula", () => {
+    const order = ["Summary", "Jan", "Feb", "Mar", "Q1 Data"];
+    it.each([
+        ["=SUM(Jan:Mar!B2)", "Mar", "=SUM(Jan:Feb!B2)"],
+        ["=SUM(Jan:Mar!B2)", "Jan", "=SUM(Feb:Mar!B2)"],
+        ["=SUM(Mar:Jan!B2)", "Mar", "=SUM(Feb:Jan!B2)"],
+        ["=SUM(Jan:Mar!B2)", "Feb", "=SUM(Jan:Mar!B2)"],
+        ["=SUM(Jan:Feb!B2)", "Feb", "=SUM(Jan!B2)"],
+        ["=SUM('Mar:Q1 Data'!B2)", "Mar", "=SUM('Q1 Data'!B2)"],
+        ["=SUM('Feb:Q1 Data'!B2)", "Q1 Data", "=SUM(Feb:Mar!B2)"],
+        ["=Mar!B2+Jan!B2", "Mar", "=Mar!B2+Jan!B2"],
+    ])("%s without %s is %s", (text, removed, out) => {
+        expect(removeSheetFromFormula(text, removed, order)).toBe(out);
     });
 });

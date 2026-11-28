@@ -20,6 +20,7 @@ export {
     formulaRefs,
     moveFormulaRefs,
     normalizeFormula,
+    removeSheetFromFormula,
     renameSheetInFormula,
     shiftFormula,
     type BlockMove,

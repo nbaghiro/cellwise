@@ -135,6 +135,11 @@ export function renameSheetInFormula(text: string, from: string, to: string): st
     for (const t of toks) {
         out += body.slice(at, t.start);
         at = t.end;
+        if (t.type === "name" && t.sheet !== undefined) {
+            const sheet = t.sheet.toLowerCase() === key ? to : t.sheet;
+            out += `${quoteSheet(sheet)}!${splitPrefix(t.text)[1]}`;
+            continue;
+        }
         const spec = t.ref;
         const first = spec?.sheet ?? null;
         if (t.type !== "ref" || !spec || first === null) {
@@ -144,15 +149,48 @@ export function renameSheetInFormula(text: string, from: string, to: string): st
         const a = first.toLowerCase() === key ? to : first;
         const b =
             spec.sheetTo === null ? null : spec.sheetTo.toLowerCase() === key ? to : spec.sheetTo;
-        const [, rest] = splitPrefix(t.text);
-        const plain = (s: string) => quoteSheet(s) === s;
-        const sheets =
-            b === null
-                ? quoteSheet(a)
-                : plain(a) && plain(b)
-                  ? `${a}:${b}`
-                  : `'${`${a}:${b}`.replace(/'/g, "''")}'`;
-        out += `${sheets}!${rest}`;
+        out += `${sheetPrefix(a, b)}!${splitPrefix(t.text)[1]}`;
+    }
+    return "=" + out + body.slice(at);
+}
+
+/** A sheet or a span of sheets as a reference writes it, quoted when needed. */
+function sheetPrefix(a: string, b: string | null): string {
+    if (b === null || a.toLowerCase() === b.toLowerCase()) return quoteSheet(a);
+    const plain = (s: string) => quoteSheet(s) === s;
+    return plain(a) && plain(b) ? `${a}:${b}` : `'${`${a}:${b}`.replace(/'/g, "''")}'`;
+}
+
+/**
+ * Rewrites 3-D references for a sheet about to be deleted. When the sheet is one end of a span,
+ * the span shrinks to the next sheet inward, as Excel does: deleting Mar turns `Jan:Mar!B2` into
+ * `Jan:Feb!B2`. `order` is every sheet in tab order, before the deletion.
+ */
+export function removeSheetFromFormula(text: string, removed: string, order: string[]): string {
+    if (!text.startsWith("=")) return text;
+    const body = text.slice(1);
+    const toks = safeTokens(body);
+    if (!toks) return text;
+    const names = order.map((n) => n.toLowerCase());
+    const key = removed.toLowerCase();
+    let out = "";
+    let at = 0;
+    for (const t of toks) {
+        out += body.slice(at, t.start);
+        at = t.end;
+        const spec = t.ref;
+        const from = spec?.sheet?.toLowerCase();
+        const to = spec?.sheetTo?.toLowerCase();
+        const i = from === undefined ? -1 : names.indexOf(from);
+        const j = to === undefined ? -1 : names.indexOf(to);
+        if (t.type !== "ref" || i < 0 || j < 0 || i === j || (from !== key && to !== key)) {
+            out += t.text;
+            continue;
+        }
+        const step = i < j ? 1 : -1;
+        const a = order[from === key ? i + step : i] ?? removed;
+        const b = order[to === key ? j - step : j] ?? removed;
+        out += `${sheetPrefix(a, b)}!${splitPrefix(t.text)[1]}`;
     }
     return "=" + out + body.slice(at);
 }
