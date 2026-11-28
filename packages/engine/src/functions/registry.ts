@@ -20,6 +20,8 @@ export interface FnSpec {
      * argument as omitted (so `SEQUENCE(3,,10)` has one column).
      */
     emptyIsBlank(i: number): boolean;
+    /** Whether a built-in function's bare name, such as SUM, is passed to it as a LAMBDA. */
+    takesLambda: boolean;
     volatile: boolean;
     call(args: Arg[], ctx: Context): Value;
 }
@@ -53,6 +55,7 @@ export function def(
         call,
         kindAt: kindsFrom(kinds),
         emptyIsBlank: () => true,
+        takesLambda: false,
         volatile,
     };
 }
@@ -65,4 +68,9 @@ export function omittedWhenEmpty(fns: FnTable, only?: readonly string[]): FnTabl
         out[name] = { ...spec, emptyIsBlank: (i) => i < spec.min };
     }
     return out;
+}
+
+/** The same function, taking built-in functions by bare name where it expects a LAMBDA. */
+export function takingLambda(spec: FnSpec): FnSpec {
+    return { ...spec, takesLambda: true };
 }

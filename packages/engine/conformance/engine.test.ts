@@ -5,7 +5,6 @@ import { cases, runCase } from "./index";
 import { createRunner } from "./runner";
 
 const KNOWN_FAILURES: Record<string, string> = {
-    "stack-14": "GROUPBY (check case)",
     "spill-08": "A reference to a blocked spill (check case)",
 };
 

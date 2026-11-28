@@ -2,6 +2,7 @@ import { ARRAY_FNS } from "./arrays";
 import { CONDITIONAL } from "./conditional";
 import { DATE_FNS } from "./date";
 import { FINANCIAL } from "./financial";
+import { GROUPBY_FNS } from "./groupby";
 import { INFO_FNS } from "./info";
 import { LOOKUP_FNS } from "./lookup";
 import { MATH } from "./math";
@@ -37,7 +38,7 @@ const ALL: FnTable = {
 export const FUNCTIONS: FnTable = {
     ...ALL,
     ...omittedWhenEmpty(ALL, OMITTED_WHEN_EMPTY),
-    ...omittedWhenEmpty(ARRAY_FNS),
+    ...omittedWhenEmpty({ ...ARRAY_FNS, ...GROUPBY_FNS }),
 };
 
 /** Functions the evaluator handles itself because they choose which arguments to calculate. */

@@ -10,16 +10,16 @@ import {
     type Scalar,
     type Value,
 } from "../values";
-import { def, type FnTable, MANY } from "./registry";
+import { def, type FnTable, MANY, takingLambda } from "./registry";
 
 const MAX_CELLS = 1048576 * 16;
 
-function make(rows: Scalar[][]): ArrayValue {
+export function make(rows: Scalar[][]): ArrayValue {
     if (!rows.length || !rows[0]?.length) throw ERR.CALC;
     return new ArrayValue(rows);
 }
 
-function transpose(a: ArrayValue): ArrayValue {
+export function transpose(a: ArrayValue): ArrayValue {
     return matrix(a.width, a.height, (r, c) => a.get(c, r));
 }
 
@@ -52,7 +52,7 @@ function sortRows(
 }
 
 /** Sorting puts errors after values and blanks last, whatever the order. */
-function sortCompare(x: Scalar, y: Scalar): number {
+export function sortCompare(x: Scalar, y: Scalar): number {
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
     if (x instanceof CellError || y instanceof CellError) {
         if (x instanceof CellError && y instanceof CellError) return 0;
@@ -174,13 +174,14 @@ function stack(vertical: boolean) {
     );
 }
 
-function lambdaArg(v: Arg): LambdaValue {
+export function lambdaArg(v: Arg): LambdaValue {
+    if (v instanceof CellError) throw v;
     if (!(v instanceof LambdaValue)) throw ERR.VALUE;
     return v;
 }
 
 /** A lambda's result as a single value, for MAP, BYROW and the other helpers. */
-function single(v: Value, ctx: Context): Scalar {
+export function single(v: Value, ctx: Context): Scalar {
     if (v instanceof ArrayValue && (v.height > 1 || v.width > 1)) throw ERR.CALC;
     return scalarOf(v, ctx);
 }
@@ -345,85 +346,97 @@ export const ARRAY_FNS: FnTable = {
         },
         "rssr",
     ),
-    MAP: def(
-        2,
-        MANY,
-        (args, ctx) => {
-            const fn = lambdaArg(args.at(-1));
-            const arrays = args.slice(0, -1).map((a) => toArray(a, ctx));
-            const first = arrays[0];
-            if (!first) throw ERR.VALUE;
-            return matrix(first.height, first.width, (r, c) =>
-                single(
-                    ctx.apply(
-                        fn,
-                        arrays.map((x) => x.get(r, c)),
+    MAP: takingLambda(
+        def(
+            2,
+            MANY,
+            (args, ctx) => {
+                const fn = lambdaArg(args.at(-1));
+                const arrays = args.slice(0, -1).map((a) => toArray(a, ctx));
+                const first = arrays[0];
+                if (!first) throw ERR.VALUE;
+                return matrix(first.height, first.width, (r, c) =>
+                    single(
+                        ctx.apply(
+                            fn,
+                            arrays.map((x) => x.get(r, c)),
+                        ),
+                        ctx,
                     ),
-                    ctx,
-                ),
-            );
-        },
-        "r",
+                );
+            },
+            "r",
+        ),
     ),
-    REDUCE: def(
-        3,
-        3,
-        ([init, a, f], ctx) => {
-            const fn = lambdaArg(f);
-            let acc: Value = init ?? null;
-            for (const v of toArray(a, ctx).rows.flat()) acc = ctx.apply(fn, [acc, v]);
-            return acc;
-        },
-        "r",
+    REDUCE: takingLambda(
+        def(
+            3,
+            3,
+            ([init, a, f], ctx) => {
+                const fn = lambdaArg(f);
+                let acc: Value = init ?? null;
+                for (const v of toArray(a, ctx).rows.flat()) acc = ctx.apply(fn, [acc, v]);
+                return acc;
+            },
+            "r",
+        ),
     ),
-    SCAN: def(
-        3,
-        3,
-        ([init, a, f], ctx) => {
-            const fn = lambdaArg(f);
-            const arr = toArray(a, ctx);
-            let acc: Value = init ?? null;
-            return matrix(arr.height, arr.width, (r, c) => {
-                acc = ctx.apply(fn, [acc, arr.get(r, c)]);
-                return single(acc, ctx);
-            });
-        },
-        "r",
+    SCAN: takingLambda(
+        def(
+            3,
+            3,
+            ([init, a, f], ctx) => {
+                const fn = lambdaArg(f);
+                const arr = toArray(a, ctx);
+                let acc: Value = init ?? null;
+                return matrix(arr.height, arr.width, (r, c) => {
+                    acc = ctx.apply(fn, [acc, arr.get(r, c)]);
+                    return single(acc, ctx);
+                });
+            },
+            "r",
+        ),
     ),
-    BYROW: def(
-        2,
-        2,
-        ([a, f], ctx) => {
-            const fn = lambdaArg(f);
-            const arr = toArray(a, ctx);
-            return matrix(arr.height, 1, (r) =>
-                single(ctx.apply(fn, [new ArrayValue([arr.rows[r] ?? []])]), ctx),
-            );
-        },
-        "r",
+    BYROW: takingLambda(
+        def(
+            2,
+            2,
+            ([a, f], ctx) => {
+                const fn = lambdaArg(f);
+                const arr = toArray(a, ctx);
+                return matrix(arr.height, 1, (r) =>
+                    single(ctx.apply(fn, [new ArrayValue([arr.rows[r] ?? []])]), ctx),
+                );
+            },
+            "r",
+        ),
     ),
-    BYCOL: def(
-        2,
-        2,
-        ([a, f], ctx) => {
-            const fn = lambdaArg(f);
-            const arr = transpose(toArray(a, ctx));
-            return matrix(1, arr.height, (_r, c) =>
-                single(ctx.apply(fn, [transpose(new ArrayValue([arr.rows[c] ?? []]))]), ctx),
-            );
-        },
-        "r",
+    BYCOL: takingLambda(
+        def(
+            2,
+            2,
+            ([a, f], ctx) => {
+                const fn = lambdaArg(f);
+                const arr = transpose(toArray(a, ctx));
+                return matrix(1, arr.height, (_r, c) =>
+                    single(ctx.apply(fn, [transpose(new ArrayValue([arr.rows[c] ?? []]))]), ctx),
+                );
+            },
+            "r",
+        ),
     ),
-    MAKEARRAY: def(
-        3,
-        3,
-        ([r, c, f], ctx) => {
-            const fn = lambdaArg(f);
-            const rows = int(r, ctx);
-            const cols = int(c, ctx);
-            if (rows < 1 || cols < 1) throw ERR.CALC;
-            return matrix(rows, cols, (i, j) => single(ctx.apply(fn, [i + 1, j + 1]), ctx));
-        },
-        "ssr",
+    MAKEARRAY: takingLambda(
+        def(
+            3,
+            3,
+            ([r, c, f], ctx) => {
+                const fn = lambdaArg(f);
+                const rows = int(r, ctx);
+                const cols = int(c, ctx);
+                if (rows < 1 || cols < 1) throw ERR.CALC;
+                return matrix(rows, cols, (i, j) => single(ctx.apply(fn, [i + 1, j + 1]), ctx));
+            },
+            "ssr",
+        ),
     ),
 };

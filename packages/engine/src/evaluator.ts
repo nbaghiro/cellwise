@@ -57,6 +57,17 @@ export class EvalContext implements Context {
         return new EvalContext(this.host, sheet, this.row, this.col, EMPTY_SCOPE, this.depth + 1);
     }
     apply(fn: LambdaValue, args: readonly Binding[]): Value {
+        if (fn.native !== null) {
+            const spec = FUNCTIONS[fn.native];
+            if (!spec || args.length < spec.min || args.length > spec.max) return ERR.VALUE;
+            const values = args.map((a) => (a === OMITTED ? undefined : a));
+            try {
+                return runSpec(spec, values, this);
+            } catch (e) {
+                if (e instanceof CellError) return e;
+                throw e;
+            }
+        }
         if (args.length > fn.params.length || args.length < fn.required) return ERR.VALUE;
         const scope = new Map(fn.scope);
         fn.params.forEach((p, i) => scope.set(p, args[i] ?? OMITTED));
@@ -480,11 +491,24 @@ function isMulti(v: Value): boolean {
 
 function callSpec(spec: FnSpec, asts: Ast[], ctx: EvalContext): Value {
     if (asts.length < spec.min || asts.length > spec.max) throw ERR.VALUE;
-    if (spec.volatile) ctx.host.markVolatile();
     const args: Arg[] = asts.map((a, i) => {
-        if (a.t !== "missing") return evaluate(a, ctx);
-        return spec.emptyIsBlank(i) ? null : undefined;
+        if (a.t === "missing") return spec.emptyIsBlank(i) ? null : undefined;
+        return (spec.takesLambda ? eta(a, ctx) : null) ?? evaluate(a, ctx);
     });
+    return runSpec(spec, args, ctx);
+}
+
+/** A built-in function named without brackets, as in `BYROW(A1:C3,SUM)`, as a LAMBDA. */
+function eta(a: Ast, ctx: EvalContext): LambdaValue | null {
+    const spec = a.t === "name" && a.sheet === undefined ? FUNCTIONS[a.name] : undefined;
+    if (a.t !== "name" || !spec) return null;
+    if (ctx.scope.has(a.name) || ctx.host.name(a.name, ctx.sheet)) return null;
+    return new LambdaValue([], a, EMPTY_SCOPE, spec.min, a.name);
+}
+
+/** Calls a built-in function on calculated arguments, lifting it over arrays where it takes single values. */
+function runSpec(spec: FnSpec, args: Arg[], ctx: EvalContext): Value {
+    if (spec.volatile) ctx.host.markVolatile();
     const lifted: (Operand | undefined)[] = [];
     let lift = false;
     for (let i = 0; i < args.length; i++) {
