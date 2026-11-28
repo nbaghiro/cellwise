@@ -1,9 +1,38 @@
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import * as schema from "./schema";
+
+export * from "./schema";
+export { schema };
 
 export const LOCAL_DATABASE_URL = "postgres://cellwise:cellwise@127.0.0.1:8145/cellwise";
 
-export function createDb(url = process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL) {
-    const client = postgres(url);
-    return { db: drizzle(client), close: () => client.end() };
+export interface DbOptions {
+    /** Seconds to wait for a connection before failing. */
+    connectTimeout?: number;
+    max?: number;
 }
+
+export function createDb(
+    url = process.env["DATABASE_URL"] ?? LOCAL_DATABASE_URL,
+    options: DbOptions = {},
+) {
+    const client = postgres(url, {
+        connect_timeout: options.connectTimeout ?? 10,
+        max: options.max ?? 10,
+        onnotice: () => undefined,
+    });
+    const db = drizzle(client, { schema });
+    return {
+        db,
+        /** Resolves when a trivial query round-trips. */
+        ping: async () => {
+            await db.execute(sql`select 1`);
+        },
+        close: () => client.end({ timeout: 5 }),
+    };
+}
+
+export type Db = ReturnType<typeof createDb>["db"];
+export type DbHandle = ReturnType<typeof createDb>;
