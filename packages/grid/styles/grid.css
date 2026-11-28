@@ -1,0 +1,447 @@
+/* The spreadsheet, drawn from .scratchpad/simple/style.css in the Treasury theme. Colours and fonts
+   come from @cellwise/brand/tokens.css. */
+.cw-grid {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-width: 100%;
+    overflow: hidden;
+    background: var(--panel);
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    box-shadow:
+        inset 0 0 0 3px var(--panel),
+        inset 0 0 0 4px var(--grid);
+}
+
+.cw-fbar {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--grid);
+    font-family: var(--fm);
+    font-size: 13.5px;
+    background: var(--panel);
+}
+.cw-namebox {
+    flex: none;
+    width: 86px;
+    padding: 7px 10px;
+    border-right: 1px solid var(--grid);
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    outline: none;
+}
+.cw-namebox:focus {
+    box-shadow: inset 0 0 0 2px var(--cursor);
+}
+.cw-fx {
+    padding: 7px 10px;
+    font-style: italic;
+    color: var(--ink3);
+    border-right: 1px solid var(--grid);
+    font-family: Georgia, serif;
+}
+.cw-fin {
+    flex: 1;
+    min-width: 0;
+    min-height: 34px;
+    padding: 7px 12px;
+    color: var(--ink);
+    white-space: pre;
+    overflow: hidden;
+    cursor: text;
+}
+.cw-fin.cw-ghost {
+    color: var(--ink3);
+}
+.cw-tk-ref {
+    color: var(--rc);
+    font-weight: 600;
+}
+.cw-tk-fn {
+    color: var(--ink);
+    font-weight: 600;
+}
+.cw-tk-str {
+    color: var(--good);
+}
+.cw-tk-num {
+    color: var(--ref5);
+}
+.cw-fin.cw-ghost .cw-tk-ref,
+.cw-fin.cw-ghost .cw-tk-fn {
+    color: inherit;
+}
+.cw-rc1 {
+    --rc: var(--ref1);
+}
+.cw-rc2 {
+    --rc: var(--ref2);
+}
+.cw-rc3 {
+    --rc: var(--ref3);
+}
+.cw-rc4 {
+    --rc: var(--ref4);
+}
+.cw-rc5 {
+    --rc: var(--ref5);
+}
+.cw-rc6 {
+    --rc: var(--ref6);
+}
+
+.cw-alert {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--grid);
+    background: var(--bad-bg);
+    color: var(--bad);
+    font-size: 13px;
+}
+.cw-alert[hidden] {
+    display: none;
+}
+
+.cw-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+.cw-body {
+    position: relative;
+    display: inline-block;
+    min-width: 100%;
+    outline: none;
+    vertical-align: top;
+}
+.cw-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-family: var(--fm);
+    font-size: 13.5px;
+}
+.cw-table th {
+    position: sticky;
+    background: var(--head);
+    color: var(--ink3);
+    font-weight: 500;
+    font-size: 11.5px;
+    border-right: 1px solid var(--grid);
+    border-bottom: 1px solid var(--grid);
+    user-select: none;
+}
+.cw-table th.cw-ch {
+    top: 0;
+    height: 24px;
+    z-index: 2;
+    cursor: s-resize;
+}
+.cw-table th.cw-rh {
+    left: 0;
+    width: 40px;
+    min-width: 40px;
+    z-index: 2;
+    cursor: e-resize;
+}
+.cw-table th.cw-corner {
+    top: 0;
+    left: 0;
+    z-index: 3;
+}
+.cw-table th.hl {
+    background: color-mix(in srgb, var(--primary) 14%, var(--head));
+    color: var(--primary);
+    font-weight: 700;
+}
+.cw-table td {
+    height: 30px;
+    padding: 0 8px;
+    border-right: 1px solid var(--grid);
+    border-bottom: 1px solid var(--grid);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink);
+    cursor: cell;
+    user-select: none;
+}
+.cw-table td.ovf {
+    position: relative;
+    overflow: visible;
+}
+/* Its own layer the pointer passes through, so every browser hit-tests the cell underneath. */
+.cw-ovf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 8px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.cw-table td.num {
+    text-align: right;
+}
+.cw-table td.num:not(.fcell) {
+    color: var(--num);
+}
+.cw-table td.err {
+    color: var(--bad);
+    font-weight: 600;
+}
+.cw-table td.b {
+    font-weight: 700;
+}
+.cw-table td.hdr {
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--head);
+    font-family: var(--fu);
+    font-size: 13px;
+}
+.cw-table td.locked {
+    color: var(--ink2);
+}
+.cw-table td.txtnum {
+    background-image: linear-gradient(135deg, var(--good) 5px, transparent 5px);
+}
+.cw-table td.spilled {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ref1) 45%, transparent);
+}
+.cw-table td.circ {
+    color: var(--bad);
+}
+.cw-table td.m-target {
+    background: color-mix(in srgb, var(--hi) 30%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hi) 80%, var(--ink));
+}
+.cw-table td.m-ok {
+    background: var(--good-bg);
+    color: var(--good);
+}
+.cw-table td.m-wrong {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+.cw-table td.m-suspect {
+    box-shadow: inset 0 0 0 1.5px var(--ref5);
+}
+.cw-table td.insel {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.cw-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.cw-cursor {
+    position: absolute;
+    margin: -1px 0 0 -1px;
+    border: 2px solid var(--cursor);
+}
+.cw-fillh {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 7px;
+    height: 7px;
+    background: var(--cursor);
+    border: 1.5px solid var(--panel);
+    pointer-events: auto;
+    cursor: crosshair;
+}
+.cw-refbox {
+    position: absolute;
+    margin: -1px 0 0 -1px;
+    border: 2px solid var(--rc);
+    background: color-mix(in srgb, var(--rc) 9%, transparent);
+}
+.cw-refbox::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 6px;
+    height: 6px;
+    background: var(--rc);
+}
+.cw-flash {
+    position: absolute;
+    border: 2px dashed var(--primary);
+    animation: cw-ants 0.7s ease-out forwards;
+}
+.cw-fillpreview {
+    position: absolute;
+    margin: -1px 0 0 -1px;
+    border: 2px dashed var(--ink3);
+}
+.cw-copy {
+    position: absolute;
+    margin: -1px 0 0 -1px;
+    border: 2px dashed var(--cursor);
+    animation: cw-march 0.6s linear infinite;
+}
+@keyframes cw-ants {
+    from {
+        background: color-mix(in srgb, var(--hi) 55%, transparent);
+    }
+    to {
+        background: transparent;
+        opacity: 0;
+    }
+}
+@keyframes cw-march {
+    50% {
+        border-color: color-mix(in srgb, var(--cursor) 35%, transparent);
+    }
+}
+
+.cw-editor {
+    position: absolute;
+    z-index: 5;
+    margin: -1px 0 0 -1px;
+    padding: 0 7px;
+    border: 2px solid var(--cursor);
+    background: var(--panel);
+    color: var(--ink);
+    font: 13.5px var(--fm);
+    outline: none;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
+}
+.cw-editor.cw-away {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cw-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 8px;
+    border-top: 1px solid var(--grid);
+    background: var(--head);
+    overflow-x: auto;
+}
+.cw-tab {
+    padding: 5px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--ink2);
+    font: 12.5px var(--fu);
+    cursor: pointer;
+}
+.cw-tab[aria-selected="true"] {
+    border-bottom-color: var(--primary);
+    background: var(--panel);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.cw-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+    border-top: 1px solid var(--grid);
+    background: var(--head);
+    color: var(--ink2);
+    font-size: 12px;
+}
+.cw-status-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.cw-mode {
+    font-weight: 600;
+    color: var(--good);
+}
+.cw-calc-state:empty {
+    display: none;
+}
+.cw-calc-state {
+    font-weight: 600;
+    color: var(--bad);
+}
+.cw-agg {
+    display: flex;
+    gap: 16px;
+}
+.cw-agg b {
+    font-family: var(--fm);
+    font-weight: 500;
+    color: var(--ink);
+}
+.cw-rangebtn,
+.cw-calc-btn,
+.cw-menu-item {
+    padding: 1px 8px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    color: var(--ink2);
+    font: inherit;
+    cursor: pointer;
+}
+.cw-rangebtn {
+    display: none;
+}
+.cw-rangebtn[aria-pressed="true"] {
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+}
+.cw-calc {
+    position: relative;
+}
+.cw-menu {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+    padding: 4px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.cw-menu[hidden] {
+    display: none;
+}
+.cw-menu-item {
+    border: 0;
+    text-align: left;
+    padding: 5px 8px;
+}
+.cw-menu-item[aria-checked="true"] {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.cw-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .cw-rangebtn {
+        display: inline-block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cw-copy {
+        animation: none;
+    }
+}
