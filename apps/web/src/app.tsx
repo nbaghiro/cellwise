@@ -1,4 +1,6 @@
 import { Route, Router } from "@solidjs/router";
+import { PublicProfile } from "./account/public-profile";
+import { SignIn } from "./account/sign-in";
 import { devRoutes } from "./dev/routes";
 import type { ScreenId } from "./screens";
 import { NotFound } from "./screens/not-found";
@@ -19,9 +21,13 @@ export function App() {
             {screen("/badges", "badges")}
             {screen("/reference/:fn?", "reference")}
             {screen("/profile", "profile")}
-            {screen("/sign-in", "sign-in")}
+            <Route path="/sign-in" info={{ screen: "sign-in" }} component={SignIn} />
             {screen("/billing", "billing")}
-            {screen("/u/:handle", "public-profile")}
+            <Route
+                path="/u/:handle"
+                info={{ screen: "public-profile" }}
+                component={PublicProfile}
+            />
             {devRoutes()}
             <Route path="*" info={{ screen: "not-found" }} component={NotFound} />
         </Router>

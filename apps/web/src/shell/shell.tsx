@@ -2,8 +2,17 @@ import { iconParts, markParts } from "@cellwise/brand";
 import { A, useCurrentMatches, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import {
+    AccountAvatar,
+    AccountMenuHeader,
+    AccountMenuItems,
+    AccountNotice,
+    AccountWatch,
+    SyncStatusLine,
+} from "../account/shell-parts";
 import { nameBox, SCREENS, TABS } from "../screens";
 import type { ScreenId } from "../screens";
+import { badgeCount } from "../state";
 import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
 import "./shell.css";
@@ -76,9 +85,10 @@ export function Shell(props: RouteSectionProps) {
                     </div>
                 </div>
                 <div class="sp" />
+                <SyncStatusLine />
                 <A class="stat" href="/badges" data-testid={SHELL.badgeCount} title="Badges earned">
                     <Svg parts={iconParts("award")} />
-                    <span>0 badges</span>
+                    <span>{badgeCount() === 1 ? "1 badge" : `${String(badgeCount())} badges`}</span>
                 </A>
                 <AccountMenu />
             </header>
@@ -116,6 +126,8 @@ export function Shell(props: RouteSectionProps) {
                     {props.children}
                 </main>
             </div>
+            <AccountWatch />
+            <AccountNotice />
         </div>
     );
 }
@@ -195,9 +207,7 @@ function AccountMenu() {
                 onClick={() => setOpen(!open())}
                 onKeyDown={onButtonKey}
             >
-                <span class="avatar">
-                    <Svg parts={iconParts("user")} />
-                </span>
+                <AccountAvatar />
                 <Svg parts={iconParts("chevron-down")} />
             </button>
             <Show when={open()}>
@@ -210,6 +220,7 @@ function AccountMenu() {
                     data-testid={SHELL.accountMenu}
                     onKeyDown={onMenuKey}
                 >
+                    <AccountMenuHeader />
                     <A
                         class="menu-i"
                         role="menuitem"
@@ -223,6 +234,7 @@ function AccountMenu() {
                         <Svg parts={iconParts("user")} />
                         <span>Profile and settings</span>
                     </A>
+                    <AccountMenuItems close={() => setOpen(false)} />
                 </div>
             </Show>
         </div>

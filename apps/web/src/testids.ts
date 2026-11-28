@@ -11,9 +11,36 @@ export const SHELL = {
     accountButton: "shell-account-button",
     accountMenu: "shell-account-menu",
     menuProfile: "shell-menu-profile",
+    menuSignIn: "shell-menu-sign-in",
+    menuSignOut: "shell-menu-sign-out",
     rail: "shell-rail",
     railTab: "shell-rail-tab",
     screen: "shell-screen",
+    toast: "shell-toast",
+    syncStatus: "shell-sync-status",
+} as const;
+
+/** Sign-in and account screens. */
+export const ACCOUNT = {
+    signIn: "account-sign-in",
+    google: "account-google",
+    email: "account-email",
+    password: "account-password",
+    name: "account-name",
+    submit: "account-submit",
+    switchMode: "account-switch-mode",
+    forgot: "account-forgot",
+    code: "account-code",
+    error: "account-error",
+    mergeNotice: "account-merge-notice",
+    publicProfile: "account-public-profile",
+} as const;
+
+/** The account controls in Settings that the account code renders. */
+export const SETTINGS = {
+    signOut: "settings-sign-out",
+    deleteAccount: "settings-delete-account",
+    deleteConfirm: "settings-delete-confirm",
 } as const;
 
 export const NOTFOUND = {
