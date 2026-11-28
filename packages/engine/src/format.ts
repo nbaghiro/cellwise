@@ -238,21 +238,22 @@ function formatNumber(value: number, toks: Tok[], signed: boolean): string {
     const intPh: number[] = [];
     const fracPh: number[] = [];
     let grouping = false as boolean;
-    let lastIntPh = -1;
+    let firstPh = -1;
+    let lastPh = -1;
     toks.forEach((t, i) => {
-        if (t.k !== "ph") return;
-        if (i < intEnd) {
-            intPh.push(i);
-            lastIntPh = i;
-        } else if (i < numEnd) fracPh.push(i);
+        if (t.k !== "ph" || i >= numEnd) return;
+        if (i < intEnd) intPh.push(i);
+        else fracPh.push(i);
+        if (firstPh < 0) firstPh = i;
+        lastPh = i;
     });
+    // A comma between integer placeholders groups thousands; each comma after the last digit
+    // placeholder divides by 1,000, so "0.0,," shows 1500000 as 1.5.
     let scale = 0;
     toks.forEach((t, i) => {
-        if (t.k !== "comma") return;
-        const before = intPh.some((p) => p < i);
-        const after = intPh.some((p) => p > i);
-        if (before && after && i < intEnd) grouping = true;
-        else if (i > lastIntPh && before && i <= intEnd) scale++;
+        if (t.k !== "comma" || firstPh < 0 || i < firstPh || i >= numEnd) return;
+        if (i > lastPh) scale++;
+        else if (i < intEnd && intPh.some((p) => p > i)) grouping = true;
     });
     const pcts = toks.filter((t) => t.k === "pct").length;
     let x = (Math.abs(value) * Math.pow(100, pcts)) / Math.pow(1000, scale);
@@ -331,7 +332,7 @@ function formatNumber(value: number, toks: Tok[], signed: boolean): string {
                 out += expText;
                 break;
             case "comma":
-                if (i >= numEnd || (i > lastIntPh && intPh.length === 0)) out += ",";
+                if (i >= numEnd || firstPh < 0 || i < firstPh) out += ",";
                 break;
             case "at":
             case "date":
