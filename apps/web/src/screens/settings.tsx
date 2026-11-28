@@ -131,7 +131,7 @@ function PublicProfileRow() {
         const value = (handleField?.value ?? "").trim().toLowerCase();
         if (!Handle.safeParse(value).success) {
             setError(
-                "Use 3 to 30 lower-case letters, numbers or underscores, starting and ending with a letter or number.",
+                "Use 3 to 30 lower-case letters, numbers, hyphens or underscores, starting and ending with a letter or number.",
             );
             return;
         }

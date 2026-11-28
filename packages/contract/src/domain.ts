@@ -23,7 +23,7 @@ export const Handle = z
     .string()
     .min(3)
     .max(30)
-    .regex(/^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$/);
+    .regex(/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/);
 export type Handle = z.infer<typeof Handle>;
 
 /** The account as the API returns it. Email and name come from Neon Auth; the plan is derived. */

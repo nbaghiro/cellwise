@@ -50,7 +50,7 @@ surface("API-SECURITY", () => {
         });
         expect(post.status()).toBe(403);
         const state = await request.get(API_ROUTES.progress);
-        expect(await state.json()).toMatchObject({ started: {} });
+        expect(await state.json()).toEqual([]);
     });
 
     test("API-SECURITY-03 the session cookie is HttpOnly, Lax and Secure outside local", async ({

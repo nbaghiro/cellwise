@@ -1,27 +1,10 @@
-// Leaving the account from settings: signing out, or deleting the account. Both end in the same
-// signed-out state, with this browser's own progress and settings back in place.
+// Leaving the account from settings goes through the account session, so the sync, outbox and
+// notice end in one place. Setting the handle lives here.
 import type { User } from "@cellwise/contract";
-import { api, request } from "../lib/api";
-import { localSync } from "../lib/sync";
-import { reloadLocalSettings, setAccount, useSync } from "../state";
+import { api } from "../lib/api";
+import { setAccount } from "../state";
 
-function backToLocal(): void {
-    useSync(localSync);
-    setAccount(null);
-    reloadLocalSettings();
-}
-
-/** Ends the session. The app shows signed out even if the call fails. */
-export async function signOut(): Promise<void> {
-    await request("/auth/sign-out", { method: "POST" }).catch(() => undefined);
-    backToLocal();
-}
-
-/** Deletes the account and its progress, then shows signed out. Throws if the API refuses. */
-export async function deleteAccount(): Promise<void> {
-    await api.me.remove();
-    backToLocal();
-}
+export { deleteAccount, signOut } from "../account/session";
 
 /** Turns the public profile on with a handle, or off with null, and keeps the new account. */
 export async function setHandle(handle: string | null): Promise<User> {

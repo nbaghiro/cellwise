@@ -1,6 +1,8 @@
 import { createDb } from "@cellwise/db";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
+import { authFromEnv } from "./auth";
+import { recheckFromEnv } from "./recheck";
 import { ConfigError, loadConfig } from "./config";
 import { writeLog } from "./log";
 import { initSentry } from "./sentry";
@@ -17,7 +19,14 @@ try {
 
 const reporter = initSentry(config);
 const db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
-const app = createApp({ config, db, report: reporter.report, log: writeLog });
+const app = createApp({
+    config,
+    db,
+    report: reporter.report,
+    log: writeLog,
+    auth: authFromEnv(config, process.env, db?.db ?? null),
+    recheck: recheckFromEnv(process.env),
+});
 
 const { host, port } = config;
 const server = serve({ fetch: app.fetch, hostname: host, port }, () => {

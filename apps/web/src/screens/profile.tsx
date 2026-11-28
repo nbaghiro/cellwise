@@ -4,7 +4,7 @@ import { Show } from "solid-js";
 import { account, displayName, library } from "../state";
 import { PROFILE } from "../testids";
 import { Svg } from "../ui/svg";
-import { Toast, toast } from "../ui/toast";
+import { toast } from "../ui/toast";
 import { fullDate } from "./me-dates";
 import { ByUnit, Pinned, ProfileHead, RecentBadges } from "./profile-parts";
 import { Settings } from "./settings";
@@ -71,7 +71,6 @@ export function Profile() {
             <ByUnit view={library()} links={true} />
             <RecentBadges view={library()} />
             <Settings />
-            <Toast />
         </div>
     );
 }

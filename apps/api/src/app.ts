@@ -1,14 +1,18 @@
 import type { DbStatus, Health } from "@cellwise/contract";
+import type { Db, UserRow } from "@cellwise/db";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
+import { authRoutes, authTestRoutes, meRoutes, StandInAuth } from "./auth";
+import type { AccountDeps, AuthProvider } from "./auth";
+import { badgeRoutes } from "./badges";
+import { catalogRoutes } from "./catalog";
 import { type Config, loadConfig } from "./config";
 import { ApiFailure, sendFailure, toFailure } from "./errors";
+import { createLimiter, type Limiter } from "./limits";
 import { type Log, writeLog } from "./log";
-import { badges } from "./routes/badges";
+import { progressRoutes } from "./progress";
 import { billing } from "./routes/billing";
-import { catalog } from "./routes/catalog";
-import { progress } from "./routes/progress";
 
 export interface ErrorContext {
     requestId: string;
@@ -22,22 +26,44 @@ export interface AppDeps {
     db: {
         ping: () => Promise<void>;
         applied?: () => Promise<readonly { tag: string; hash: string }[]>;
+        /** The Drizzle client the account routes use. */
+        db?: Db;
     } | null;
     /** Sends an unhandled error to error tracking. */
     report: (err: unknown, context: ErrorContext) => void;
     log: Log;
     /** How long /health waits for the database before calling it down. */
     healthTimeoutMs: number;
+    /** Neon Auth, or its stand-in, which is the default under stand-ins. */
+    auth: AuthProvider | null;
+    limiter: Limiter;
+    /** Re-checks every completion's final sheet on the server. */
+    recheck: boolean;
+    /** Runs before an account is deleted, such as to cancel its subscription. */
+    beforeDelete: (user: UserRow) => Promise<void>;
 }
 
 export function createApp(overrides: Partial<AppDeps> = {}) {
+    const config = overrides.config ?? loadConfig({});
     const deps: AppDeps = {
-        config: loadConfig({}),
+        config,
         db: null,
         report: () => undefined,
         log: writeLog,
         healthTimeoutMs: 2000,
+        auth: config.standIns ? new StandInAuth() : null,
+        limiter: createLimiter(),
+        recheck: false,
+        beforeDelete: () => Promise.resolve(),
         ...overrides,
+    };
+    const account: AccountDeps = {
+        config: deps.config,
+        store: deps.db?.db ?? null,
+        auth: deps.auth,
+        limiter: deps.limiter,
+        recheck: deps.recheck,
+        beforeDelete: deps.beforeDelete,
     };
 
     const app = new Hono();
@@ -64,6 +90,31 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         if (!/\borigin\b/i.test(vary)) c.header("Vary", "Origin", { append: true });
     });
 
+    app.use(async (c, next) => {
+        await next();
+        c.header("X-Content-Type-Options", "nosniff");
+        c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+        c.res.headers.delete("X-Powered-By");
+    });
+
+    // State-changing requests from another site's page are refused. Requests without an Origin
+    // (servers, Stripe's webhook) carry no browser cookies to abuse and go through.
+    app.use(async (c, next) => {
+        const origin = c.req.header("origin");
+        const safe = ["GET", "HEAD", "OPTIONS"].includes(c.req.method);
+        const own = new URL(c.req.url).origin;
+        const webhook = c.req.path === "/api/v1/billing/webhook";
+        if (!safe && !webhook && origin && origin !== deps.config.webOrigin && origin !== own)
+            throw new ApiFailure(403, "forbidden");
+        await next();
+    });
+
+    if (deps.config.standIns)
+        app.use(async (c, next) => {
+            if (c.req.header(TEST_FAULT) === "throw") throw new Error("Test fault");
+            await next();
+        });
+
     // Up as soon as the process serves requests, whatever the database says.
     app.get("/live", (c) => c.json({ ok: true }));
 
@@ -73,11 +124,16 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         return c.json(body, body.ok ? 200 : 503);
     });
 
-    app.route("/api/v1/catalog", catalog);
-    app.route("/api/v1/progress", progress);
-    app.route("/api/v1/badges", badges);
+    app.route("/api/v1/auth", authRoutes(account));
+    app.route("/api/v1/me", meRoutes(account));
+    app.route("/api/v1", catalogRoutes(account));
+    app.route("/api/v1/progress", progressRoutes(account));
+    app.route("/api/v1", badgeRoutes(account));
     app.route("/api/v1/billing", billing);
-    if (deps.config.standIns) app.route("/api/v1/test", testRoutes(deps));
+    if (deps.config.standIns) {
+        app.route("/api/v1/test", testRoutes(deps));
+        app.route("/api/v1/test", authTestRoutes(account));
+    }
 
     app.notFound((c) => sendFailure(c, new ApiFailure(404, "not_found")));
 

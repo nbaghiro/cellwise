@@ -90,12 +90,6 @@ describe("the stand-in test routes", () => {
 
 describe("the /api/v1 routers", () => {
     const paths = [
-        ["GET", "/api/v1/catalog"],
-        ["GET", "/api/v1/catalog/units"],
-        ["GET", "/api/v1/progress"],
-        ["POST", "/api/v1/progress/starts"],
-        ["POST", "/api/v1/progress/completions"],
-        ["GET", "/api/v1/badges"],
         ["POST", "/api/v1/billing/checkout"],
         ["POST", "/api/v1/billing/webhook"],
     ] as const;
