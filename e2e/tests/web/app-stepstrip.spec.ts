@@ -1,0 +1,119 @@
+import { ATTR, PLAYER, STEPSTRIP } from "../../src/contract/testids";
+import { APP_ROUTES, expect, item, STORAGE, surface, test, tid } from "../../src/support";
+import type { Os } from "../../src/support";
+import type { Page } from "@playwright/test";
+import {
+    LOCK,
+    openExercise,
+    passLockStep,
+    primary,
+    readOutline,
+    readRaw,
+    stepLabel,
+} from "./app-support";
+
+// Ids from .docs/e2e-surfaces.md, APP-STEPSTRIP. Reference: simple/exvars.js initExC (the
+// checklist), shown collapsible in layout B. "Lock it with $" has five steps.
+
+const OS: Os = "win";
+const toggle = (page: Page) => tid(page, STEPSTRIP.toggle);
+const stripItem = (page: Page, i: number) => item(page, STEPSTRIP.item, ATTR.step, String(i));
+
+surface("APP-STEPSTRIP", () => {
+    test.beforeEach(async ({ setKeyboard }) => {
+        await setKeyboard(OS);
+    });
+
+    test("APP-STEPSTRIP-01 a one-step exercise has no strip", async ({ page }) => {
+        const ids = (await readOutline(page)).units.flatMap((u) => u.exercises);
+        let found = "";
+        for (const id of ids) {
+            await page.goto(APP_ROUTES.exercise(id));
+            await expect(tid(page, PLAYER.progressStep).first()).toBeAttached();
+            if ((await tid(page, PLAYER.progressStep).count()) === 1) {
+                found = id;
+                break;
+            }
+        }
+        expect(found, "an exercise with a single step").not.toBe("");
+        await expect(tid(page, STEPSTRIP.root)).toHaveCount(0);
+    });
+
+    test("APP-STEPSTRIP-02 an exercise with several steps shows the strip collapsed", async ({
+        page,
+    }) => {
+        await openExercise(page, LOCK.id);
+        const strip = tid(page, STEPSTRIP.root);
+        await expect(strip).toBeVisible();
+        await expect(strip).toContainText(`Step 1 of ${String(LOCK.steps.length)}`);
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+        await expect(tid(page, STEPSTRIP.item).first()).toBeHidden();
+    });
+
+    test("APP-STEPSTRIP-03 expanding lists every step, the first one now", async ({ page }) => {
+        await openExercise(page, LOCK.id);
+        await toggle(page).click();
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+        const items = tid(page, STEPSTRIP.item);
+        await expect(items).toHaveCount(LOCK.steps.length);
+        for (const [i, title] of LOCK.steps.entries()) {
+            await expect(stripItem(page, i)).toContainText(title);
+            await expect(stripItem(page, i)).toHaveAttribute(ATTR.state, i === 0 ? "now" : "todo");
+        }
+    });
+
+    test("APP-STEPSTRIP-04 a passed step is ticked and the next one is now", async ({ page }) => {
+        await openExercise(page, LOCK.id);
+        await toggle(page).click();
+        await passLockStep(page, 0, OS);
+        await primary(page).click();
+        await expect(stripItem(page, 0)).toHaveAttribute(ATTR.state, "done");
+        await expect(stripItem(page, 0).locator('svg[data-icon="check"]')).toBeVisible();
+        await expect(stripItem(page, 1)).toHaveAttribute(ATTR.state, "now");
+    });
+
+    test("APP-STEPSTRIP-05 a future step can't be jumped to", async ({ page }) => {
+        await openExercise(page, LOCK.id);
+        await toggle(page).click();
+        await stripItem(page, 3).click();
+        await expect(stepLabel(page)).toHaveText(`Step 1 of ${String(LOCK.steps.length)}`);
+        await expect(stripItem(page, 3)).toHaveAttribute(ATTR.state, "todo");
+        await expect(stripItem(page, 0)).toHaveAttribute(ATTR.state, "now");
+    });
+
+    test("APP-STEPSTRIP-06 the open or closed choice is remembered in this browser", async ({
+        page,
+    }) => {
+        await openExercise(page, LOCK.id);
+        await toggle(page).click();
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+        await page.reload();
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+        expect(JSON.parse((await readRaw(page, STORAGE.ui)) ?? "{}")).toEqual({
+            version: 1,
+            stepStrip: "open",
+        });
+        await toggle(page).click();
+        await page.reload();
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+        expect(JSON.parse((await readRaw(page, STORAGE.ui)) ?? "{}")).toEqual({
+            version: 1,
+            stepStrip: "closed",
+        });
+    });
+
+    test("APP-STEPSTRIP-07 Enter expands the strip from the keyboard and Space collapses it", async ({
+        page,
+    }) => {
+        await openExercise(page, LOCK.id);
+        for (let i = 0; i < 40; i++) {
+            if (await toggle(page).evaluate((el) => el === document.activeElement)) break;
+            await page.keyboard.press("Tab");
+        }
+        await expect(toggle(page)).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+        await page.keyboard.press("Space");
+        await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+    });
+});

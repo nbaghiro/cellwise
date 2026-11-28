@@ -1,8 +1,8 @@
-import { ATTR, NOTFOUND, SHELL } from "../../src/contract/testids";
+import { ATTR, BADGE, NOTFOUND, SHELL } from "../../src/contract/testids";
 import {
+    APP_ROUTES,
     expect,
     isPhone,
-    notWritten,
     pending,
     shellScreen,
     showsFormula,
@@ -29,9 +29,25 @@ test.describe("APP-NOTFOUND Unknown routes, units and exercises inside the app",
         await expect(shellScreen(page)).toHaveAttribute(ATTR.screen, "library");
     });
 
-    test("APP-NOTFOUND-02 an unknown course, unit or exercise names what's missing", () => {
+    test("APP-NOTFOUND-02 an unknown course, unit or exercise names what's missing", async ({
+        page,
+    }) => {
         pending("APP-COURSE", "APP-UNIT", "APP-EXERCISE");
-        notWritten();
+        const cases = [
+            [APP_ROUTES.course("not-a-course"), "not-a-course", "Library", "library"],
+            [APP_ROUTES.unit("not-a-unit"), "not-a-unit", "Library", "library"],
+            [APP_ROUTES.exercise("formulas/not-real"), "not-real", "Formulas", "unit"],
+        ] as const;
+        for (const [path, missing, parent, screen] of cases) {
+            await page.goto(path);
+            const root = tid(page, NOTFOUND.root);
+            await expect(root, path).toBeVisible();
+            await expect(tid(root, NOTFOUND.heading), path).toHaveText("This page doesn't exist");
+            await expect(root, path).toContainText(missing);
+            await root.getByRole("link", { name: new RegExp(parent) }).click();
+            await expect(shellScreen(page), path).toHaveAttribute(ATTR.screen, screen);
+        }
+        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.unit("formulas")}$`));
     });
 
     test("APP-NOTFOUND-03 the not-found screen is titled and served as the app", async ({
@@ -43,8 +59,31 @@ test.describe("APP-NOTFOUND Unknown routes, units and exercises inside the app",
         await expect(page).toHaveTitle("Not found · Cellwise");
     });
 
-    test("APP-NOTFOUND-04 a retired exercise says so and links to its unit", () => {
+    test("APP-NOTFOUND-04 a retired exercise says so and links to its unit", async ({
+        page,
+        seedProgress,
+    }) => {
         pending("CONTENT-CATALOG");
-        notWritten();
+        // "Trace a formula" left Formulas for Checking formulas in the launch catalogue
+        // (.docs/catalog-review.md), so its old id is retired.
+        const retired = "formulas/trace-a-formula";
+        await seedProgress({
+            version: 1,
+            started: {},
+            done: {
+                [retired]: {
+                    finishedAt: "2026-10-12T10:00:00Z",
+                    hints: 0,
+                    seconds: 240,
+                    firstTry: true,
+                },
+            },
+        });
+        await page.goto(APP_ROUTES.exercise(retired));
+        const root = tid(page, NOTFOUND.root);
+        await expect(root).toContainText(/retired/i);
+        await expect(tid(root, BADGE.art)).toHaveAttribute(ATTR.state, "earned");
+        await root.getByRole("link", { name: /Formulas/ }).click();
+        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.unit("formulas")}$`));
     });
 });

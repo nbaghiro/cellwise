@@ -1,17 +1,53 @@
-import { SHELL } from "../../src/contract/testids";
+import {
+    ATTR,
+    BADGES,
+    DONE,
+    FMT,
+    GRID,
+    LIBRARY,
+    PLAYER,
+    PROFILE,
+    REFERENCE,
+    SEARCH,
+    SHELL,
+    STEPSTRIP,
+} from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    emptyProgress,
     expect,
     isPhone,
-    notWritten,
+    item,
     pending,
     rail,
     screenHeading,
+    STORAGE,
     test,
     tid,
 } from "../../src/support";
+import type { Locator } from "@playwright/test";
+import {
+    DESKTOP_ONLY,
+    feedback,
+    findExercise,
+    finishLock,
+    LOCK,
+    openExercise,
+    primary,
+    readRaw,
+    readUnitRows,
+    scrollsSideways,
+    seedPersona,
+    sheet,
+} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-PHONE. Every journey is tagged (phone).
+
+const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN;
+const bottom = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    return box ? box.y + box.height : Number.NaN;
+};
 
 test.describe("APP-PHONE The app at phone width", () => {
     pending("APP-PHONE");
@@ -37,44 +73,133 @@ test.describe("APP-PHONE The app at phone width", () => {
         expect((await tid(page, SHELL.brand).boundingBox())?.x).toBe(16);
     });
 
-    test("APP-PHONE-02 the library's side column stacks above the courses", () => {
+    test("APP-PHONE-02 the library's side column stacks above the courses", async ({ page }) => {
         pending("APP-LIBRARY");
-        notWritten();
+        await page.goto(APP_ROUTES.library);
+        const courses = await top(tid(page, LIBRARY.courses));
+        for (const side of [SEARCH.input, LIBRARY.continueCard, LIBRARY.badgesCard])
+            expect(await bottom(tid(page, side)), side).toBeLessThanOrEqual(courses);
+        expect(await scrollsSideways(page)).toBe(false);
     });
 
-    test("APP-PHONE-03 tapping a cell edits it, clear of the on-screen keyboard", () => {
+    test("APP-PHONE-03 tapping a cell edits it, clear of the on-screen keyboard", async ({
+        page,
+    }) => {
         pending("APP-EXERCISE");
-        notWritten();
+        await openExercise(page, LOCK.id);
+        const g = sheet(page);
+        await g.ready();
+        await g.cell("D2").tap();
+        await expect(g.nameBox).toHaveText("D2");
+        await page.keyboard.type("=B2*C2");
+        await expect(g.cell("D2")).toBeInViewport();
+        await expect(tid(page, PLAYER.footer)).toBeInViewport();
+        await page.keyboard.press("Enter");
+        await g.expectValue("D2", "$54.00");
+        await expect(feedback(page)).toHaveAttribute(ATTR.state, "ok");
+        await expect(primary(page)).toBeInViewport();
     });
 
-    test("APP-PHONE-04 predict, choice and chart-pick steps work by tap", () => {
+    test("APP-PHONE-04 predict, choice and chart-pick steps work by tap", async ({ page }) => {
         pending("FMT-PREDICT", "FMT-CHOICE", "FMT-CHART");
-        notWritten();
+        const steps = [
+            ["predict", FMT.predict.option],
+            ["choice", FMT.choice.card],
+            ["chart", FMT.chart.pick],
+        ] as const;
+        for (const [format, option] of steps) {
+            await page.goto(APP_ROUTES.harnessFormat(format));
+            await tid(page, option).first().tap();
+            await primary(page).tap();
+            await expect(feedback(page), format).toHaveAttribute(ATTR.state, /^(ok|bad)$/);
+            expect(await scrollsSideways(page), format).toBe(false);
+        }
     });
 
-    test("APP-PHONE-05 a desktop-only format explains it needs a keyboard", () => {
+    test("APP-PHONE-05 a desktop-only format explains it needs a keyboard", async ({
+        page,
+        seedProgress,
+    }) => {
         pending("APP-EXERCISE");
-        notWritten();
+        pending("CONTENT-CATALOG");
+        const id = await findExercise(page, "formatting", { format: DESKTOP_ONLY[0] });
+        const others = (await readUnitRows(page, "formatting")).filter((r) => r.id !== id);
+        await seedProgress(emptyProgress());
+        await openExercise(page, id);
+        const notice = tid(page, PLAYER.desktopOnly);
+        await expect(notice).toContainText(/computer with a keyboard/i);
+        await expect(tid(page, GRID.root)).toHaveCount(0);
+        const links = notice.getByRole("link");
+        expect(await links.count()).toBeGreaterThan(0);
+        const href = (await links.first().getAttribute("href")) ?? "";
+        expect(others.map((r) => APP_ROUTES.exercise(r.id))).toContain(href);
+        const stored = JSON.parse((await readRaw(page, STORAGE.progress)) ?? "{}") as {
+            started?: Record<string, string>;
+        };
+        expect(Object.keys(stored.started ?? {})).not.toContain(id);
     });
 
-    test("APP-PHONE-06 badges wrap and profile tallies stack", () => {
+    test("APP-PHONE-06 badges wrap and profile tallies stack", async ({ page, seedProgress }) => {
         pending("APP-BADGES", "APP-PROFILE");
-        notWritten();
+        await seedPersona(page, seedProgress, "midway");
+        await page.goto(APP_ROUTES.badges);
+        expect(await scrollsSideways(page)).toBe(false);
+        const wall = tid(page, BADGES.wallItem);
+        expect(await top(wall.last())).toBeGreaterThan(await top(wall.first()));
+        await page.goto(APP_ROUTES.profile);
+        expect(await scrollsSideways(page)).toBe(false);
+        expect(await top(tid(page, PROFILE.countUnit))).toBeGreaterThanOrEqual(
+            await bottom(tid(page, PROFILE.countExercise)),
+        );
+        expect(await top(tid(page, PROFILE.countCourse))).toBeGreaterThanOrEqual(
+            await bottom(tid(page, PROFILE.countUnit)),
+        );
     });
 
-    test("APP-PHONE-07 an exercise stacks task, sheet and how-to", () => {
+    test("APP-PHONE-07 an exercise stacks task, sheet and how-to", async ({ page }) => {
         pending("APP-EXERCISE", "APP-STEPSTRIP");
-        notWritten();
+        await openExercise(page, LOCK.id);
+        const g = sheet(page);
+        await g.ready();
+        expect(await bottom(tid(page, PLAYER.taskHead))).toBeLessThanOrEqual(await top(g.root));
+        expect(await bottom(g.root)).toBeLessThanOrEqual(await top(tid(page, PLAYER.howTo)));
+        const toggle = tid(page, STEPSTRIP.toggle);
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await tid(page, PLAYER.howTo).scrollIntoViewIfNeeded();
+        await expect(tid(page, PLAYER.footer)).toBeInViewport();
+        expect(await scrollsSideways(page)).toBe(false);
     });
 
-    test("APP-PHONE-08 the completion moment fits the width", () => {
+    test("APP-PHONE-08 the completion moment fits the width", async ({ page, setKeyboard }) => {
         pending("APP-DONE");
-        notWritten();
+        await setKeyboard("win");
+        await openExercise(page, LOCK.id);
+        await finishLock(page, "win");
+        expect(await bottom(tid(page, DONE.badge))).toBeLessThanOrEqual(
+            await top(tid(page, DONE.time)),
+        );
+        expect(await bottom(tid(page, DONE.time))).toBeLessThanOrEqual(await top(primary(page)));
+        expect(await scrollsSideways(page)).toBe(false);
+        const width = page.viewportSize()?.width ?? 0;
+        const box = await tid(page, DONE.root).boundingBox();
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
     });
 
-    test("APP-PHONE-09 the reference shows the list, then one function", () => {
+    test("APP-PHONE-09 the reference shows the list, then one function", async ({ page }) => {
         pending("APP-REFERENCE");
-        notWritten();
+        await page.goto(APP_ROUTES.reference);
+        await expect(tid(page, REFERENCE.list)).toBeVisible();
+        await expect(tid(page, REFERENCE.detail)).toBeHidden();
+        await item(page, REFERENCE.item, ATTR.fn, "XLOOKUP").tap();
+        await expect(tid(page, REFERENCE.detail)).toBeVisible();
+        await expect(tid(page, REFERENCE.name)).toHaveText("XLOOKUP");
+        await expect(tid(page, REFERENCE.list)).toBeHidden();
+        await page.getByRole("button", { name: /all functions|back/i }).tap();
+        await expect(tid(page, REFERENCE.list)).toBeVisible();
+        expect(await scrollsSideways(page)).toBe(false);
     });
 
     test("APP-PHONE-10 the account menu fits inside the window", async ({ page }) => {
@@ -88,13 +213,30 @@ test.describe("APP-PHONE The app at phone width", () => {
         expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
     });
 
-    test("APP-PHONE-11 in landscape the sheet fits the short height", () => {
+    test("APP-PHONE-11 in landscape the sheet fits the short height", async ({ page }) => {
         pending("APP-EXERCISE");
-        notWritten();
+        await openExercise(page, LOCK.id);
+        const portrait = page.viewportSize() ?? { width: 412, height: 915 };
+        await page.setViewportSize({ width: portrait.height, height: portrait.width });
+        const g = sheet(page);
+        await g.ready();
+        const box = await g.root.boundingBox();
+        expect(box?.height ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(portrait.width);
+        const scrolls = await g.body.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return /(auto|scroll)/.test(style.overflowY) || /(auto|scroll)/.test(style.overflow);
+        });
+        expect(scrolls, "the sheet scrolls inside itself").toBe(true);
+        await g.select("D2");
+        await expect(g.cell("D2")).toBeInViewport();
     });
 
-    test("APP-PHONE-12 sign-in and billing fit the width", () => {
+    test("APP-PHONE-12 sign-in and billing fit the width", async ({ page }) => {
         pending("ACCT-SIGNIN", "BILL-CHECKOUT");
-        notWritten();
+        for (const path of [APP_ROUTES.signIn, APP_ROUTES.billing]) {
+            await page.goto(path);
+            await expect(screenHeading(page), path).toBeVisible();
+            expect(await scrollsSideways(page), path).toBe(false);
+        }
     });
 });
