@@ -208,8 +208,15 @@ surface("GRID-KEYS", () => {
     test("GRID-KEYS-13 revealActive brings the active cell back into view", async ({ page }) => {
         const grid = await openGrid(page);
         await grid.select("B3");
-        await grid.cell("C5").hover();
-        await page.mouse.wheel(1200, 1600);
+        // Mobile WebKit has no mouse.wheel, so scroll the first ancestor that moves.
+        await grid.body.evaluate((body) => {
+            for (let node: Element | null = body; node; node = node.parentElement) {
+                const before = node.scrollTop + node.scrollLeft;
+                node.scrollBy(1200, 1600);
+                if (node.scrollTop + node.scrollLeft !== before) return;
+            }
+            window.scrollBy(1200, 1600);
+        });
         await expect(grid.cell("B3")).not.toBeInViewport();
         await grid.press("revealActive", await osOf(page));
         await expect(grid.cell("B3")).toBeInViewport();
