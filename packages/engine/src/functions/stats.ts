@@ -1,4 +1,4 @@
-import { parseNumberText } from "../coerce";
+import { parseNumberText, toNumber } from "../coerce";
 import { type Arg, asGrid, eachValue, num, numbersOf } from "../helpers";
 import { ArrayValue, CellError, ERR } from "../values";
 import { def, type FnTable, MANY } from "./registry";
@@ -49,6 +49,24 @@ function count(args: readonly Arg[], ctx: Parameters<typeof eachValue>[1]): numb
         });
     }
     return n;
+}
+
+/**
+ * Numbers for AVERAGEA, MAXA and MINA. In references and arrays, TRUE is 1, FALSE and any text
+ * are 0 and empty cells are skipped; typed arguments are coerced as SUM does.
+ */
+function numbersOfA(args: readonly Arg[], ctx: Parameters<typeof eachValue>[1]): number[] {
+    const out: number[] = [];
+    for (const a of args) {
+        eachValue(a, ctx, (s, direct) => {
+            if (s instanceof CellError) throw s;
+            if (s === null) return;
+            if (direct) out.push(toNumber(s));
+            else if (typeof s === "number") out.push(s);
+            else out.push(s === true ? 1 : 0);
+        });
+    }
+    return out;
 }
 
 function pairs(xa: Arg, ya: Arg, ctx: Parameters<typeof asGrid>[1]): [number[], number[]] {
@@ -167,6 +185,34 @@ export const STATS: FnTable = {
         MANY,
         (a, ctx) => {
             const ns = numbersOf(a, ctx);
+            return ns.length ? Math.max(...ns) : 0;
+        },
+        "r",
+    ),
+    AVERAGEA: def(
+        1,
+        MANY,
+        (a, ctx) => {
+            const ns = numbersOfA(a, ctx);
+            if (!ns.length) throw ERR.DIV0;
+            return sum(ns) / ns.length;
+        },
+        "r",
+    ),
+    MINA: def(
+        1,
+        MANY,
+        (a, ctx) => {
+            const ns = numbersOfA(a, ctx);
+            return ns.length ? Math.min(...ns) : 0;
+        },
+        "r",
+    ),
+    MAXA: def(
+        1,
+        MANY,
+        (a, ctx) => {
+            const ns = numbersOfA(a, ctx);
             return ns.length ? Math.max(...ns) : 0;
         },
         "r",

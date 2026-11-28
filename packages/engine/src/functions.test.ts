@@ -165,6 +165,25 @@ describe("statistics", () => {
         expect(calc('=COUNT(1,"2",TRUE,"x")')).toBe(3);
         expect(calc("=AVERAGE(A1:A3)", { A1: "x" })).toBe(ERR.DIV0);
     });
+
+    it("counts text as 0 and TRUE as 1 in the A family", () => {
+        const cells = { A1: 10, A2: "'20", A3: true, A4: false, A5: '=""', A7: "x" };
+        expect(calc("=AVERAGEA(A1:A7)", cells)).toBeCloseTo(11 / 6, 12);
+        expect(calc("=MAXA(A1:A7)", cells)).toBe(10);
+        expect(calc("=MINA(A1:A7)", cells)).toBe(0);
+        expect(calc("=MINA(A1:A2)", { A1: 5, A2: true })).toBe(1);
+        expect(calc("=MAXA(A1:A2)", { A1: -5, A2: "x" })).toBe(0);
+        expect(calc("=MAXA(A1:A3)")).toBe(0);
+        expect(calc("=AVERAGEA(A1:A3)")).toBe(ERR.DIV0);
+        expect(calc("=AVERAGEA(A1:A2)", { A1: 1, A2: "=1/0" })).toBe(ERR.DIV0);
+    });
+
+    it("coerces typed arguments in the A family", () => {
+        expect(calc('=AVERAGEA(1,"3",TRUE)')).toBeCloseTo(5 / 3, 12);
+        expect(calc('=MAXA("x")')).toBe(ERR.VALUE);
+        expect(calc('=AVERAGEA({1,TRUE,"x"})')).toBeCloseTo(2 / 3, 12);
+        expect(calc('=COUNTA(1,"",FALSE)')).toBe(3);
+    });
 });
 
 describe("conditional aggregates", () => {
