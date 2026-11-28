@@ -68,4 +68,4 @@ export function planRow(f: PlanFacts): string {
 }
 
 export const chipLabel = (plan: Plan): string =>
-    plan === "pro" ? "Pro" : plan === "trial" ? "Trial" : "Free";
+    plan === "pro" ? "Pro" : plan === "trial" ? "Pro trial" : "Free";

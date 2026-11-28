@@ -30,7 +30,7 @@ describe("billing copy", () => {
             "You're on a Pro trial with 14 days left. It ends on 10 December 2026.",
         );
         expect(planRow(trial)).toBe("Pro trial, 14 days left");
-        expect(chipLabel("trial")).toBe("Trial");
+        expect(chipLabel("trial")).toBe("Pro trial");
     });
 
     it("says when Pro renews, and when a cancelled plan ends", () => {

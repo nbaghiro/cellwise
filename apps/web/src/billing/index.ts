@@ -12,6 +12,7 @@ export {
     refreshBilling,
     resumeBillingIntent,
     startCheckout,
+    startFromLink,
     startTrial,
     status as billingStatus,
     trialOffered,

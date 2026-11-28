@@ -186,7 +186,7 @@ export function UpgradeDialog() {
                                     data-autofocus
                                     disabled={busy() !== null}
                                     onClick={() => {
-                                        startTrial().catch(() => undefined);
+                                        startTrial().catch(() => false);
                                     }}
                                 >
                                     {TRIAL_CTA}

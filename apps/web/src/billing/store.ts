@@ -19,6 +19,13 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === "object" && v !== null && !Array.isArray(v);
 const isStringOrNull = (v: unknown): v is string | null => v === null || typeof v === "string";
 
+const UrlSchema = {
+    parse(value: unknown): { url: string } {
+        if (isRecord(value) && typeof value["url"] === "string") return { url: value["url"] };
+        throw new TypeError("Expected { url }");
+    },
+};
+
 /** Checks GET /billing against the API's BillingStatus. */
 export const BillingStatusSchema = {
     parse(value: unknown): BillingStatus {
@@ -116,7 +123,7 @@ export function closeUpgrade(): void {
 
 const INTENT_KEY = "cellwise.billing.intent";
 
-type Intent = { kind: "checkout"; interval: Interval } | { kind: "trial" };
+export type Intent = { kind: "checkout"; interval: Interval } | { kind: "trial" };
 
 function saveIntent(intent: Intent): void {
     try {
@@ -159,15 +166,46 @@ function toSignIn(intent: Intent): void {
 export function resumeBillingIntent(): boolean {
     const intent = takeIntent();
     if (!intent || !signedIn()) return false;
-    if (intent.kind === "checkout") startCheckout(intent.interval).catch(() => undefined);
-    else {
-        startTrial()
-            .then(() => {
-                location.assign("/billing");
-            })
-            .catch(() => undefined);
-    }
+    carryOut(intent).catch(() => undefined);
     return true;
+}
+
+/** Where a started trial lands, so the billing page can say it has started. */
+export const TRIAL_STARTED = "/billing?trial=started";
+
+async function carryOut(intent: Intent): Promise<void> {
+    if (intent.kind === "checkout") {
+        await startCheckout(intent.interval);
+        return;
+    }
+    if (!trialOffered()) {
+        openUpgrade();
+        return;
+    }
+    if (await startTrial()) location.assign(TRIAL_STARTED);
+}
+
+/**
+ * The billing page opened from a plan button on the site, with ?start=trial or
+ * ?start=checkout&interval=monthly. Signed out, it goes to sign-in and carries on afterwards.
+ */
+export async function startFromLink(intent: Intent): Promise<void> {
+    if (!account()) {
+        try {
+            setAccount(await api.me.get());
+        } catch {
+            toSignIn(intent);
+            return;
+        }
+    }
+    await carryOut(intent);
+}
+
+/** Reads ?start= and ?interval= from a billing link. */
+export function intentFromQuery(start: unknown, interval: unknown): Intent | null {
+    if (start === "trial") return { kind: "trial" };
+    if (start !== "checkout") return null;
+    return { kind: "checkout", interval: interval === "monthly" ? "monthly" : "yearly" };
 }
 
 // The actions.
@@ -183,7 +221,11 @@ export async function startCheckout(interval: Interval): Promise<void> {
     setBusy("checkout");
     setProblem(null);
     try {
-        const { url } = await api.billing.checkout(interval === "yearly" ? "year" : "month");
+        const { url } = await request("/billing/checkout", {
+            method: "POST",
+            body: { interval },
+            schema: UrlSchema,
+        });
         location.assign(url);
     } catch (e) {
         setProblem(
@@ -197,10 +239,11 @@ export async function startCheckout(interval: Interval): Promise<void> {
     }
 }
 
-export async function startTrial(): Promise<void> {
+/** Starts the trial; true once it's running. */
+export async function startTrial(): Promise<boolean> {
     if (!signedIn()) {
         toSignIn({ kind: "trial" });
-        return;
+        return false;
     }
     setBusy("trial");
     setProblem(null);
@@ -209,6 +252,7 @@ export async function startTrial(): Promise<void> {
         await refreshAccount();
         closeUpgrade();
         refreshBilling().catch(() => undefined);
+        return true;
     } catch (e) {
         setProblem(
             failure(
@@ -218,6 +262,7 @@ export async function startTrial(): Promise<void> {
             ),
         );
         refreshAccount().catch(() => undefined);
+        return false;
     } finally {
         setBusy(null);
     }

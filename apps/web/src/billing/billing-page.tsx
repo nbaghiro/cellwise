@@ -1,6 +1,6 @@
 import { iconParts } from "@cellwise/brand";
 import { A, useSearchParams } from "@solidjs/router";
-import { createEffect, createMemo, For, on, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, For, on, onCleanup, onMount, Show } from "solid-js";
 import { account, plan, signedIn } from "../state";
 import { Svg } from "../ui/svg";
 import { PRO_FEATURES, planSentence } from "./copy";
@@ -11,7 +11,9 @@ import {
     openUpgrade,
     planFacts,
     problem,
+    intentFromQuery,
     refreshBilling,
+    startFromLink,
     watchForPro,
 } from "./store";
 import { BILLING } from "./testids";
@@ -19,12 +21,21 @@ import "./billing.css";
 
 /** /billing: the plan, where Checkout and the portal return to. */
 export function BillingPage() {
-    const [params] = useSearchParams();
+    const [params, setParams] = useSearchParams();
     const returned = createMemo(() => {
         const value = params["checkout"];
         return value === "success" || value === "cancelled" ? value : null;
     });
     const confirming = () => returned() === "success" && plan() !== "pro";
+    const trialStarted = () => params["trial"] === "started";
+
+    // A plan button on the site links here with what to start.
+    onMount(() => {
+        const intent = intentFromQuery(params["start"], params["interval"]);
+        if (!intent) return;
+        setParams({ start: undefined, interval: undefined }, { replace: true });
+        startFromLink(intent).catch(() => undefined);
+    });
 
     // The status is read from Stripe through the API each time the page opens for an account.
     createEffect(
@@ -54,6 +65,12 @@ export function BillingPage() {
                 <p class="bl-note good" data-testid={BILLING.success} role="status">
                     <Svg parts={iconParts("circle-check")} />
                     Thanks for upgrading. Stripe has your payment.
+                </p>
+            </Show>
+            <Show when={trialStarted() && plan() === "trial"}>
+                <p class="bl-note good" data-testid={BILLING.success} role="status">
+                    <Svg parts={iconParts("circle-check")} />
+                    Your Pro trial has started. Every exercise is open for the next 14 days.
                 </p>
             </Show>
             <Show when={returned() === "cancelled"}>
