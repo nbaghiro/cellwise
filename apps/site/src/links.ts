@@ -6,6 +6,10 @@ const app = (path: string): string => new URL(path, WEB_URL).href;
 export const APP = {
     library: app("/"),
     signIn: app("/sign-in"),
+    /** Starts the trial, or Checkout for an interval, signing in first when needed. */
+    trial: app("/billing?start=trial"),
+    checkout: (interval: "monthly" | "yearly") =>
+        app(`/billing?start=checkout&interval=${interval}`),
     badges: app("/badges"),
     reference: app("/reference"),
     course: (id: string) => app(`/course/${id}`),

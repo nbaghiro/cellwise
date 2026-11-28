@@ -7,7 +7,7 @@ import {
     openExercise,
     pending,
     readRaw,
-    signInWithCode,
+    signIn,
     STORAGE,
     surface,
     test,
@@ -98,7 +98,7 @@ surface("APP-SETTINGS", () => {
 
     test("APP-SETTINGS-07 signed in, the plan row shows the plan", async ({ page }) => {
         pending("ACCT-EMAIL", "BILL-TRIAL");
-        await signInWithCode(page);
+        await signIn(page, test.info());
         await page.goto(APP_ROUTES.profile);
         // A new account starts on Free; Trial and Pro are covered by BILL-TRIAL and BILL-PORTAL.
         await expect(tid(page, SETTINGS.plan)).toContainText("Free");
@@ -106,7 +106,7 @@ surface("APP-SETTINGS", () => {
 
     test("APP-SETTINGS-08 signed in, Sign out and Delete account are there", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signInWithCode(page);
+        await signIn(page, test.info());
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, SETTINGS.signOut)).toBeVisible();
         await expect(tid(page, SETTINGS.deleteAccount)).toBeVisible();

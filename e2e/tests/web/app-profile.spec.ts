@@ -10,7 +10,7 @@ import {
     readOutline,
     seedPersona,
     shellScreen,
-    signInWithCode,
+    signIn,
     surface,
     test,
     tid,
@@ -104,7 +104,7 @@ surface("APP-PROFILE", () => {
 
     test("APP-PROFILE-06 signed in, the handle and joined date show", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signInWithCode(page);
+        await signIn(page, test.info(), { handle: `profile-${test.info().project.name}` });
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, PROFILE.handle)).toHaveText(
             /^@[a-z0-9_-]+\. Joined \d{1,2} [A-Z][a-z]+ \d{4}\.$/,

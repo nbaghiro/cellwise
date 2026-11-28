@@ -4,6 +4,10 @@ import "./styles/base.css";
 import { render } from "solid-js/web";
 import { App } from "./app";
 import { canonicalPath } from "./screens";
+import { setPlanGate } from "./state";
+
+// Free covers the starter course and each unit's first exercise; Pro and the trial open the rest.
+setPlanGate(true);
 
 const canonical = canonicalPath(location.pathname);
 if (canonical !== location.pathname)

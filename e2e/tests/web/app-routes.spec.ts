@@ -37,6 +37,8 @@ interface Marked {
 
 test.describe("APP-ROUTES Client routes, deep links, history and the title per screen", () => {
     pending("APP-ROUTES");
+    // /u/ada has no public profile, so the profile request answers 404 and the page says not found.
+    test.use({ allowedErrors: [/status of 404 \(Not Found\) \S+\/api\/v1\/profiles\/ada\b/] });
 
     test("APP-ROUTES-01 every path opens its screen directly", async ({ page }) => {
         for (const [path, id] of PATHS) {

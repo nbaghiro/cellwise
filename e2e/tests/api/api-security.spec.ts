@@ -45,7 +45,7 @@ surface("API-SECURITY", () => {
 
         await signInAs(request, testEmail(test.info()));
         const post = await request.post(API_ROUTES.starts, {
-            data: { exercise: IDS.firstOfUnit },
+            data: { exerciseId: IDS.firstOfUnit },
             headers: { Origin: elsewhere },
         });
         expect(post.status()).toBe(403);

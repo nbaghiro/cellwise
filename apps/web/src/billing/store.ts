@@ -1,7 +1,8 @@
 // Billing state in the app: the status the billing page reads from the API, the upgrade dialog,
 // and the actions that leave for Stripe. Signed out, Upgrade and Try Pro go to sign-in first and
 // remember what was asked, so the sign-in screen can carry on with resumeBillingIntent().
-import { createSignal } from "solid-js";
+import { createEffect, createRoot, createSignal } from "solid-js";
+import { sessionKnown } from "../account/session";
 import { api, isApiError, request } from "../lib/api";
 import { account, plan, setAccount, signedIn, trialDaysLeft } from "../state";
 import type { Interval, PlanFacts } from "./copy";
@@ -190,15 +191,25 @@ async function carryOut(intent: Intent): Promise<void> {
  * ?start=checkout&interval=monthly. Signed out, it goes to sign-in and carries on afterwards.
  */
 export async function startFromLink(intent: Intent): Promise<void> {
+    await sessionSettled();
     if (!account()) {
-        try {
-            setAccount(await api.me.get());
-        } catch {
-            toSignIn(intent);
-            return;
-        }
+        toSignIn(intent);
+        return;
     }
     await carryOut(intent);
+}
+
+/** Resolves once the app knows whether someone is signed in. */
+function sessionSettled(): Promise<void> {
+    return new Promise((resolve) => {
+        createRoot((dispose) => {
+            createEffect(() => {
+                if (!sessionKnown()) return;
+                dispose();
+                resolve();
+            });
+        });
+    });
 }
 
 /** Reads ?start= and ?interval= from a billing link. */

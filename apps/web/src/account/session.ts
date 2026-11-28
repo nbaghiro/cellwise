@@ -16,6 +16,7 @@ import {
     reloadLocalSettings,
     replaceProgress,
     setAccount,
+    setPlanUnknown,
     storedKeyboard,
     toRecords,
     useSync,
@@ -70,15 +71,18 @@ function endLocally(): void {
     retryTimer = undefined;
     useSync(localSync);
     setAccount(null);
+    setPlanUnknown(false);
     reloadLocalSettings();
 }
 
 function expired(): void {
     if (account()) endLocally();
+    setPlanUnknown(true);
     setNotice({ kind: "expired" });
 }
 
 function install(user: User): AccountSync {
+    setPlanUnknown(false);
     const next = createAccountSync({
         expired,
         waiting: scheduleRetry,

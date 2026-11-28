@@ -3,7 +3,6 @@
 
 import type { Locator, Page } from "@playwright/test";
 import {
-    ACCOUNT,
     ATTR,
     BADGE,
     COURSE,
@@ -318,16 +317,6 @@ export async function passLockSteps(page: Page, count: number, os: Os): Promise<
 export async function finishLock(page: Page, os: Os): Promise<void> {
     await passLockSteps(page, LOCK.steps.length, os);
     await expect(done(page)).toBeVisible();
-}
-
-/** Signs in through the auth stand-in's email flow, which accepts the code 000000. */
-export async function signInWithCode(page: Page, email = "ada@example.com"): Promise<void> {
-    await page.goto(APP_ROUTES.signIn);
-    await tid(page, ACCOUNT.email).fill(email);
-    await tid(page, ACCOUNT.submit).click();
-    await tid(page, ACCOUNT.code).fill("000000");
-    await tid(page, ACCOUNT.submit).click();
-    await expect(tid(page, ACCOUNT.signIn)).toBeHidden();
 }
 
 /**

@@ -28,6 +28,9 @@ async function visitor(browser: Browser): Promise<Page> {
 const handleFor = (tag: string) => `${tag}-${test.info().project.name}`;
 
 surface("ACCT-PUBLIC", () => {
+    // A handle with no public profile answers 404, which the browser logs; the page says not found.
+    test.use({ allowedErrors: [/status of 404 \(Not Found\) \S+\/api\/v1\/profiles\//] });
+
     test("ACCT-PUBLIC-01 the profile's link shows name and badges to a visitor", async ({
         page,
         browser,
@@ -46,7 +49,12 @@ surface("ACCT-PUBLIC", () => {
         await expect(root).toBeVisible();
         await expect(root.getByRole("heading", { level: 1 })).toHaveText("Ada Lovelace");
         const earned = `${selector(BADGE.art, ATTR.badge, "exercise")}[${ATTR.state}="earned"]`;
-        await expect(root.locator(earned)).toHaveCount(1);
+        // The one finished exercise, which the profile shows both pinned and under recent badges.
+        await expect(root.locator(earned).first()).toBeVisible();
+        const names = await root
+            .locator(earned)
+            .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label")));
+        expect(new Set(names).size).toBe(1);
         await guest.context().close();
     });
 

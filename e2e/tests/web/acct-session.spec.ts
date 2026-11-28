@@ -1,4 +1,4 @@
-import { LIBRARY, PLAYER, SHELL } from "../../src/contract/testids";
+import { ACCOUNT, LIBRARY, PLAYER, SHELL } from "../../src/contract/testids";
 import {
     APP_ROUTES,
     fetchBadges,
@@ -24,6 +24,12 @@ import {
 const password = "correct horse 9";
 
 surface("ACCT-SESSION", () => {
+    // These journeys end the session, go offline or block the API on purpose.
+    test.use({
+        allowedErrors: [
+            /status of 401 \([^)]*\) \S+\/api\/v1\/|net::ERR_(INTERNET_DISCONNECTED|CONNECTION_REFUSED|FAILED)|WebKit encountered an internal error|Could not connect to the server/,
+        ],
+    });
     test("ACCT-SESSION-01 an expired session keeps the completion and syncs after sign-in", async ({
         page,
     }) => {
@@ -41,6 +47,8 @@ surface("ACCT-SESSION", () => {
 
         await prompt.getByRole("link", { name: /Sign in/ }).click();
         await signInInForm(page, testEmail(test.info()), password);
+        // The form leaves once the session is back, so the request below carries its cookie.
+        await expect(tid(page, ACCOUNT.signIn)).toHaveCount(0);
         await expect
             .poll(async () => (await fetchBadges(page.request)).exercises.map((b) => b.id))
             .toEqual([IDS.pro]);

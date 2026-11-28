@@ -43,7 +43,8 @@ surface("X-APP-TO-SITE", () => {
             await page.goto(APP_ROUTES.library);
             await tid(page, SHELL.accountButton).click();
             const menu = tid(page, SHELL.accountMenu);
-            await menu.getByRole("link", { name, exact: true }).click();
+            // Items in the menu button pattern are menu items, links included.
+            await menu.getByRole("menuitem", { name, exact: true }).click();
             await expect(page).toHaveURL(site(path));
             await expect(tid(page, SITE.legal)).toBeVisible();
         }

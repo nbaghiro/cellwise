@@ -236,6 +236,13 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
     });
     const startAt = untrack(() => props.startAt ?? 0);
     for (let i = 0; i < startAt && i < exercise.steps.length - 1; i++) session.next();
+    // Read-only can't move past a step, so it opens on the first checked step with a sheet.
+    if (page?.readOnly)
+        while (
+            !(session.state.sheet && session.state.format?.checked) &&
+            session.state.index < exercise.steps.length - 1
+        )
+            session.next();
     const [state, setState] = createSignal<SessionState>(session.state, { equals: false });
     const locked = !!page?.readOnly;
     const off = session.subscribe((s) => {

@@ -1,5 +1,6 @@
 import { iconParts } from "@cellwise/brand";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { SITE_LINKS } from "../lib/site";
 import { plan } from "../state";
 import { Svg } from "../ui/svg";
 import { PRICES, PRO_FEATURES, PRO_LINE, TRIAL_CTA } from "./copy";
@@ -207,7 +208,7 @@ export function UpgradeDialog() {
                         </div>
                         <p class="bl-small bl-muted">
                             The trial needs no card. You keep every badge you earn, whichever plan
-                            you're on.
+                            you're on. <a href={SITE_LINKS.pricing}>See plans</a>
                         </p>
                     </Show>
                 </div>

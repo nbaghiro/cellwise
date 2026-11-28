@@ -53,7 +53,13 @@ surface("BILL-LAPSE", () => {
         await expect(tid(page, PROFILE.countExercise)).toContainText(/\b1\b/);
         await page.goto(APP_ROUTES.publicProfile(handle));
         const earned = `${selector(BADGE.art, ATTR.badge, "exercise")}[${ATTR.state}="earned"]`;
-        await expect(tid(page, ACCOUNT.publicProfile).locator(earned)).toHaveCount(1);
+        // The one Pro badge, which the profile shows both pinned and under recent badges.
+        const badges = tid(page, ACCOUNT.publicProfile).locator(earned);
+        await expect(badges.first()).toBeVisible();
+        const names = await badges.evaluateAll((nodes) =>
+            nodes.map((n) => n.getAttribute("aria-label")),
+        );
+        expect(new Set(names).size).toBe(1);
     });
 
     test("BILL-LAPSE-02 a finished Pro exercise opens read-only with its badge earned", async ({
@@ -75,7 +81,7 @@ surface("BILL-LAPSE", () => {
     test("BILL-LAPSE-04 a started Pro exercise leaves Continue", async ({ page }) => {
         await signIn(page, test.info(), { plan: "pro" });
         const start = await page.request.post(API_ROUTES.starts, {
-            data: { exercise: IDS.proSecond },
+            data: { exerciseId: IDS.proSecond },
             headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
         });
         expect(start.status()).toBe(201);

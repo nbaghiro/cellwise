@@ -22,6 +22,10 @@ import {
 const password = "correct horse 9";
 
 surface("ACCT-EMAIL", () => {
+    // A wrong code or password is answered 400 or 401, which the browser logs as it should.
+    test.use({
+        allowedErrors: [/status of 40[01] \([^)]*\) \S+\/api\/v1\/auth\/(verify|sign-in|reset)\b/],
+    });
     test("ACCT-EMAIL-01 signing up asks for the code, and 000000 signs in", async ({
         page,
         playwright,

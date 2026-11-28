@@ -8,6 +8,7 @@ const DAY_MS = 86_400_000;
 
 const [account, setAccountSignal] = createSignal<User | null>(null);
 const [gate, setGate] = createSignal(false);
+const [planUnknown, setPlanUnknownSignal] = createSignal(false);
 
 /** The signed-in account, or null signed out. */
 export { account };
@@ -20,6 +21,14 @@ export function setAccount(user: User | null): void {
 /** Turns plan limits on in the app. */
 export function setPlanGate(on: boolean): void {
     setGate(on);
+}
+
+/**
+ * Set while a session has expired and the learner hasn't signed in again. The plan isn't known
+ * then, so Pro exercises stay open and the server checks the plan when the work syncs.
+ */
+export function setPlanUnknown(on: boolean): void {
+    setPlanUnknownSignal(on);
 }
 
 export const signedIn = (): boolean => account() !== null;
@@ -44,5 +53,5 @@ export function trialDaysLeft(now: number = Date.now()): number {
 
 /** Whether an exercise with this access is closed to the learner's plan right now. */
 export function isLocked(access: "free" | "pro"): boolean {
-    return gate() && access === "pro" && plan() === "free";
+    return gate() && access === "pro" && !planUnknown() && plan() === "free";
 }

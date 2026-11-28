@@ -24,13 +24,17 @@ export interface Plan {
     href: Record<Interval, string>;
 }
 
-const proHref = (interval: Interval) => `${APP.signIn}?plan=pro&interval=${interval}`;
 const teamsHref = "/teams";
 const free = (per = ""): Record<Interval, Price> => ({
     monthly: { amount: "$0", per },
     yearly: { amount: "$0", per },
 });
 const same = (href: string): Record<Interval, string> => ({ monthly: href, yearly: href });
+const proTrial = same(APP.trial);
+const proCheckout: Record<Interval, string> = {
+    monthly: APP.checkout("monthly"),
+    yearly: APP.checkout("yearly"),
+};
 
 const scope = `All ${String(UNITS.length)} units and ${String(COURSES.length)} courses`;
 
@@ -60,7 +64,7 @@ export const HOME_PLANS: Plan[] = [
             monthly: { amount: "$12", per: "a month" },
             yearly: { amount: "$9", per: "a month, billed yearly" },
         },
-        href: { monthly: proHref("monthly"), yearly: proHref("yearly") },
+        href: proTrial,
     },
     {
         id: "teams",
@@ -113,7 +117,7 @@ export const PAGE_PLANS: Plan[] = [
             monthly: { amount: "$12", per: "per month" },
             yearly: { amount: "$9", per: "per month, billed yearly" },
         },
-        href: { monthly: proHref("monthly"), yearly: proHref("yearly") },
+        href: proCheckout,
     },
     {
         id: "teams",

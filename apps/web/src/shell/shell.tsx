@@ -11,12 +11,14 @@ import {
     SyncStatusLine,
 } from "../account/shell-parts";
 import { PlanChip, TrialBanner } from "../billing";
+import { SITE_LINKS } from "../lib/site";
 import { nameBox, SCREENS, TABS } from "../screens";
 import type { ScreenId } from "../screens";
 import { badgeCount } from "../state";
 import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
 import { Toast } from "../ui/toast";
+import { ownTitle } from "./title";
 import "./shell.css";
 
 export function Shell(props: RouteSectionProps) {
@@ -40,7 +42,7 @@ export function Shell(props: RouteSectionProps) {
     };
 
     createEffect(() => {
-        document.title = `${screen().label} · Cellwise`;
+        document.title = `${ownTitle() ?? screen().label} · Cellwise`;
     });
 
     // Every move to a new screen starts at the top, with focus on its heading.
@@ -253,6 +255,15 @@ function AccountMenu() {
                         <span>Plan and billing</span>
                     </A>
                     <AccountMenuItems close={() => setOpen(false)} />
+                    <div class="menu-sep" role="separator" />
+                    <div class="menu-legal" role="group" aria-label="Legal">
+                        <a role="menuitem" tabIndex={-1} href={SITE_LINKS.privacy}>
+                            Privacy
+                        </a>
+                        <a role="menuitem" tabIndex={-1} href={SITE_LINKS.terms}>
+                            Terms
+                        </a>
+                    </div>
                 </div>
             </Show>
         </div>

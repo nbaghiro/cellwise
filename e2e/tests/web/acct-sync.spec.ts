@@ -36,6 +36,12 @@ async function secondDevice(browser: Browser, email: string): Promise<Page> {
 }
 
 surface("ACCT-SYNC", () => {
+    // SYNC-05 fails a completion on purpose.
+    test.use({
+        allowedErrors: [
+            /(net::ERR_(CONNECTION_REFUSED|FAILED)|Could not connect to the server|WebKit encountered an internal error) \S+\/api\/v1\/progress\//,
+        ],
+    });
     test("ACCT-SYNC-01 a badge earned on one device shows on the other", async ({
         page,
         browser,

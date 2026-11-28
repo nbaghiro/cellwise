@@ -44,6 +44,8 @@ const B = IDS.starterSecond;
 const C = IDS.firstOfUnit;
 
 surface("ACCT-MERGE", () => {
+    // MERGE-05 answers the merge with a 500 on purpose.
+    test.use({ allowedErrors: [/status of 500 \([^)]*\) \S+\/api\/v1\/progress\/merge\b/] });
     test("ACCT-MERGE-01 signing up keeps every local badge and start", async ({
         page,
         playwright,

@@ -4,11 +4,14 @@
 import type { SessionState } from "@cellwise/exercises";
 import { A, useNavigate, useParams } from "@solidjs/router";
 import { createMemo, createResource, For, Show, untrack } from "solid-js";
+import { sessionKnown } from "../account/session";
 import { ReadOnlyNotice, readOnly } from "../billing";
 import { BadgeArt, exerciseBadge } from "../lib/badge";
 import { findExerciseView, findUnitView, finishExercise, openExercise } from "../state";
 import type { ExerciseView } from "../state";
-import { NOTFOUND, PLAYER } from "../testids";
+import { NotFound } from "../screens/not-found";
+import { PLAYER } from "../testids";
+import { useTitle } from "../shell/title";
 import { Done, DoneLine } from "./done";
 import { FORMATS } from "./loader";
 import { Player } from "./player";
@@ -22,44 +25,28 @@ export default function ExercisePage() {
         <Show
             when={findExerciseView(id())?.id}
             keyed
-            fallback={<ExerciseNotFound unit={params.unit} />}
+            fallback={<ExerciseNotFound unit={params.unit} exercise={params.exercise} />}
         >
             {(found) => <Exercise id={found} />}
         </Show>
     );
 }
 
-function ExerciseNotFound(props: { unit: string }) {
+function ExerciseNotFound(props: { unit: string; exercise: string }) {
     const unit = () => findUnitView(props.unit);
     return (
-        <div class="page" data-testid={NOTFOUND.root}>
-            <h1 data-testid={NOTFOUND.heading}>This exercise doesn't exist</h1>
-            <Show
-                when={unit()}
-                fallback={
-                    <>
-                        <p class="muted">There's no exercise at this address.</p>
-                        <p>
-                            <A href="/" data-testid={NOTFOUND.home}>
-                                Go to the library
-                            </A>
-                        </p>
-                    </>
-                }
-            >
-                {(u) => (
-                    <>
-                        <p class="muted">
-                            {u().title} has no exercise at this address. Its other exercises are all
-                            open.
-                        </p>
-                        <p>
-                            <A href={`/unit/${u().slug}`}>Go to {u().title}</A>
-                        </p>
-                    </>
-                )}
-            </Show>
-        </div>
+        <NotFound
+            detail={
+                unit()
+                    ? `${unit()?.title ?? ""} has no exercise called "${props.exercise}".`
+                    : `There's no exercise called "${props.exercise}".`
+            }
+            parent={
+                unit()
+                    ? { href: `/unit/${props.unit}`, label: unit()?.title ?? "" }
+                    : { href: "/", label: "Library" }
+            }
+        />
     );
 }
 
@@ -75,6 +62,7 @@ function Exercise(props: { id: string }) {
         (f) => FORMATS.load(f),
     );
     const desktopOnly = () => !!format()?.desktopOnly && isPhone();
+    useTitle(() => view()?.title);
 
     const finish = (state: SessionState): PlayerFinish => {
         const result = finishExercise(id);
@@ -105,45 +93,42 @@ function Exercise(props: { id: string }) {
         };
     };
 
-    // A Pro exercise the plan doesn't open plays read-only. The plan can change once the session
-    // loads, so the player remounts when it does.
-    const access = createMemo(() => ({ locked: !!first && readOnly(first.access) }), undefined, {
-        equals: (a, b) => a.locked === b.locked,
-    });
+    // A Pro exercise the plan doesn't open plays read-only. It's decided once the session is
+    // known and kept for this visit, so a session ending mid-exercise doesn't lose the work.
+    const locked = createMemo<boolean | null>((prev) => {
+        if (prev !== null) return prev;
+        return sessionKnown() ? !!first && readOnly(first.access) : null;
+    }, null);
 
     return (
         <div class="exercise-page">
             <Show when={!format.loading && first} keyed>
                 {(ex) => (
                     <Show when={!desktopOnly()} fallback={<DesktopOnly exercise={ex} />}>
-                        <Show when={access()} keyed>
-                            {({ locked }) => (
-                                <>
-                                    <Show when={!locked}>
-                                        <Opened id={id} />
-                                    </Show>
-                                    <Player
-                                        exercise={ex.entry}
-                                        formats={FORMATS}
-                                        title={ex.title}
-                                        where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
-                                        page={{
-                                            closeHref: `/unit/${ex.unitSlug}`,
-                                            chip: () => <BadgeChip view={view() ?? ex} />,
-                                            finish,
-                                            ...(locked
-                                                ? {
-                                                      readOnly: () => (
-                                                          <ReadOnlyNotice
-                                                              finished={!!view()?.earned}
-                                                          />
-                                                      ),
-                                                  }
-                                                : {}),
-                                        }}
-                                    />
-                                </>
-                            )}
+                        <Show when={locked() !== null}>
+                            <>
+                                <Show when={!locked()}>
+                                    <Opened id={id} />
+                                </Show>
+                                <Player
+                                    exercise={ex.entry}
+                                    formats={FORMATS}
+                                    title={ex.title}
+                                    where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
+                                    page={{
+                                        closeHref: `/unit/${ex.unitSlug}`,
+                                        chip: () => <BadgeChip view={view() ?? ex} />,
+                                        finish,
+                                        ...(locked()
+                                            ? {
+                                                  readOnly: () => (
+                                                      <ReadOnlyNotice finished={!!view()?.earned} />
+                                                  ),
+                                              }
+                                            : {}),
+                                    }}
+                                />
+                            </>
                         </Show>
                     </Show>
                 )}

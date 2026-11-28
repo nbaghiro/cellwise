@@ -4,8 +4,10 @@ import { URLS } from "../../urls";
 import {
     API_ROUTES,
     APP_ROUTES,
+    confirmPayment,
     expect,
     item,
+    me,
     pending,
     SITE_ROUTES,
     STILL,
@@ -86,6 +88,8 @@ surface("X-PRICING-TO-CHECKOUT", () => {
         const body = (await checkout).postDataJSON() as { interval?: string };
         expect(body.interval).toBe("monthly");
         await finishCheckout(page);
+        // As in BILL-CHECKOUT-02, Pro opens once Stripe's webhook arrives.
+        await confirmPayment(page, await me(page.request), "month");
         await expectPro(page);
     });
 });

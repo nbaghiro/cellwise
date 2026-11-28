@@ -24,7 +24,16 @@ export type {
     UnitView,
 } from "./catalog-view";
 export { STORAGE_NOTICE, storageUnsaved } from "./notice";
-export { account, isLocked, plan, setAccount, setPlanGate, signedIn, trialDaysLeft } from "./plan";
+export {
+    account,
+    isLocked,
+    plan,
+    setAccount,
+    setPlanGate,
+    setPlanUnknown,
+    signedIn,
+    trialDaysLeft,
+} from "./plan";
 export {
     clearLocalProgress,
     currentSync,

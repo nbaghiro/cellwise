@@ -18,10 +18,10 @@ const parseSettings = (raw: Record<string, unknown>): StoredSettings | null => {
     return typeof name === "string" && name.trim() ? { keyboard, name: name.trim() } : { keyboard };
 };
 
-/** The keyboard the platform reports: Mac on Apple devices, Windows everywhere else. */
+/** The keyboard the browser reports: Mac on Apple devices, Windows everywhere else. */
 export function detectedKeyboard(): Os {
     if (typeof navigator === "undefined") return "win";
-    return /Mac|iPhone|iPad/.test(navigator.platform) ? "mac" : "win";
+    return /Mac|iPhone|iPad/.test(navigator.userAgent) ? "mac" : "win";
 }
 
 const store = persisted<StoredSettings>(

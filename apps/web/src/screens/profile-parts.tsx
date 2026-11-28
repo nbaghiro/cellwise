@@ -27,16 +27,14 @@ export function ProfileHead(props: { view: LibraryView; name: string; children?:
             </div>
             <div class="me-counts">
                 <div data-testid={PROFILE.countExercise}>
-                    <b class="mono">{props.view.badges.exercise.earned}</b>
+                    <b class="mono">{props.view.badges.exercise.earned}</b>{" "}
                     <span>Exercise badges</span>
                 </div>
                 <div data-testid={PROFILE.countUnit}>
-                    <b class="mono">{props.view.badges.unit.earned}</b>
-                    <span>Unit badges</span>
+                    <b class="mono">{props.view.badges.unit.earned}</b> <span>Unit badges</span>
                 </div>
                 <div data-testid={PROFILE.countCourse}>
-                    <b class="mono">{props.view.badges.course.earned}</b>
-                    <span>Course badges</span>
+                    <b class="mono">{props.view.badges.course.earned}</b> <span>Course badges</span>
                 </div>
             </div>
         </header>

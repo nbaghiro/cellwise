@@ -7,7 +7,7 @@ import { Handle, Keyboard, planOf, trialEndsAt } from "@cellwise/contract";
 import type { User } from "@cellwise/contract";
 import { users } from "@cellwise/db";
 import type { Db, UserRow } from "@cellwise/db";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, like, ne, notInArray, sql } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -337,6 +337,11 @@ export class StandInAuth implements AuthProvider {
     forget(id: string): void {
         this.byId.delete(id);
         for (const [token, owner] of this.sessions) if (owner === id) this.sessions.delete(token);
+    }
+
+    /** Ids of the users this process knows. */
+    knownIds(): string[] {
+        return [...this.byId.keys()];
     }
 
     /** Signs an email in, creating the user or, with reset, replacing it. */
@@ -722,11 +727,21 @@ export function authTestRoutes(deps: AccountDeps) {
     const app = new Hono<AppEnv>();
     app.use(accountContext(deps));
 
+    // The stand-in keeps identities in memory, so rows an earlier process made can never sign in
+    // again, yet they still hold handles. They go once, before this process's first test session.
+    let purged: Promise<void> | null = null;
+    const purgeOrphans = (db: Db, auth: StandInAuth) =>
+        (purged ??= db
+            .delete(users)
+            .where(and(like(users.id, "u\\_%"), notInArray(users.id, ["", ...auth.knownIds()])))
+            .then(() => undefined));
+
     app.post("/session", async (c) => {
         const auth = deps.auth;
         if (!(auth instanceof StandInAuth)) throw new ApiFailure(404, "not_found");
         const body = await readJson(c, TestSession);
         const db = requireStore(deps);
+        await purgeOrphans(db, auth);
         const { signed, replaced } = auth.testSession(body.email, {
             reset: body.reset,
             ...(body.name === undefined ? {} : { name: body.name }),

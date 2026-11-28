@@ -80,7 +80,12 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `FMT-CONCEPT`, `FMT-GUIDED`,
 `FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
 `FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
-`X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
+`X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB`, `X-REACHABLE`, `APP-EXERCISE`,
+`APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `ACCT-SIGNIN`, `ACCT-GOOGLE`,
+`ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
+`API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
+`API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
+`BILL-LAPSE`, `X-APP-TO-SITE`, `X-SITE-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -1817,7 +1822,7 @@ masks, the midway persona, the fixed clock and the seed. Baselines come from CI 
 | X-SITE-TO-APP-04         | Unit page exercise link                                     | App exercise                                                                       |
 | X-TRY-TO-APP-01          | Solve the try-it, click Keep going                          | The app opens the same Formulas exercise; the visitor can finish it there to earn the badge |
 | X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out                                 | App sign-in, then trial or Checkout, then `/billing` success, then Pro in the app   |
-| X-PRICING-TO-CHECKOUT-02 | Same, Monthly on the pricing page                           | The monthly price reaches Checkout                                                  |
+| X-PRICING-TO-CHECKOUT-02 | Same, Monthly on the pricing page                           | The monthly price reaches Checkout; Pro once the webhook arrives                    |
 | X-APP-TO-SITE-01         | Upgrade dialog "See plans"                                  | Site pricing                                                                        |
 | X-APP-TO-SITE-02         | Account menu or settings legal links                        | Site privacy and terms                                                              |
 | X-SMOKE-01               | Against staging: health, site home, app library, one free exercise played through | All pass                                                    |

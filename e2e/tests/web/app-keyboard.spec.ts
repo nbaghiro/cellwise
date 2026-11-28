@@ -38,8 +38,10 @@ surface("APP-KEYBOARD", () => {
         page,
     }) => {
         await page.goto(APP_ROUTES.profile);
-        const platform = await page.evaluate(() => navigator.platform);
-        const os: Os = platform.includes("Mac") ? "mac" : "win";
+        // The same reading of the platform as the app and the other journeys: the user agent,
+        // which a device profile emulates.
+        const agent = await page.evaluate(() => navigator.userAgent);
+        const os: Os = agent.includes("Mac") ? "mac" : "win";
         await expect(keyboard(page, os)).toHaveAttribute(ATTR.state, "on");
         await expect(keyboard(page, os === "mac" ? "win" : "mac")).toHaveAttribute(
             ATTR.state,

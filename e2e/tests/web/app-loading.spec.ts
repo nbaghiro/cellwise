@@ -16,7 +16,7 @@ import {
     expect,
     LOCK,
     pending,
-    signInWithCode,
+    signIn,
     surface,
     test,
     tid,
@@ -102,7 +102,7 @@ surface("APP-LOADING", () => {
 
     test("APP-LOADING-04 signed in with the API down, cached data shows", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signInWithCode(page);
+        await signIn(page, test.info());
         await page.goto(APP_ROUTES.unit(LOCK.unit));
         const rows = await tid(page, EXTABLE.row).count();
         expect(rows).toBeGreaterThan(0);
