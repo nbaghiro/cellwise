@@ -1,8 +1,12 @@
 import { Route, Router } from "@solidjs/router";
 import { devRoutes } from "./dev/routes";
 import type { ScreenId } from "./screens";
+import { Course } from "./screens/course";
+import { Library } from "./screens/library";
 import { NotFound } from "./screens/not-found";
 import { Placeholder } from "./screens/placeholder";
+import { Reference } from "./screens/reference";
+import { Unit } from "./screens/unit";
 import { Shell } from "./shell/shell";
 
 const screen = (path: string, id: ScreenId) => (
@@ -12,12 +16,12 @@ const screen = (path: string, id: ScreenId) => (
 export function App() {
     return (
         <Router root={Shell}>
-            {screen("/", "library")}
-            {screen("/course/:course", "course")}
-            {screen("/unit/:unit", "unit")}
+            <Route path="/" info={{ screen: "library" }} component={Library} />
+            <Route path="/course/:course" info={{ screen: "course" }} component={Course} />
+            <Route path="/unit/:unit" info={{ screen: "unit" }} component={Unit} />
             {screen("/exercise/:unit/:exercise", "exercise")}
             {screen("/badges", "badges")}
-            {screen("/reference/:fn?", "reference")}
+            <Route path="/reference/:fn?" info={{ screen: "reference" }} component={Reference} />
             {screen("/profile", "profile")}
             {screen("/sign-in", "sign-in")}
             {screen("/billing", "billing")}

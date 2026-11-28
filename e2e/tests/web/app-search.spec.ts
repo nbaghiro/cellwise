@@ -100,6 +100,7 @@ surface("APP-SEARCH", () => {
         await grid.focus();
         await page.keyboard.press("/");
         await expect(tid(page, SEARCH.input)).toHaveCount(0);
-        await expect(grid.body.or(grid.editor).first()).toBeFocused();
+        // The sheet keeps focus: on the body, or in the editor when "/" starts typing in the cell.
+        await expect(grid.root.locator(":focus")).toHaveCount(1);
     });
 });

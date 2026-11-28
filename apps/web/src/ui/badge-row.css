@@ -1,0 +1,15 @@
+.badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+.badge-row-item {
+    flex: none;
+    border: 1px dashed var(--rule);
+    border-radius: 3px;
+    background: var(--head);
+}
+.badge-row-item.on {
+    border: 0;
+    background: color-mix(in srgb, var(--bc) 75%, var(--panel));
+}
