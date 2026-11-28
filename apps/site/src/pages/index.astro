@@ -1,14 +1,15 @@
 ---
-import Faq from "../components/Faq.astro";
 import Footer from "../components/Footer.astro";
 import HeroSheet from "../components/HeroSheet.astro";
-import { TOTAL_EXERCISES, UNITS } from "../components/home/catalog";
 import HowItWorks from "../components/HowItWorks.astro";
 import Nav from "../components/Nav.astro";
-import Plans from "../components/Plans.astro";
 import Preview from "../components/Preview.astro";
+import Faq from "../components/shared/Faq.astro";
+import Plans from "../components/shared/Plans.astro";
+import { HOME_PLANS, HOME_QUESTIONS } from "../components/shared/plans";
 import TryIt from "../components/TryIt.astro";
 import Units from "../components/Units.astro";
+import { EXERCISE_COUNT, UNITS } from "../content";
 import Base from "../layouts/Base.astro";
 import { APP, HOME } from "../links";
 import { SITE } from "../testids";
@@ -30,7 +31,7 @@ import { SITE } from "../testids";
             </h1>
             <div class="hero-row in d2">
                 <p class="sub" id="sub" data-testid={SITE.sub}>
-                    {TOTAL_EXERCISES} exercises from cell basics to dynamic arrays and PivotTables,
+                    {EXERCISE_COUNT} exercises from cell basics to dynamic arrays and PivotTables,
                     all open from the start. Finish one and you keep its badge.
                 </p>
             </div>
@@ -67,7 +68,7 @@ import { SITE } from "../testids";
             <div class="s-head">
                 <div class="k">Exercises</div>
                 <h2 data-testid={SITE.unitsHeading}>
-                    {UNITS.length} units, {TOTAL_EXERCISES} exercises
+                    {UNITS.length} units, {EXERCISE_COUNT} exercises
                 </h2>
                 <p>
                     From moving around the grid to summarising data with PivotTables and charts.
@@ -86,8 +87,8 @@ import { SITE } from "../testids";
                     badges whatever you choose.
                 </p>
             </div>
-            <Plans />
-            <Faq />
+            <Plans plans={HOME_PLANS} />
+            <Faq questions={HOME_QUESTIONS} id="faq" testid={SITE.faq} />
         </section>
     </main>
 

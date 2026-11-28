@@ -1,7 +1,8 @@
 ---
 import { SITE } from "../testids";
 import { postmark } from "./home/badge";
-import { EARNED, stampDate, unitBySlug } from "./home/catalog";
+import { getUnit } from "../content";
+import { EARNED, stampDate } from "./home/earned";
 import Tour from "./Tour.astro";
 
 // A flat window running the app preview at 1440 by 864, scaled to the window's width, with four
@@ -17,7 +18,7 @@ const spots = [
 const floats = spots.map((spot, i) => {
     const earned = EARNED[i] ?? EARNED[0];
     if (!earned) throw new Error("No earned badges to show");
-    const unit = unitBySlug(earned.unit);
+    const unit = getUnit(earned.unit);
     return {
         style: `${spot.place};--r:${String(spot.turn)}deg`,
         svg: postmark({

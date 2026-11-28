@@ -3,7 +3,8 @@ import "@cellwise/grid/grid.css";
 import { icon } from "@cellwise/brand";
 import { ATTR, SITE } from "../testids";
 import { postmark } from "./home/badge";
-import { EARNED, stampDate, UNITS, unitBySlug } from "./home/catalog";
+import { getUnit, UNITS } from "../content";
+import { EARNED, stampDate } from "./home/earned";
 import { combo, hintSteps, keyRows, osRows } from "./home/keys";
 
 // The bento under "How it works". Cards that cycle stop on their final state with reduced motion;
@@ -20,7 +21,7 @@ const stack = [
 const badges = stack.map(([x, y, size, turn], i) => {
     const earned = EARNED[i] ?? EARNED[0];
     if (!earned) throw new Error("No earned badges to show");
-    const unit = unitBySlug(earned.unit);
+    const unit = getUnit(earned.unit);
     return {
         style: `left:${String(x)}%;top:${String(y)}px;transform:rotate(${String(turn)}deg)`,
         svg: postmark({

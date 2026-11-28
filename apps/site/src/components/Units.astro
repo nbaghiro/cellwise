@@ -1,7 +1,7 @@
 ---
 import { ATTR, SITE } from "../testids";
 import { unitStamp } from "./home/badge";
-import { UNITS } from "./home/catalog";
+import { UNITS } from "../content";
 
 // One row per launch unit, each opening the unit's page on the site.
 ---
@@ -17,10 +17,10 @@ import { UNITS } from "./home/catalog";
             <span class="art" set:html={unitStamp({ icon: u.icon, color: u.color, size: 40 })} />
             <span>
                 <b>{u.name}</b>
-                <small>{u.blurb}</small>
+                <small>{u.summary}</small>
             </span>
             <em>
-                {u.exercises} exercises
+                {u.exercises.length} exercises
                 <br />
                 {u.minutes} min
             </em>

@@ -3,7 +3,8 @@ import "@cellwise/grid/grid.css";
 import { icon, mark } from "@cellwise/brand";
 import type { IconName } from "@cellwise/brand";
 import { postmark, unitStamp } from "./home/badge";
-import { EARNED, stampDate, TOTAL_EXERCISES, UNITS, unitBySlug } from "./home/catalog";
+import { COURSES, EXERCISE_COUNT, getUnit, UNITS } from "../content";
+import { EARNED, stampDate } from "./home/earned";
 
 // The app preview in the home page's window: library, a unit, an exercise solved in a real sheet
 // on our grid and engine, then badges, looping. Drawn at 1440 by 864 and scaled by Preview; it
@@ -11,10 +12,9 @@ import { EARNED, stampDate, TOTAL_EXERCISES, UNITS, unitBySlug } from "./home/ca
 // 3 badges.
 
 const today = new Date();
-const unit = unitBySlug("everyday-functions");
+const unit = getUnit("everyday-functions");
 const unitNo = UNITS.indexOf(unit) + 1;
-const COURSES = 5;
-const totalBadges = TOTAL_EXERCISES + UNITS.length + COURSES;
+const totalBadges = EXERCISE_COUNT + UNITS.length + COURSES.length;
 
 interface Row {
     title: string;
@@ -113,7 +113,7 @@ const rows: Row[] = [
 const sumifs = rows[7];
 
 const recent = EARNED.filter((e) => e.title !== "SUMIFS").map((e) => {
-    const u = unitBySlug(e.unit);
+    const u = getUnit(e.unit);
     return { ...e, color: u.color, unitName: u.name };
 });
 const libraryUnits = UNITS.slice(0, 12);
@@ -134,7 +134,7 @@ const ic = (name: IconName, size = "16px") => icon(name, { size });
             </span>
             <span class="fx">fx</span>
             <span class="ft" id="tour-ft">
-                =COUNTA(exercises) {TOTAL_EXERCISES}
+                =COUNTA(exercises) {EXERCISE_COUNT}
             </span>
         </div>
         <span class="count">
@@ -165,8 +165,9 @@ const ic = (name: IconName, size = "16px") => icon(name, { size });
         <div class="main">
             <div class="h1">Library</div>
             <p class="lede">
-                {COURSES} courses, {UNITS.length} units and {TOTAL_EXERCISES} exercises. Everything
-                is open, so start wherever you like. Each exercise you finish earns its badge.
+                {COURSES.length} courses, {UNITS.length} units and {EXERCISE_COUNT} exercises.
+                Everything is open, so start wherever you like. Each exercise you finish earns its
+                badge.
             </p>
             <div class="h2">All units</div>
             <div class="units">
@@ -177,15 +178,15 @@ const ic = (name: IconName, size = "16px") => icon(name, { size });
                         />
                         <b>{u.name}</b>
                         <small>
-                            {u.exercises} exercises, {u.minutes} min
+                            {u.exercises.length} exercises, {u.minutes} min
                         </small>
                         <span class="meter">
                             <i
-                                style={`width:${String((100 * (progress[i] ?? 0)) / u.exercises)}%;background:${u.color}`}
+                                style={`width:${String((100 * (progress[i] ?? 0)) / u.exercises.length)}%;background:${u.color}`}
                             />
                         </span>
                         <em>
-                            {progress[i]}/{u.exercises}
+                            {progress[i]}/{u.exercises.length}
                         </em>
                     </div>
                 ))}
@@ -239,7 +240,7 @@ const ic = (name: IconName, size = "16px") => icon(name, { size });
                         Unit {unitNo} of {UNITS.length}
                     </span>
                     <div class="h1">{unit.name}</div>
-                    <p>{unit.blurb}</p>
+                    <p>{unit.summary}</p>
                 </div>
             </div>
             <table class="ex">
@@ -311,12 +312,12 @@ const ic = (name: IconName, size = "16px") => icon(name, { size });
                         set:html={unitStamp({ icon: unit.icon, color: unit.color, size: 44 })}
                     />
                     <span>
-                        <b class="mono">2 of {unit.exercises}</b>
-                        <small>{unit.exercises - 2} exercises to go, in any order.</small>
+                        <b class="mono">2 of {unit.exercises.length}</b>
+                        <small>{unit.exercises.length - 2} exercises to go, in any order.</small>
                     </span>
                 </div>
                 <div class="cells">
-                    {Array.from({ length: unit.exercises }, (_, i) => (
+                    {Array.from({ length: unit.exercises.length }, (_, i) => (
                         <i class:list={{ on: i === 0 || i === 3 }} style={`--uc:${unit.color}`} />
                     ))}
                 </div>
