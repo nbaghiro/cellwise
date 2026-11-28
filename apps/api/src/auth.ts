@@ -39,6 +39,15 @@ export interface AccountDeps {
     readonly recheck: boolean;
     /** Runs before an account's rows are deleted, such as to cancel its subscription. */
     readonly beforeDelete: (user: UserRow) => Promise<void>;
+    /** Runs after the stand-in test session sets up an account, so billing can match it. */
+    readonly afterTestSession: (setup: TestSessionSetup) => void;
+}
+
+export interface TestSessionSetup {
+    readonly row: UserRow;
+    /** The account the reset replaced, if any. */
+    readonly replaced: string | null;
+    readonly now: Date;
 }
 
 export interface AppEnv {
@@ -73,11 +82,21 @@ export function requestNow(c: Context, config: Config): Date {
     return at && !Number.isNaN(at.getTime()) ? at : new Date();
 }
 
-async function lookUp(c: Context<AppEnv>, deps: AccountDeps): Promise<Session | null> {
+async function lookUp(c: Context, deps: AccountDeps): Promise<Session | null> {
     const token = getCookie(c, SESSION_COOKIE);
     if (!token || !deps.auth) return null;
     const identity = await deps.auth.session(token);
     return identity ? { token, identity } : null;
+}
+
+/** The signed-in account behind a request, read from the session cookie, for other routes. */
+export function sessionReader(
+    deps: AccountDeps,
+): (c: Context) => Promise<{ userId: string; email: string } | null> {
+    return async (c) => {
+        const found = await lookUp(c, deps);
+        return found ? { userId: found.identity.id, email: found.identity.email } : null;
+    };
 }
 
 /** The signed-in session, or a 401. */
@@ -731,8 +750,10 @@ export function authTestRoutes(deps: AccountDeps) {
             set.handle = body.handle;
         }
         if (Object.keys(set).length > 0) await db.update(users).set(set).where(eq(users.id, id));
+        const row = await accountRow(db, id);
+        deps.afterTestSession({ row, replaced, now });
         startSession(c, deps.config, signed.token);
-        return c.json(toUser(await accountRow(db, id), signed.identity, now));
+        return c.json(toUser(row, signed.identity, now));
     });
 
     app.post("/session/expire", async (c) => {

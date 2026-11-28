@@ -4,7 +4,7 @@ import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { BadgeArt, courseBadge, exerciseBadge, unitBadge } from "../lib/badge";
 import { whenLabel } from "../lib/dates";
-import { library } from "../state";
+import { isLocked, library } from "../state";
 import type { ExerciseView, UnitView } from "../state";
 import { LIBRARY, SEARCH } from "../testids";
 import { BadgeRow } from "../ui/badge-row";
@@ -51,11 +51,13 @@ export function Library() {
             `${e.title} ${e.description} ${e.unitTitle}`.toLowerCase().includes(needle),
         );
     });
+    // Pro exercises the plan doesn't open leave Continue and aren't suggested.
+    const started = () => view().continueList.filter((e) => !isLocked(e.access));
     const continueList = (): readonly ExerciseView[] => {
-        const started = view().continueList;
-        if (started.length) return started;
+        if (started().length) return started();
         // The first exercise not done yet, or the very first once everything is.
-        const first = view().exercises.find((e) => !e.earned) ?? view().firstPick;
+        const first =
+            view().exercises.find((e) => !e.earned && !isLocked(e.access)) ?? view().firstPick;
         return first ? [first] : [];
     };
     const recent = () => view().recent.slice(0, 6);
@@ -107,7 +109,7 @@ export function Library() {
                 </label>
 
                 <div class="card side-card" data-testid={LIBRARY.continueCard}>
-                    <h2>{view().continueList.length ? "Continue" : "A good first one"}</h2>
+                    <h2>{started().length ? "Continue" : "A good first one"}</h2>
                     <For each={continueList()}>
                         {(e) => (
                             <A

@@ -1,27 +1,30 @@
 import { Route, Router } from "@solidjs/router";
+import type { RouteSectionProps } from "@solidjs/router";
 import { lazy } from "solid-js";
-
 import { SignIn } from "./account/sign-in";
+import { BillingPage, UpgradeDialog } from "./billing";
 import { devRoutes } from "./dev/routes";
-import type { ScreenId } from "./screens";
 import { Badges } from "./screens/badges";
 import { Course } from "./screens/course";
 import { Library } from "./screens/library";
 import { NotFound } from "./screens/not-found";
-import { Placeholder } from "./screens/placeholder";
 import { Profile } from "./screens/profile";
 import { PublicProfile } from "./screens/public-profile";
 import { Reference } from "./screens/reference";
 import { Unit } from "./screens/unit";
 import { Shell } from "./shell/shell";
 
-const screen = (path: string, id: ScreenId) => (
-    <Route path={path} info={{ screen: id }} component={() => <Placeholder screen={id} />} />
+/** The shell, with the upgrade dialog every screen can open. */
+const Root = (props: RouteSectionProps) => (
+    <>
+        <Shell {...props} />
+        <UpgradeDialog />
+    </>
 );
 
 export function App() {
     return (
-        <Router root={Shell}>
+        <Router root={Root}>
             <Route path="/" info={{ screen: "library" }} component={Library} />
             <Route path="/course/:course" info={{ screen: "course" }} component={Course} />
             <Route path="/unit/:unit" info={{ screen: "unit" }} component={Unit} />
@@ -34,7 +37,7 @@ export function App() {
             <Route path="/reference/:fn?" info={{ screen: "reference" }} component={Reference} />
             <Route path="/profile" info={{ screen: "profile" }} component={Profile} />
             <Route path="/sign-in" info={{ screen: "sign-in" }} component={SignIn} />
-            {screen("/billing", "billing")}
+            <Route path="/billing" info={{ screen: "billing" }} component={BillingPage} />
             <Route
                 path="/u/:handle"
                 info={{ screen: "public-profile" }}

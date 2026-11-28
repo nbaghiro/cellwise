@@ -8,9 +8,11 @@ export const SHELL = {
     nameBox: "shell-name-box",
     formulaText: "shell-formula-text",
     badgeCount: "shell-badge-count",
+    planChip: "shell-plan-chip",
     accountButton: "shell-account-button",
     accountMenu: "shell-account-menu",
     menuProfile: "shell-menu-profile",
+    menuBilling: "shell-menu-billing",
     menuSignIn: "shell-menu-sign-in",
     menuSignOut: "shell-menu-sign-out",
     rail: "shell-rail",
@@ -18,6 +20,7 @@ export const SHELL = {
     screen: "shell-screen",
     toast: "shell-toast",
     syncStatus: "shell-sync-status",
+    trialBanner: "shell-trial-banner",
 } as const;
 
 export const NOTFOUND = {
@@ -206,6 +209,7 @@ export const ATTR = {
     badge: "data-badge",
     size: "data-size",
     state: "data-state",
+    plan: "data-plan",
 } as const;
 
 /** Badge art wherever it appears, with ATTR.badge, ATTR.state and ATTR.size. */
@@ -399,4 +403,19 @@ export const ACCOUNT = {
     error: "account-error",
     mergeNotice: "account-merge-notice",
     publicProfile: "account-public-profile",
+} as const;
+
+/** Plan gates, trial and billing. */
+export const BILLING = {
+    lock: "billing-lock",
+    upgradeDialog: "billing-upgrade-dialog",
+    /** With ATTR.value: "monthly" | "yearly". */
+    interval: "billing-interval",
+    startTrial: "billing-start-trial",
+    checkout: "billing-checkout",
+    portal: "billing-portal",
+    status: "billing-status",
+    trialDaysLeft: "billing-trial-days-left",
+    success: "billing-success",
+    cancelled: "billing-cancelled",
 } as const;

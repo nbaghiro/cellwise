@@ -4,6 +4,7 @@
 import { iconParts } from "@cellwise/brand";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
+import { resumeBillingIntent } from "../billing";
 import { isApiError } from "../lib/api";
 import { account } from "../state";
 import { ACCOUNT } from "../testids";
@@ -85,7 +86,8 @@ export function SignIn() {
     const finish = async (signed: Signed) => {
         finishing = true;
         const merging = signedIn(signed.user, signed.created, true);
-        navigate(returnTo(), { replace: true });
+        // A plan button pressed while signed out carries on to Checkout or the trial instead.
+        if (!resumeBillingIntent()) navigate(returnTo(), { replace: true });
         await merging;
     };
 

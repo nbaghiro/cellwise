@@ -1,0 +1,364 @@
+/* Billing: the plan chip, trial banner, Pro lock, read-only notice, upgrade dialog and page. */
+
+.bl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: var(--bw) solid var(--rule);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 9px 16px;
+    border-radius: var(--r);
+    font: 600 14px var(--fu);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        transform 0.08s,
+        background 0.15s;
+}
+.bl-btn:hover {
+    background: var(--head);
+}
+.bl-btn:active {
+    transform: translateY(1px);
+}
+.bl-btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+.bl-btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.bl-btn.primary:hover {
+    background: var(--primary-2);
+}
+.bl-btn.small {
+    padding: 5px 11px;
+    font-size: 13px;
+}
+.bl-btn svg {
+    width: 16px;
+    height: 16px;
+}
+.bl-link {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.bl-muted {
+    color: var(--ink2);
+}
+.bl-small {
+    font-size: 13px;
+}
+
+/* Top bar */
+.bl-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--grid);
+    background: var(--head);
+    color: var(--ink2);
+    font: 600 12px var(--fu);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bl-chip:hover {
+    border-color: var(--primary);
+    color: var(--ink);
+}
+.bl-chip[data-plan="pro"],
+.bl-chip[data-plan="trial"] {
+    background: var(--good-bg);
+    border-color: transparent;
+    color: var(--good);
+}
+.bl-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px;
+    background: var(--good-bg);
+    color: var(--ink);
+    font-size: 13.5px;
+    border-bottom: var(--bw) solid var(--rule);
+}
+.bl-banner > svg {
+    color: var(--good);
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+.bl-banner span {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Lock on a Pro exercise */
+.bl-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--grid);
+    background: var(--head);
+    color: var(--ink2);
+    font: 600 12px var(--fu);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bl-lock:hover {
+    border-color: var(--primary);
+    color: var(--ink);
+}
+.bl-lock svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* Read-only exercise */
+.bl-readonly {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    font-size: 14px;
+}
+.bl-readonly > svg {
+    color: var(--ink2);
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+.bl-readonly p {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Settings row */
+.bl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Upgrade dialog */
+.bl-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.bl-dialog {
+    position: relative;
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    background: var(--panel);
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.bl-dialog h2 {
+    margin: 0;
+    padding-right: 32px;
+    font: 700 20px/1.3 var(--fu);
+    letter-spacing: -0.01em;
+}
+.bl-dialog p {
+    margin: 0;
+}
+.bl-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--r);
+    background: none;
+    color: var(--ink2);
+    cursor: pointer;
+}
+.bl-close:hover {
+    background: var(--head);
+    color: var(--ink);
+}
+.bl-close svg {
+    width: 18px;
+    height: 18px;
+}
+.bl-features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14.5px;
+    color: var(--ink2);
+}
+.bl-features li {
+    display: flex;
+    gap: 10px;
+}
+.bl-features svg {
+    color: var(--good);
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+}
+.bl-seg {
+    display: flex;
+    align-self: flex-start;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    overflow: hidden;
+    background: var(--panel);
+    margin-top: 4px;
+}
+.bl-seg button {
+    border: 0;
+    background: none;
+    padding: 6px 12px;
+    font: 13px var(--fu);
+    color: var(--ink2);
+    cursor: pointer;
+}
+.bl-seg button + button {
+    border-left: 1px solid var(--grid);
+}
+.bl-seg button.on {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.bl-price {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.bl-price b {
+    font: 800 34px/1 var(--fu);
+    letter-spacing: -0.03em;
+}
+.bl-price span {
+    font-size: 14px;
+}
+.bl-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.bl-dialog .bl-actions {
+    margin-top: 4px;
+}
+.bl-dialog .bl-actions .bl-btn {
+    flex: 1 1 auto;
+}
+.bl-problem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bad);
+    font-size: 14px;
+}
+.bl-problem svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* Billing page */
+.bl-page {
+    padding: 24px 28px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+}
+.bl-head h1 {
+    margin: 0;
+    font: 700 34px/1.2 var(--fu);
+    letter-spacing: -0.02em;
+}
+.bl-card {
+    background: var(--panel);
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.bl-card h2 {
+    margin: 0;
+    font: 700 16px var(--fu);
+}
+.bl-card p {
+    margin: 0;
+}
+.bl-plan {
+    font-size: 16px;
+}
+.bl-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--r);
+    background: var(--head);
+    color: var(--ink);
+    font-size: 14px;
+}
+.bl-note.good {
+    background: var(--good-bg);
+}
+.bl-note svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+.bl-note.good svg {
+    color: var(--good);
+}
+
+@media (max-width: 640px) {
+    .bl-page {
+        padding: 16px 16px 40px;
+    }
+    .bl-head h1 {
+        font-size: 28px;
+    }
+    .bl-readonly {
+        flex-wrap: wrap;
+    }
+}

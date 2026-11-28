@@ -1,23 +1,14 @@
 import { Handle } from "@cellwise/contract";
 import type { Os } from "@cellwise/exercises";
 import { A, useNavigate } from "@solidjs/router";
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import type { JSX } from "solid-js";
-import { api, isApiError } from "../lib/api";
-import {
-    account,
-    keyboard,
-    name,
-    plan,
-    setKeyboard,
-    setName,
-    signedIn,
-    trialDaysLeft,
-} from "../state";
+import { PlanRow as BillingPlanRow } from "../billing";
+import { isApiError } from "../lib/api";
+import { account, keyboard, name, setKeyboard, setName, signedIn } from "../state";
 import { SETTINGS } from "../testids";
 import { toast } from "../ui/toast";
 import { deleteAccount, setHandle, signOut } from "./account-actions";
-import { fullDate } from "./me-dates";
 import { Segments } from "./segments";
 
 const KEYBOARDS: readonly { value: Os; label: string }[] = [
@@ -204,53 +195,11 @@ function PublicProfileRow() {
 }
 
 function PlanRow() {
-    const [error, setError] = createSignal(false);
-    const status = () => {
-        const p = plan();
-        const user = account();
-        if (p === "pro") return user?.proUntil ? `Pro until ${fullDate(user.proUntil)}` : "Pro";
-        if (p === "trial") {
-            const days = trialDaysLeft();
-            return `Trial, ${String(days)} ${days === 1 ? "day" : "days"} left`;
-        }
-        return "Free";
-    };
-    const manage = () => {
-        setError(false);
-        api.billing
-            .portal()
-            .then(({ url }) => {
-                window.location.assign(url);
-            })
-            .catch(() => setError(true));
-    };
     return (
         <div class="me-rowgroup">
             <Row label="Plan" help="Your badges stay whatever the plan.">
-                <div class="me-plan">
-                    <span data-testid={SETTINGS.plan}>{status()}</span>
-                    <Switch>
-                        <Match when={plan() === "pro"}>
-                            <button
-                                type="button"
-                                class="me-btn"
-                                data-testid={SETTINGS.manageBilling}
-                                onClick={manage}
-                            >
-                                Manage billing
-                            </button>
-                        </Match>
-                        <Match when={plan() !== "pro"}>
-                            <A class="me-btn" href="/billing">
-                                See Pro
-                            </A>
-                        </Match>
-                    </Switch>
-                </div>
+                <BillingPlanRow />
             </Row>
-            <Show when={error()}>
-                <p class="me-error">The billing page didn't open. Please try again.</p>
-            </Show>
         </div>
     );
 }

@@ -1,18 +1,22 @@
 import type { DbStatus, Health } from "@cellwise/contract";
 import type { Db, UserRow } from "@cellwise/db";
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
-import { authRoutes, authTestRoutes, meRoutes, StandInAuth } from "./auth";
-import type { AccountDeps, AuthProvider } from "./auth";
+import { authRoutes, authTestRoutes, meRoutes, sessionReader, StandInAuth } from "./auth";
+import type { AccountDeps, AuthProvider, TestSessionSetup } from "./auth";
 import { badgeRoutes } from "./badges";
+import { billingRoutes, clock, drizzleBillingStore, standInStripeRoutes } from "./billing";
+import type { BillingStore, Session } from "./billing";
 import { catalogRoutes } from "./catalog";
 import { type Config, loadConfig } from "./config";
-import { ApiFailure, sendFailure, toFailure } from "./errors";
+import { ApiFailure, notImplemented, sendFailure, toFailure } from "./errors";
 import { createLimiter, type Limiter } from "./limits";
 import { type Log, writeLog } from "./log";
 import { progressRoutes } from "./progress";
-import { billing } from "./routes/billing";
+import { isStandIn, META, standInCustomer } from "./stripe";
+import type { StandInStripe, StripeApi } from "./stripe";
 
 export interface ErrorContext {
     requestId: string;
@@ -39,8 +43,14 @@ export interface AppDeps {
     limiter: Limiter;
     /** Re-checks every completion's final sheet on the server. */
     recheck: boolean;
-    /** Runs before an account is deleted, such as to cancel its subscription. */
+    /** Runs before an account is deleted. Billing's own cancellation runs first. */
     beforeDelete: (user: UserRow) => Promise<void>;
+    /** Stripe, the stand-in, or null when billing isn't configured. */
+    stripe: StripeApi | null;
+    /** The account columns billing reads and writes. Defaults to the database's users table. */
+    billingStore: BillingStore | null;
+    /** The signed-in account behind a request. Defaults to the account session cookie. */
+    session: ((c: Context) => Promise<Session | null>) | null;
 }
 
 export function createApp(overrides: Partial<AppDeps> = {}) {
@@ -55,16 +65,29 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         limiter: createLimiter(),
         recheck: false,
         beforeDelete: () => Promise.resolve(),
+        stripe: null,
+        billingStore: null,
+        session: null,
         ...overrides,
     };
+    const stripe = deps.stripe;
     const account: AccountDeps = {
         config: deps.config,
         store: deps.db?.db ?? null,
         auth: deps.auth,
         limiter: deps.limiter,
         recheck: deps.recheck,
-        beforeDelete: deps.beforeDelete,
+        beforeDelete: async (user) => {
+            if (stripe && user.stripeCustomerId)
+                await stripe.cancelSubscriptions(user.stripeCustomerId);
+            await deps.beforeDelete(user);
+        },
+        afterTestSession: (setup) => {
+            if (isStandIn(stripe)) matchStandInStripe(stripe, setup);
+        },
     };
+    const billingStore =
+        deps.billingStore ?? (deps.db?.db ? drizzleBillingStore(deps.db.db) : null);
 
     const app = new Hono();
 
@@ -129,7 +152,18 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     app.route("/api/v1", catalogRoutes(account));
     app.route("/api/v1/progress", progressRoutes(account));
     app.route("/api/v1", badgeRoutes(account));
-    app.route("/api/v1/billing", billing);
+    if (billingStore) {
+        const billing = billingRoutes({
+            stripe,
+            store: billingStore,
+            session: deps.session ?? sessionReader(account),
+            now: clock(deps.config.standIns),
+            webOrigin: deps.config.webOrigin,
+        });
+        app.route("/api/v1/billing", billing);
+    } else {
+        app.all("/api/v1/billing/*", notImplemented);
+    }
     if (deps.config.standIns) {
         app.route("/api/v1/test", testRoutes(deps));
         app.route("/api/v1/test", authTestRoutes(account));
@@ -163,11 +197,31 @@ function faulted({ config }: AppDeps, fault: string | undefined): boolean {
 
 /** Routes the e2e suite reads, served only with stand-ins on. */
 function testRoutes(deps: AppDeps) {
-    return new Hono().get("/db", async (c) => {
+    const routes = new Hono().get("/db", async (c) => {
         const connected = (await checkDb(deps)) === "up";
         const applied = connected && deps.db?.applied ? await deps.db.applied() : [];
         return c.json({ connected, applied });
     });
+    if (isStandIn(deps.stripe)) routes.route("/stripe", standInStripeRoutes(deps.stripe));
+    return routes;
+}
+
+/** Gives a test account on Pro with a customer a live subscription in the Stripe stand-in. */
+function matchStandInStripe(stripe: StandInStripe, { row, replaced, now }: TestSessionSetup): void {
+    if (replaced) stripe.forget(standInCustomer(replaced));
+    const customer = row.stripeCustomerId;
+    if (!customer || !row.proUntil || row.proUntil <= now) return;
+    stripe.seed(
+        {
+            id: `sub_${row.id}`,
+            customer,
+            status: "active",
+            currentPeriodEnd: row.proUntil,
+            cancelAtPeriodEnd: false,
+            metadata: { [META.user]: row.id },
+        },
+        now,
+    );
 }
 
 async function checkDb({ db, healthTimeoutMs }: AppDeps): Promise<DbStatus> {

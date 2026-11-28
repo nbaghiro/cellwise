@@ -60,6 +60,8 @@ export interface PlayerPage {
     readonly chip: () => JSX.Element;
     /** Called once when the last step is done; records the finish and says what to show. */
     readonly finish: (state: SessionState) => PlayerFinish;
+    /** Shows the exercise read-only, with this notice above the task: no edits and no checks. */
+    readonly readOnly?: () => JSX.Element;
 }
 
 export interface PlayerProps {
@@ -185,6 +187,37 @@ function ElapsedClock(props: { stopped: boolean }) {
     );
 }
 
+const GUARDED_EVENTS = [
+    "keydown",
+    "beforeinput",
+    "paste",
+    "cut",
+    "drop",
+    "dblclick",
+    "click",
+] as const;
+/** Buttons and fields inside a format, such as the ribbon or a choice; grid cells stay selectable. */
+const CONTROLS =
+    "button, input, select, textarea, [role='button'], [role='option'], [role='radio']";
+const NAV_KEYS = new Set([
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "Tab",
+    "Home",
+    "End",
+    "PageUp",
+    "PageDown",
+    "Shift",
+    "Control",
+    "Alt",
+    "Meta",
+    "Escape",
+]);
+const EDIT_KEY = (event: KeyboardEvent): boolean =>
+    !NAV_KEYS.has(event.key) && !((event.metaKey || event.ctrlKey) && event.key === "c");
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
@@ -204,8 +237,9 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
     const startAt = untrack(() => props.startAt ?? 0);
     for (let i = 0; i < startAt && i < exercise.steps.length - 1; i++) session.next();
     const [state, setState] = createSignal<SessionState>(session.state, { equals: false });
+    const locked = !!page?.readOnly;
     const off = session.subscribe((s) => {
-        if (s.done && page && !untrack(finish)) setFinish(page.finish(s));
+        if (s.done && page && !locked && !untrack(finish)) setFinish(page.finish(s));
         setState(s);
     });
     onCleanup(() => {
@@ -304,6 +338,18 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
         }),
     );
 
+    // Read-only: the sheet can be selected and moved around, but nothing reaches it that edits.
+    const guard = (event: Event) => {
+        if (!locked || !(event.target instanceof Element)) return;
+        if (event instanceof KeyboardEvent && !EDIT_KEY(event)) return;
+        if (event.type === "click" && !event.target.closest(CONTROLS)) return;
+        event.preventDefault();
+        event.stopPropagation();
+    };
+    const guarded = (el: HTMLElement) => {
+        for (const type of GUARDED_EVENTS) el.addEventListener(type, guard, { capture: true });
+    };
+
     const resetStep = () => {
         const c = current();
         const sheet = session.state.sheet;
@@ -389,6 +435,7 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                         done={state().done}
                     />
                 </Show>
+                <Show when={page?.readOnly}>{(notice) => notice()()}</Show>
                 <h2 data-testid={PLAYER.stepTitle}>{state().step.title}</h2>
                 <Show when={state().step.task}>
                     {(task) => (
@@ -399,7 +446,9 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                 </Show>
             </div>
             <div class="player-b-row" data-how={hasHowTo() ? "on" : "off"}>
-                <div class="player-b-main">{stage()}</div>
+                <div class="player-b-main" ref={guarded} data-read-only={locked ? "on" : "off"}>
+                    {stage()}
+                </div>
                 <Show when={hasHowTo()}>
                     <aside class="player-b-how" data-testid={PLAYER.howTo}>
                         <h3>
@@ -551,7 +600,7 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                         {(f) => f.line()}
                     </Show>
                 </div>
-                <Show when={page && !state().done}>
+                <Show when={page && !locked && !state().done}>
                     <FooterMenu
                         canReset={!!current().start && !state().passed}
                         onReset={resetStep}
@@ -562,7 +611,7 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                     type="button"
                     class="btn"
                     data-testid={PLAYER.hint}
-                    hidden={!state().hintAvailable || state().done}
+                    hidden={locked || !state().hintAvailable || state().done}
                     onClick={() => {
                         session.hint();
                     }}
@@ -573,18 +622,20 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                 <Show
                     when={finish()}
                     fallback={
-                        <button
-                            type="button"
-                            class="btn primary"
-                            data-testid={PLAYER.primary}
-                            disabled={!state().primary.enabled}
-                            hidden={state().done || (liveStep() && !state().passed)}
-                            onClick={() => {
-                                session.primary();
-                            }}
-                        >
-                            {state().primary.label}
-                        </button>
+                        <Show when={!locked}>
+                            <button
+                                type="button"
+                                class="btn primary"
+                                data-testid={PLAYER.primary}
+                                disabled={!state().primary.enabled}
+                                hidden={state().done || (liveStep() && !state().passed)}
+                                onClick={() => {
+                                    session.primary();
+                                }}
+                            >
+                                {state().primary.label}
+                            </button>
+                        </Show>
                     }
                     keyed
                 >

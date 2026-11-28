@@ -444,10 +444,6 @@
 .ex-main > span {
     display: block;
 }
-.ex-lock {
-    display: inline-flex;
-    color: var(--ink3);
-}
 .ex-fmt {
     display: inline-flex;
     align-items: center;

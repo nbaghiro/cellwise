@@ -10,6 +10,7 @@ import {
     AccountWatch,
     SyncStatusLine,
 } from "../account/shell-parts";
+import { PlanChip, TrialBanner } from "../billing";
 import { nameBox, SCREENS, TABS } from "../screens";
 import type { ScreenId } from "../screens";
 import { badgeCount } from "../state";
@@ -91,8 +92,10 @@ export function Shell(props: RouteSectionProps) {
                     <Svg parts={iconParts("award")} />
                     <span>{badgeCount() === 1 ? "1 badge" : `${String(badgeCount())} badges`}</span>
                 </A>
+                <PlanChip />
                 <AccountMenu />
             </header>
+            <TrialBanner />
             <div class="body">
                 <Show when={!screen().focus}>
                     <nav class="rail" data-testid={SHELL.rail} aria-label="Main">
@@ -235,6 +238,19 @@ function AccountMenu() {
                     >
                         <Svg parts={iconParts("user")} />
                         <span>Profile and settings</span>
+                    </A>
+                    <A
+                        class="menu-i"
+                        role="menuitem"
+                        href="/billing"
+                        tabIndex={-1}
+                        data-testid={SHELL.menuBilling}
+                        onClick={() => {
+                            setOpen(false);
+                        }}
+                    >
+                        <Svg parts={iconParts("credit-card")} />
+                        <span>Plan and billing</span>
                     </A>
                     <AccountMenuItems close={() => setOpen(false)} />
                 </div>

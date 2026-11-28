@@ -4,6 +4,7 @@ import { useNavigate } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import { BadgeArt, exerciseBadge } from "../lib/badge";
 import { whenLabel } from "../lib/dates";
+import { ProLock } from "../billing";
 import { isLocked } from "../state";
 import type { ExerciseView } from "../state";
 import { EXTABLE } from "../testids";
@@ -52,18 +53,7 @@ export function ExTable(props: { exercises: readonly ExerciseView[]; showUnit?: 
                                         <BadgeArt subject={exerciseBadge(e)} size={32} />
                                     </td>
                                     <td class="ex-main">
-                                        <b data-testid={EXTABLE.title}>
-                                            <Show when={isLocked(e.access)}>
-                                                <span
-                                                    class="ex-lock"
-                                                    data-testid={EXTABLE.lock}
-                                                    title="Pro"
-                                                >
-                                                    <Icon name="lock" />
-                                                </span>
-                                            </Show>
-                                            {e.title}
-                                        </b>
+                                        <b data-testid={EXTABLE.title}>{e.title}</b>
                                         <span class="muted small">{e.description}</span>
                                     </td>
                                     <Show when={props.showUnit}>
@@ -105,19 +95,24 @@ export function ExTable(props: { exercises: readonly ExerciseView[]; showUnit?: 
                                         </Show>
                                     </td>
                                     <td class="r">
-                                        <button
-                                            type="button"
-                                            class="btn sm"
-                                            classList={{ primary: !e.earned }}
-                                            data-testid={EXTABLE.action}
-                                            aria-label={`${actionLabel(e)}: ${e.title}`}
-                                            onClick={() => {
-                                                navigate(`/exercise/${e.id}`);
-                                            }}
+                                        <Show
+                                            when={!isLocked(e.access)}
+                                            fallback={<ProLock exercise={e.id} />}
                                         >
-                                            <Icon name={e.earned ? "rotate-ccw" : "play"} />
-                                            {actionLabel(e)}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                class="btn sm"
+                                                classList={{ primary: !e.earned }}
+                                                data-testid={EXTABLE.action}
+                                                aria-label={`${actionLabel(e)}: ${e.title}`}
+                                                onClick={() => {
+                                                    navigate(`/exercise/${e.id}`);
+                                                }}
+                                            >
+                                                <Icon name={e.earned ? "rotate-ccw" : "play"} />
+                                                {actionLabel(e)}
+                                            </button>
+                                        </Show>
                                     </td>
                                 </tr>
                             );

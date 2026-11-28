@@ -3,7 +3,8 @@
 // it isn't saved, so a reload starts again at step 1.
 import type { SessionState } from "@cellwise/exercises";
 import { A, useNavigate, useParams } from "@solidjs/router";
-import { createResource, For, Show, untrack } from "solid-js";
+import { createMemo, createResource, For, Show, untrack } from "solid-js";
+import { ReadOnlyNotice, readOnly } from "../billing";
 import { BadgeArt, exerciseBadge } from "../lib/badge";
 import { findExerciseView, findUnitView, finishExercise, openExercise } from "../state";
 import type { ExerciseView } from "../state";
@@ -104,23 +105,46 @@ function Exercise(props: { id: string }) {
         };
     };
 
+    // A Pro exercise the plan doesn't open plays read-only. The plan can change once the session
+    // loads, so the player remounts when it does.
+    const access = createMemo(() => ({ locked: !!first && readOnly(first.access) }), undefined, {
+        equals: (a, b) => a.locked === b.locked,
+    });
+
     return (
         <div class="exercise-page">
             <Show when={!format.loading && first} keyed>
                 {(ex) => (
                     <Show when={!desktopOnly()} fallback={<DesktopOnly exercise={ex} />}>
-                        <Opened id={id} />
-                        <Player
-                            exercise={ex.entry}
-                            formats={FORMATS}
-                            title={ex.title}
-                            where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
-                            page={{
-                                closeHref: `/unit/${ex.unitSlug}`,
-                                chip: () => <BadgeChip view={view() ?? ex} />,
-                                finish,
-                            }}
-                        />
+                        <Show when={access()} keyed>
+                            {({ locked }) => (
+                                <>
+                                    <Show when={!locked}>
+                                        <Opened id={id} />
+                                    </Show>
+                                    <Player
+                                        exercise={ex.entry}
+                                        formats={FORMATS}
+                                        title={ex.title}
+                                        where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
+                                        page={{
+                                            closeHref: `/unit/${ex.unitSlug}`,
+                                            chip: () => <BadgeChip view={view() ?? ex} />,
+                                            finish,
+                                            ...(locked
+                                                ? {
+                                                      readOnly: () => (
+                                                          <ReadOnlyNotice
+                                                              finished={!!view()?.earned}
+                                                          />
+                                                      ),
+                                                  }
+                                                : {}),
+                                        }}
+                                    />
+                                </>
+                            )}
+                        </Show>
                     </Show>
                 )}
             </Show>

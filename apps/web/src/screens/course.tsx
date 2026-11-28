@@ -3,7 +3,7 @@
 import { A, useNavigate, useParams } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import { BadgeArt, courseBadge, unitBadge } from "../lib/badge";
-import { findCourseView } from "../state";
+import { findCourseView, isLocked } from "../state";
 import type { CourseView } from "../state";
 import { COURSE } from "../testids";
 import { BadgeRow } from "../ui/badge-row";
@@ -33,6 +33,7 @@ function CoursePage(props: { course: CourseView }) {
     const navigate = useNavigate();
     const c = () => props.course;
     const share = () => (c().total ? c().done / c().total : 0);
+    const needsPro = () => c().units.some((u) => u.exercises.some((e) => isLocked(e.access)));
     return (
         <div class="browse page-body" data-testid={COURSE.root}>
             <div class="crumbs">
@@ -59,7 +60,15 @@ function CoursePage(props: { course: CourseView }) {
                     <p class="small" data-testid={COURSE.status}>
                         <Show
                             when={c().earned}
-                            fallback={`Finish all ${String(c().total)} exercises in these ${String(c().units.length)} units to earn the course badge. Do them in any order; you have ${String(c().done)} so far.`}
+                            fallback={
+                                <>
+                                    {`Finish all ${String(c().total)} exercises in these ${String(c().units.length)} units to earn the course badge. Do them in any order; you have ${String(c().done)} so far.`}
+                                    <Show when={needsPro()}>
+                                        {" "}
+                                        Some of them are Pro, so the badge is within reach with Pro.
+                                    </Show>
+                                </>
+                            }
                         >
                             <b>Course badge earned.</b> You finished every exercise in these units.
                         </Show>

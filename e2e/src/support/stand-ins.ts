@@ -118,7 +118,7 @@ export interface CatalogExercise {
     id: string;
     title: string;
     format: string;
-    level: number;
+    level: "starter" | "core" | "stretch";
     minutes: number;
     free: boolean;
 }
@@ -291,9 +291,11 @@ export async function outline(request: APIRequestContext): Promise<CatalogOutlin
 
 /** Exercise, unit and course badges a progress state earns, counted as the app counts them. */
 export function earnedFromCatalog(progress: LocalProgress, cat: Catalog): number {
-    const unitDone = (slug: string) =>
-        cat.units.find((u) => u.slug === slug)?.exercises.every((e) => e.id in progress.done) ??
-        false;
+    // An empty unit is never earned, as in the app and the API.
+    const unitDone = (slug: string) => {
+        const exercises = cat.units.find((u) => u.slug === slug)?.exercises ?? [];
+        return exercises.length > 0 && exercises.every((e) => e.id in progress.done);
+    };
     const known = new Set(cat.units.flatMap((u) => u.exercises.map((e) => e.id)));
     const exercises = Object.keys(progress.done).filter((id) => known.has(id)).length;
     const units = cat.units.filter((u) => unitDone(u.slug)).length;
