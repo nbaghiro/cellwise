@@ -15,11 +15,16 @@ export { parseDateText, serialFromYmd, ymdFromSerial } from "./dates";
 export { formatValue } from "./format";
 export {
     cycleRef,
+    editFormulaForStructure,
+    editSpan,
     formulaRefs,
+    moveFormulaRefs,
     normalizeFormula,
     renameSheetInFormula,
     shiftFormula,
+    type BlockMove,
     type FormulaRef,
+    type StructuralEdit,
 } from "./formula-text";
 export { parse, ParseError, tokenize, type Ast, type Token } from "./parser";
 export { CellError, ERR, errorFromCode, type ErrorCode, type Scalar } from "./values";

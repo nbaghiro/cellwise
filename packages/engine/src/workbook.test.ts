@@ -416,3 +416,135 @@ describe("tables", () => {
         expect(wb.getValue(S, "G5")).toBe(ERR.REF);
     });
 });
+
+describe("inserting and deleting rows and columns", () => {
+    it("moves cells and rewrites references, keeping $ flags", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: 2, A3: 3, B5: "=$A$3+A2", C5: "=SUM(A:A)" });
+        wb.insertRows(S, 2, 2);
+        expect(wb.getValue(S, "A4")).toBe(2);
+        expect(wb.getFormula(S, "B7")).toBe("=$A$5+A4");
+        expect(wb.getValue(S, "B7")).toBe(5);
+        expect(wb.getFormula(S, "C7")).toBe("=SUM(A:A)");
+        wb.deleteRows(S, 2, 2);
+        expect(wb.getFormula(S, "B5")).toBe("=$A$3+A2");
+        expect(wb.getValue(S, "B5")).toBe(5);
+    });
+
+    it("leaves a range alone when rows go in right after it", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: 2, B1: "=SUM(A1:A2)" });
+        wb.insertRows(S, 3);
+        expect(wb.getFormula(S, "B1")).toBe("=SUM(A1:A2)");
+        wb.insertRows(S, 1);
+        expect(wb.getFormula(S, "B2")).toBe("=SUM(A2:A3)");
+    });
+
+    it("inserts and deletes columns", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 4, B1: 5, C1: 6, A3: "=SUM(A1:C1)", B3: "=C1*2", D3: "=SUM(2:2)" });
+        wb.insertColumns(S, 2);
+        expect(wb.getFormula(S, "A3")).toBe("=SUM(A1:D1)");
+        expect(wb.getFormula(S, "C3")).toBe("=D1*2");
+        expect(wb.getFormula(S, "E3")).toBe("=SUM(2:2)");
+        wb.deleteColumns(S, 4);
+        expect(wb.getValue(S, "C3")).toBe(ERR.REF);
+        expect(wb.getValue(S, "A3")).toBe(9);
+    });
+
+    it("rewrites references from other sheets and leaves other sheets' cells in place", () => {
+        const wb = new Workbook({ sheets: ["Data", "Report"] });
+        wb.setInputs("Data", { A1: 10, A2: 20 });
+        wb.setInputs("Report", { A1: 1, B1: "=Data!A2", B2: "=A1" });
+        wb.deleteRows("Data", 1);
+        expect(wb.getFormula("Report", "B1")).toBe("=Data!A1");
+        expect(wb.getValue("Report", "B1")).toBe(20);
+        expect(wb.getFormula("Report", "B2")).toBe("=A1");
+        expect(wb.getValue("Report", "A1")).toBe(1);
+    });
+
+    it("adjusts names, tables and hidden rows", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: "Item", B1: "Qty", A2: "Pens", B2: 3, A3: "Ink", B3: 4 });
+        wb.defineName("Qty", "=Sheet1!$B$2:$B$3");
+        wb.addTable("Orders", S, "A1:B3");
+        wb.setRowHidden(S, 3, true);
+        wb.setInputs(S, { D1: "=SUM(Qty)", D2: "=SUM(Orders[Qty])", D3: "=SUBTOTAL(109,B2:B3)" });
+        wb.insertRows(S, 3);
+        wb.setInput(S, "B3", 10);
+        expect(wb.listNames()[0]?.refersTo).toBe("=Sheet1!$B$2:$B$4");
+        expect(wb.tables()[0]?.range).toBe("A1:B4");
+        expect(wb.getValue(S, "D1")).toBe(17);
+        expect(wb.getValue(S, "D2")).toBe(17);
+        expect(wb.getValue(S, "D4")).toBe(13);
+    });
+
+    it("drops a table whose rows are all deleted", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: "Item", A2: "Pens" });
+        wb.addTable("T", S, "A1:A2");
+        wb.deleteRows(S, 1, 2);
+        expect(wb.tables()).toEqual([]);
+    });
+
+    it("spills again from the moved anchor", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: "=SEQUENCE(3)", C1: "=SUM(A1#)" });
+        wb.insertRows(S, 1);
+        expect(wb.getRange(S, "A2:A4")).toEqual([[1], [2], [3]]);
+        expect(wb.getValue(S, "A1")).toBe(null);
+        expect(wb.getFormula(S, "C2")).toBe("=SUM(A2#)");
+        expect(wb.getValue(S, "C2")).toBe(6);
+    });
+
+    it("refuses an edit outside the sheet", () => {
+        const wb = new Workbook();
+        expect(() => {
+            wb.deleteRows(S, 0);
+        }).toThrow();
+        expect(() => {
+            wb.insertColumns(S, 1, 0);
+        }).toThrow();
+    });
+});
+
+describe("cut and paste", () => {
+    it("moves values and formulas, and references follow them", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, {
+            B2: 1,
+            B3: 2,
+            B4: "=B2+B3",
+            D1: "=SUM(B2:B4)",
+            D2: "=B3*10",
+            D3: "=SUM(B1:B4)",
+        });
+        wb.moveRange(S, "B2:B4", "F2");
+        expect(wb.getValue(S, "B2")).toBe(null);
+        expect(wb.getFormula(S, "F4")).toBe("=F2+F3");
+        expect(wb.getFormula(S, "D1")).toBe("=SUM(F2:F4)");
+        expect(wb.getFormula(S, "D2")).toBe("=F3*10");
+        expect(wb.getFormula(S, "D3")).toBe("=SUM(B1:B4)");
+        expect(wb.getValue(S, "D1")).toBe(6);
+        wb.setInput(S, "F3", 5);
+        expect(wb.getValue(S, "D2")).toBe(50);
+    });
+
+    it("turns references to overwritten cells into #REF!, and keeps $ flags", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, C1: 9, E1: "=C1", E2: "=$A$1*2" });
+        wb.moveRange(S, "A1", "C1");
+        expect(wb.getValue(S, "E1")).toBe(ERR.REF);
+        expect(wb.getFormula(S, "E2")).toBe("=$C$1*2");
+        expect(wb.getValue(S, "E2")).toBe(2);
+    });
+
+    it("updates a name over the moved cells", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 3, B1: "=Rate*2" });
+        wb.defineName("Rate", "=Sheet1!$A$1");
+        wb.moveRange(S, "A1", "A5");
+        expect(wb.listNames()[0]?.refersTo).toBe("=Sheet1!$A$5");
+        expect(wb.getValue(S, "B1")).toBe(6);
+    });
+});

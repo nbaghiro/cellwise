@@ -1,7 +1,7 @@
 // Editing helpers that work on a formula's text: tidying, filling, F4 and sheet renames.
 
 import { colIndex, colName, MAX_COLS, MAX_ROWS, quoteSheet } from "./address";
-import { ParseError, type Token, tokenize } from "./parser";
+import { ParseError, type RefSpec, type Token, tokenize } from "./parser";
 
 function safeTokens(body: string): Token[] | null {
     try {
@@ -188,4 +188,124 @@ export function formulaRefs(text: string): FormulaRef[] {
               ]
             : [],
     );
+}
+
+/** Rows or columns inserted or deleted on one sheet. `at` is the first index, counted from 0. */
+export interface StructuralEdit {
+    sheet: string;
+    axis: "rows" | "cols";
+    at: number;
+    count: number;
+    insert: boolean;
+}
+
+/**
+ * Where a span of rows or columns ends up after an edit, as Excel moves it: inserts inside the
+ * span widen it, deletes shrink it, and a span that is deleted entirely is null.
+ */
+export function editSpan(lo: number, hi: number, edit: StructuralEdit): [number, number] | null {
+    const { at, count } = edit;
+    if (edit.insert) {
+        const max = edit.axis === "rows" ? MAX_ROWS : MAX_COLS;
+        const a = lo >= at ? lo + count : lo;
+        const b = hi >= at ? hi + count : hi;
+        return b >= max ? null : [a, b];
+    }
+    const last = at + count - 1;
+    const a = lo < at ? lo : lo > last ? lo - count : at;
+    const b = hi < at ? hi : hi > last ? hi - count : at - 1;
+    return b < a ? null : [a, b];
+}
+
+/** A reference's text at new coordinates, keeping its sheet prefix, `$` flags and kind. */
+function refText(t: Token, spec: RefSpec, r1: number, c1: number, r2: number, c2: number): string {
+    const [ac1, ar1, ac2, ar2] = spec.abs;
+    const col = (c: number, abs: boolean) => (abs ? "$" : "") + colName(c);
+    const row = (r: number, abs: boolean) => (abs ? "$" : "") + String(r + 1);
+    const [prefix] = splitPrefix(t.text);
+    const ref =
+        spec.kind === "cols"
+            ? `${col(c1, ac1)}:${col(c2, ac2)}`
+            : spec.kind === "rows"
+              ? `${row(r1, ar1)}:${row(r2, ar2)}`
+              : spec.kind === "cell"
+                ? col(c1, ac1) + row(r1, ar1)
+                : `${col(c1, ac1)}${row(r1, ar1)}:${col(c2, ac2)}${row(r2, ar2)}`;
+    return prefix + ref + (t.spill ? "#" : "");
+}
+
+/**
+ * Calls `rewrite` for each plain reference to `sheet` in a formula on sheet `home`, and puts back
+ * the text it returns. 3-D references are left alone.
+ */
+function mapRefs(
+    text: string,
+    sheet: string,
+    home: string,
+    rewrite: (t: Token, spec: RefSpec) => string,
+): string {
+    if (!text.startsWith("=")) return text;
+    const body = text.slice(1);
+    const toks = safeTokens(body);
+    if (!toks) return text;
+    const target = sheet.toLowerCase();
+    let out = "";
+    let at = 0;
+    for (const t of toks) {
+        out += body.slice(at, t.start);
+        at = t.end;
+        const spec = t.ref;
+        const on = spec && (spec.sheet ?? home).toLowerCase() === target;
+        out += t.type === "ref" && spec && on && spec.sheetTo === null ? rewrite(t, spec) : t.text;
+    }
+    return "=" + out + body.slice(at);
+}
+
+/**
+ * Rewrites the references in a formula on sheet `home` after rows or columns are inserted or
+ * deleted. A reference to deleted cells becomes #REF!. Text inside INDIRECT is left alone, as in
+ * Excel.
+ */
+export function editFormulaForStructure(text: string, edit: StructuralEdit, home: string): string {
+    const rows = edit.axis === "rows";
+    return mapRefs(text, edit.sheet, home, (t, spec) => {
+        if ((rows && spec.kind === "cols") || (!rows && spec.kind === "rows")) return t.text;
+        const span = editSpan(rows ? spec.r1 : spec.c1, rows ? spec.r2 : spec.c2, edit);
+        if (!span) return "#REF!";
+        return rows
+            ? refText(t, spec, span[0], spec.c1, span[1], spec.c2)
+            : refText(t, spec, spec.r1, span[0], spec.r2, span[1]);
+    });
+}
+
+/** A block of cells cut and pasted elsewhere on the same sheet, by `dr` rows and `dc` columns. */
+export interface BlockMove {
+    sheet: string;
+    r1: number;
+    c1: number;
+    r2: number;
+    c2: number;
+    dr: number;
+    dc: number;
+}
+
+/**
+ * Rewrites a formula on sheet `home` after a cut and paste, as Excel does: a reference that lies
+ * wholly inside the cut block follows it, and one wholly inside the cells the paste overwrote
+ * becomes #REF!. Everything else, including the moved formulas' other references, stays put.
+ */
+export function moveFormulaRefs(text: string, move: BlockMove, home: string): string {
+    const within = (spec: RefSpec, dr: number, dc: number) =>
+        spec.r1 >= move.r1 + dr &&
+        spec.r2 <= move.r2 + dr &&
+        spec.c1 >= move.c1 + dc &&
+        spec.c2 <= move.c2 + dc;
+    return mapRefs(text, move.sheet, home, (t, spec) => {
+        if (spec.kind === "cols" || spec.kind === "rows") return t.text;
+        if (within(spec, 0, 0)) {
+            const { r1, c1, r2, c2 } = spec;
+            return refText(t, spec, r1 + move.dr, c1 + move.dc, r2 + move.dr, c2 + move.dc);
+        }
+        return within(spec, move.dr, move.dc) ? "#REF!" : t.text;
+    });
 }

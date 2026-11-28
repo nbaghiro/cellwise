@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { numberToText, parseNumberText } from "./coerce";
 import {
     cycleRef,
+    editFormulaForStructure,
     formulaRefs,
+    moveFormulaRefs,
     normalizeFormula,
     renameSheetInFormula,
     shiftFormula,
@@ -89,5 +91,45 @@ describe("number text", () => {
         ["1,23", null],
     ])("parses %s", (s, n) => {
         expect(parseNumberText(s)).toBe(n);
+    });
+});
+
+describe("editFormulaForStructure", () => {
+    const rows = (at: number, count: number, insert: boolean) =>
+        ({ sheet: "Sheet1", axis: "rows", at, count, insert }) as const;
+
+    it("shifts, widens, shrinks and breaks references", () => {
+        expect(editFormulaForStructure("=A5+SUM(A1:A5)", rows(2, 2, true), "Sheet1")).toBe(
+            "=A7+SUM(A1:A7)",
+        );
+        expect(editFormulaForStructure("=A5+SUM(A1:A5)", rows(4, 1, false), "Sheet1")).toBe(
+            "=#REF!+SUM(A1:A4)",
+        );
+        expect(editFormulaForStructure("=SUM(A2:A3)", rows(0, 4, false), "Sheet1")).toBe(
+            "=SUM(#REF!)",
+        );
+    });
+
+    it("only touches references to the edited sheet", () => {
+        expect(editFormulaForStructure("=A5+Data!A5", rows(0, 1, false), "Sheet1")).toBe(
+            "=A4+Data!A5",
+        );
+        expect(editFormulaForStructure("=A5+Sheet1!A5", rows(0, 1, false), "Data")).toBe(
+            "=A5+Sheet1!A4",
+        );
+        expect(editFormulaForStructure('=INDIRECT("A5")', rows(0, 1, false), "Sheet1")).toBe(
+            '=INDIRECT("A5")',
+        );
+    });
+});
+
+describe("moveFormulaRefs", () => {
+    const move = { sheet: "Sheet1", r1: 1, c1: 1, r2: 3, c2: 1, dr: 0, dc: 4 };
+
+    it("moves references inside the block and breaks ones onto overwritten cells", () => {
+        expect(moveFormulaRefs("=SUM(B2:B4)+B3+F2+B1", move, "Sheet1")).toBe(
+            "=SUM(F2:F4)+F3+#REF!+B1",
+        );
+        expect(moveFormulaRefs("=SUM(B1:B4)", move, "Sheet1")).toBe("=SUM(B1:B4)");
     });
 });

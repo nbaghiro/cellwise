@@ -36,8 +36,15 @@ function apply(wb: Workbook, action: Action): void {
         wb.renameSheet(action.renameSheet.from, action.renameSheet.to);
     } else if ("deleteSheet" in action) {
         wb.removeSheet(action.deleteSheet);
+    } else if ("insertRows" in action) {
+        const { sheet, before, count } = action.insertRows;
+        wb.insertRows(sheet, before, count);
+    } else if ("deleteRows" in action) {
+        const { sheet, first, count } = action.deleteRows;
+        wb.deleteRows(sheet, first, count);
     } else {
-        throw new Error("Row and column edits aren't supported yet");
+        const { sheet, first, count } = action.deleteColumns;
+        wb.deleteColumns(sheet, columnNumber(first), count);
     }
 }
 

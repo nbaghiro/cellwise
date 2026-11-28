@@ -4,8 +4,6 @@ import { describe, expect, it } from "vitest";
 import { cases, runCase } from "./index";
 import { createRunner } from "./runner";
 
-const ROW_EDITS = "Row and column insert and delete";
-
 const KNOWN_FAILURES: Record<string, string> = {
     "aggregate-24": "AVERAGEA",
     "text-numbers-17": "AVERAGEA",
@@ -20,24 +18,6 @@ const KNOWN_FAILURES: Record<string, string> = {
     "sheet-edits-02": "Deleting the end sheet of a 3-D range",
     "names-12": "INDIRECT on a defined name",
     "names-15": "A sheet-scoped name reached from another sheet",
-    "delete-rows-01": ROW_EDITS,
-    "delete-rows-02": ROW_EDITS,
-    "delete-rows-03": ROW_EDITS,
-    "delete-rows-04": ROW_EDITS,
-    "delete-rows-05": ROW_EDITS,
-    "delete-rows-06": ROW_EDITS,
-    "delete-rows-07": ROW_EDITS,
-    "delete-rows-08": ROW_EDITS,
-    "delete-rows-09": ROW_EDITS,
-    "delete-rows-10": ROW_EDITS,
-    "delete-rows-11": ROW_EDITS,
-    "delete-rows-12": ROW_EDITS,
-    "delete-rows-13": ROW_EDITS,
-    "sheet-edits-05": ROW_EDITS,
-    "sheet-edits-08": ROW_EDITS,
-    "name-edits-01": ROW_EDITS,
-    "name-edits-02": ROW_EDITS,
-    "name-edits-03": ROW_EDITS,
     "stack-14": "GROUPBY (check case)",
     "spill-08": "A reference to a blocked spill (check case)",
     "lambda-17": "ISOMITTED (check case)",

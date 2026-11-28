@@ -10,7 +10,15 @@ import { parseNumberText } from "./coerce";
 import type { EvalHost } from "./context";
 import { parseDateTimeText, serialFromTime } from "./dates";
 import { EvalContext, evaluate } from "./evaluator";
-import { normalizeFormula, renameSheetInFormula } from "./formula-text";
+import {
+    type BlockMove,
+    editFormulaForStructure,
+    editSpan,
+    moveFormulaRefs,
+    normalizeFormula,
+    renameSheetInFormula,
+    type StructuralEdit,
+} from "./formula-text";
 import { FUNCTIONS } from "./functions";
 import { materialize, areaGrid } from "./helpers";
 import { type Ast, parse, ParseError, type RefSpec } from "./parser";
@@ -293,6 +301,86 @@ export class Workbook {
             n.refersTo = renameSheetInFormula(`=${n.refersTo}`, old, to).slice(1);
             n.ast = this.parseFormula(`=${n.refersTo}`).ast;
         }
+        this.rebuild();
+    }
+
+    // ---------- rows and columns ----------
+
+    /** Inserts `count` rows above row `before` (1-based). */
+    insertRows(sheet: string, before: number, count = 1): void {
+        this.editStructure(sheet, "rows", before - 1, count, true);
+    }
+
+    /** Deletes `count` rows from row `first` (1-based). */
+    deleteRows(sheet: string, first: number, count = 1): void {
+        this.editStructure(sheet, "rows", first - 1, count, false);
+    }
+
+    /** Inserts `count` columns left of column `before` (1 is A). */
+    insertColumns(sheet: string, before: number, count = 1): void {
+        this.editStructure(sheet, "cols", before - 1, count, true);
+    }
+
+    /** Deletes `count` columns from column `first` (1 is A). */
+    deleteColumns(sheet: string, first: number, count = 1): void {
+        this.editStructure(sheet, "cols", first - 1, count, false);
+    }
+
+    /**
+     * Cut and paste: moves the cells in `range` so its top-left lands on `to`, on the same sheet.
+     * References to the moved cells follow them; references to cells the paste overwrote become
+     * #REF!.
+     */
+    moveRange(sheet: string, range: string, to: string): void {
+        const s = this.sheet(sheet);
+        const r = parseRange(range);
+        const dest = this.address(to);
+        if (!r) throw new Error(`Invalid range: ${range}`);
+        const move: BlockMove = { sheet: s.name, ...r, dr: dest.row - r.r1, dc: dest.col - r.c1 };
+        if (r.r2 + move.dr >= MAX_ROWS || r.c2 + move.dc >= MAX_COLS)
+            throw new Error(`The range doesn't fit at ${to}`);
+        if (!move.dr && !move.dc) return;
+
+        for (const sh of this.sheetList) {
+            for (const cell of sh.cells.values()) {
+                const f = cell.formula;
+                if (f) this.retext(cell, f, moveFormulaRefs(f.src, move, sh.name));
+            }
+        }
+        for (const n of this.names.values()) {
+            const home = this.byId.get(n.sheet)?.name ?? s.name;
+            const text = moveFormulaRefs(`=${n.refersTo}`, move, home).slice(1);
+            if (text === n.refersTo) continue;
+            n.refersTo = text;
+            n.ast = this.parseFormula(`=${text}`).ast;
+        }
+
+        const lifted: [number, number, Cell][] = [];
+        for (const [k, cell] of s.cells) {
+            const row = rowOf(k);
+            const col = colOf(k);
+            if (row >= r.r1 && row <= r.r2 && col >= r.c1 && col <= r.c2) {
+                lifted.push([row + move.dr, col + move.dc, cell]);
+                s.cells.delete(k);
+            }
+        }
+        for (let row = r.r1 + move.dr; row <= r.r2 + move.dr; row++) {
+            for (let col = r.c1 + move.dc; col <= r.c2 + move.dc; col++)
+                s.cells.delete(key(s.id, row, col));
+        }
+        for (const [row, col, cell] of lifted) {
+            if (cell.formula) {
+                cell.formula.spill = null;
+                cell.formula.blocked = null;
+                cell.formula.state = STALE;
+            }
+            s.cells.set(key(s.id, row, col), cell);
+            s.rows = Math.max(s.rows, row + 1);
+            s.cols = Math.max(s.cols, col + 1);
+        }
+        s.spillOwner.clear();
+        this.circular.clear();
+        this.rangeCache.clear();
         this.rebuild();
     }
 
@@ -788,6 +876,80 @@ export class Workbook {
     }
 
     /** Re-reads every formula's dependencies, after a change to sheets, names or tables. */
+    /** Gives a formula new text without re-registering it; callers rebuild afterwards. */
+    private retext(cell: Cell, f: Formula, src: string): void {
+        if (src === f.src) return;
+        const parsed = this.parseFormula(src);
+        f.src = src;
+        f.ast = parsed.ast;
+        f.parseError = parsed.error;
+        cell.input = src;
+    }
+
+    private editStructure(
+        name: string,
+        axis: "rows" | "cols",
+        at: number,
+        count: number,
+        insert: boolean,
+    ): void {
+        const max = axis === "rows" ? MAX_ROWS : MAX_COLS;
+        if (!Number.isInteger(at) || !Number.isInteger(count) || at < 0 || count < 1 || at >= max)
+            throw new Error(`Invalid ${axis} edit at ${at + 1} for ${count}`);
+        const s = this.sheet(name);
+        const edit: StructuralEdit = { sheet: s.name, axis, at, count, insert };
+        const move = (i: number) => editSpan(i, i, edit)?.[0] ?? null;
+
+        for (const sh of this.sheetList) {
+            for (const cell of sh.cells.values()) {
+                const f = cell.formula;
+                if (f) this.retext(cell, f, editFormulaForStructure(f.src, edit, sh.name));
+            }
+        }
+
+        const moved = new Map<number, Cell>();
+        let rows = 0;
+        let cols = 0;
+        for (const [k, cell] of s.cells) {
+            const r = axis === "rows" ? move(rowOf(k)) : rowOf(k);
+            const c = axis === "cols" ? move(colOf(k)) : colOf(k);
+            if (r === null || c === null) continue;
+            if (cell.formula) {
+                cell.formula.spill = null;
+                cell.formula.blocked = null;
+                cell.formula.state = STALE;
+            }
+            moved.set(key(s.id, r, c), cell);
+            rows = Math.max(rows, r + 1);
+            cols = Math.max(cols, c + 1);
+        }
+        s.cells = moved;
+        s.spillOwner.clear();
+        s.rows = rows;
+        s.cols = cols;
+        if (axis === "rows") {
+            s.hidden = new Set([...s.hidden].map(move).filter((r) => r !== null));
+        }
+
+        for (const n of this.names.values()) {
+            const home = this.byId.get(n.sheet)?.name ?? s.name;
+            const text = editFormulaForStructure(`=${n.refersTo}`, edit, home).slice(1);
+            if (text === n.refersTo) continue;
+            n.refersTo = text;
+            n.ast = this.parseFormula(`=${text}`).ast;
+        }
+        for (const [k, t] of this.tableDefs) {
+            if (t.sheet !== s.id) continue;
+            const span = axis === "rows" ? editSpan(t.r1, t.r2, edit) : editSpan(t.c1, t.c2, edit);
+            if (!span || (axis === "rows" && span[1] <= span[0])) this.tableDefs.delete(k);
+            else if (axis === "rows") [t.r1, t.r2] = span;
+            else [t.c1, t.c2] = span;
+        }
+        this.circular.clear();
+        this.rangeCache.clear();
+        this.rebuild();
+    }
+
     private rebuild(): void {
         this.cellDeps.clear();
         this.rangeIndex.clear();
