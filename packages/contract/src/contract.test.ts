@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, BadgeAward, CompletionInput, ExerciseId, Handle, Health, User } from "./index";
+import { ApiError, BadgeAward, ExerciseId, Handle, Health, ProgressRecord, User } from "./index";
 
 describe("the contract", () => {
     it.each(["formulas/lock-it-with-dollar", "grid-basics/move-around", "a/b"])(
@@ -31,29 +31,29 @@ describe("the contract", () => {
         ).toBeTruthy();
     });
 
-    it("requires whole numbers for hints and seconds", () => {
-        const base = {
+    it("reads progress as a list with an optional finish", () => {
+        const entry = {
             exerciseId: "a/b",
-            contentVersion: "1",
-            hintsUsed: 0,
-            seconds: 1,
-            firstTry: true,
+            openedAt: "2026-11-20T10:00:00.000Z",
+            finishedAt: null,
         };
-        expect(CompletionInput.safeParse(base).success).toBe(true);
-        expect(CompletionInput.safeParse({ ...base, seconds: 1.5 }).success).toBe(false);
-        expect(CompletionInput.safeParse({ ...base, hintsUsed: -1 }).success).toBe(false);
+        expect(ProgressRecord.safeParse([entry]).success).toBe(true);
+        expect(ProgressRecord.safeParse([{ ...entry, finishedAt: "yesterday" }]).success).toBe(
+            false,
+        );
+        expect(ProgressRecord.safeParse({ starts: [], completions: [] }).success).toBe(false);
     });
 
     it("parses a user and a badge with ISO timestamps", () => {
         const user = User.parse({
-            id: "1e573960-7b55-48f8-a153-9eca7444cc34",
+            id: "seed-demo",
+            email: "demo@example.com",
             name: "Demo learner",
             handle: "demo",
             keyboard: "mac",
-            weekly: false,
-            publicProfile: true,
             plan: "trial",
             trialEndsAt: "2026-12-11T00:00:00.000Z",
+            proUntil: null,
             createdAt: "2026-11-27T10:00:00+00:00",
         });
         expect(user.plan).toBe("trial");

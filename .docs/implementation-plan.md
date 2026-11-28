@@ -125,15 +125,40 @@ Why this split:
 
 ## Data model
 
-Content lives in code, versioned with the repo. The database stores only what people do.
+Content lives in code, versioned with the repo. The database stores only what people do, in two
+tables, with no column for anything that can be worked out when it's read. `structure.md` holds
+the same tables with a reason for each column; the Drizzle schema is `packages/db/src/schema.ts`.
 
-- `users`: Neon Auth id, name, keyboard (mac or windows), weekly email, public profile, plan.
-- `exercise_starts`: user, exercise id, started at. Powers "Continue".
-- `exercise_completions`: user, exercise id, content version, finished at, hints used, seconds,
-  first try. One row per finish. The earliest row is the badge and its postmark date.
-- Unit and course badges are derived from completions and the catalogue, not stored. Changing a
-  course's units then needs no migration.
-- Later: `classes`, `class_members`, `exercise_sets`, `set_items` for teaching.
+- `users`: one row per account. `id` (text, the Neon Auth user id), `handle` (unique, nullable;
+  having one means the public profile is on), `keyboard` (`mac` or `windows`),
+  `trial_started_at` (set once, so a second trial can be refused), `stripe_customer_id` (opens
+  the billing portal), `pro_until` (set by the Stripe webhook to the paid period's end) and
+  `created_at`.
+- `progress`: one row per person and exercise, primary key `(user_id, exercise_id)`. `opened_at`
+  is the last open, which feeds Continue. `finished_at` is the first finish, written once: the
+  exercise badge and its postmark date. Deleting an account deletes its progress.
+
+Worked out on read, never stored:
+
+- The plan: Pro while `pro_until` is ahead, a trial for 14 days from `trial_started_at`, otherwise
+  Free (`planOf` in `@cellwise/contract`). The trial end and days left come from the same field.
+- Exercise badges (`finished_at`), unit and course badges (progress plus the catalogue), retired
+  badges (no longer in the catalogue), counts and the Continue list. Changing a course's units
+  then needs no migration.
+- Subscription details, read from Stripe when the billing page opens. Name and email come from
+  Neon Auth.
+
+Hints, time and first try are shown on the exercise page and the completion moment but not
+stored. Doing an exercise again changes only `opened_at`. The weekly email column is added when
+the email is built, after launch.
+
+Writes are one upsert per exercise that keeps the later `opened_at` and the earlier
+`finished_at` (`mergeProgress` in `@cellwise/db`). Opening and finishing are single-entry merges,
+and merging browser progress on first sign-in sends every entry in one statement, so a retry or
+two devices finishing at once can't lose a finish or move it later.
+
+Later, for teaching: `classes` (id, owner_id, name, join code, created_at), `members` (class_id,
+user_id, joined_at) and `sets` (id, class_id, name, due date, `exercise_ids text[]`).
 
 Exercise ids are stable slugs (`formulas/lock-it-with-dollar`). If an exercise is rewritten, its
 id stays and the badge stays. If it's retired, the badge stays on the profile, marked as retired.

@@ -1,4 +1,4 @@
-import { ApiError, CompletionInput, Health } from "@cellwise/contract";
+import { ApiError, ExerciseProgress, Health } from "@cellwise/contract";
 import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vitest";
 import { type AppDeps, createApp } from "./app";
@@ -124,7 +124,7 @@ describe("errors", () => {
     describe("an invalid body", () => {
         const echo = () => {
             const a = app();
-            a.post("/echo", async (c) => c.json(await readJson(c, CompletionInput), 201));
+            a.post("/echo", async (c) => c.json(await readJson(c, ExerciseProgress), 201));
             return a;
         };
         const post = (body: string) =>
@@ -135,14 +135,14 @@ describe("errors", () => {
             });
 
         it("answers 400 invalid with the zod issues", async () => {
-            const res = await post(JSON.stringify({ exerciseId: "Not an id", seconds: -1 }));
+            const res = await post(
+                JSON.stringify({ exerciseId: "Not an id", openedAt: "yesterday" }),
+            );
             expect(res.status).toBe(400);
             const body = await errorOf(res);
             expect(body.error).toBe("invalid");
             const paths = body.issues?.map((i) => i.path.join("."));
-            expect(paths).toEqual(
-                expect.arrayContaining(["exerciseId", "seconds", "contentVersion", "firstTry"]),
-            );
+            expect(paths).toEqual(expect.arrayContaining(["exerciseId", "openedAt", "finishedAt"]));
         });
 
         it("answers 400 invalid when the body isn't JSON", async () => {
@@ -157,10 +157,8 @@ describe("errors", () => {
         it("passes a valid body through", async () => {
             const body = {
                 exerciseId: "formulas/lock-it-with-dollar",
-                contentVersion: "1",
-                hintsUsed: 0,
-                seconds: 42,
-                firstTry: true,
+                openedAt: "2026-11-20T10:00:00.000Z",
+                finishedAt: null,
             };
             const res = await post(JSON.stringify(body));
             expect(res.status).toBe(201);
