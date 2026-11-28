@@ -770,8 +770,12 @@ export class Workbook {
                 return;
             }
             case "range":
+            case "isect":
                 this.collect(ast.l, sheet, f, seen);
                 this.collect(ast.r, sheet, f, seen);
+                return;
+            case "union":
+                for (const a of ast.items) this.collect(a, sheet, f, seen);
                 return;
             case "un":
             case "pct":

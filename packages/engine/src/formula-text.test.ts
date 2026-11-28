@@ -17,6 +17,7 @@ describe("shiftFormula", () => {
         expect(shiftFormula("=Prices!B2*2", 3, 0)).toBe("=Prices!B5*2");
         expect(shiftFormula("=SUM(A2#)", 0, 1)).toBe("=SUM(B2#)");
         expect(shiftFormula('="A1"&A1', 1, 0)).toBe('="A1"&A2');
+        expect(shiftFormula("=SUM(A1:C1 B1:B3,(A1,C3))", 1, 0)).toBe("=SUM(A2:C2 B2:B4,(A2,C4))");
     });
 
     it("turns a reference pushed off the sheet into #REF!", () => {

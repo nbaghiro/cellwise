@@ -805,6 +805,47 @@ describe("LAMBDA parameters", () => {
     });
 });
 
+describe("reference operators", () => {
+    const grid = { A1: 1, B1: 2, C1: 3, A2: 4, B2: 5, C2: 6, A3: 7, B3: 8, C3: 9 };
+
+    it.each<[string, Scalar]>([
+        ["=A1:C1 B1:B3", 2],
+        ["=SUM(A1:C2 B1:C3)", 16],
+        ["=SUM(A1:A2 C1:C2)", ERR.NULL],
+        ["=A1:A3 A2:C2", 4],
+        ["=SUM((A1,C3))", 10],
+        ["=SUM((A1:B1,C3),A2)", 16],
+        ["=COUNT((A1:A3,C1:C3))", 6],
+        ["=MAX((A1,C3,B2))", 9],
+        ["=(A1,C3)+1", ERR.VALUE],
+        ["=SUM((A1:C1,A3:C3) B1:B3)", 10],
+        ["=SUM((A1,1))", ERR.VALUE],
+        ["=AREAS((A1,B2:C3,C1))", 3],
+        ["=AREAS(A1:C3)", 1],
+        ["=INDEX((A1:A3,C1:C3),2,1,2)", 6],
+        ["=INDEX((A1:A3,C1:C3),2,1,3)", ERR.REF],
+        ["=INDEX(A1:C3,2,2,1)", 5],
+        ['=SUM(A1:C3 INDIRECT("B:B"))', 15],
+    ])("%s is %s", (f, v) => {
+        expect(calc(f, grid)).toBe(v);
+    });
+
+    it("recalculates when a cell in the intersection or union changes", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", { ...grid, E1: "=SUM(A1:C1 B1:B3)", E2: "=SUM((A1,C3))" });
+        wb.setInput("Sheet1", "B1", 20);
+        wb.setInput("Sheet1", "C3", 90);
+        expect(wb.getValue("Sheet1", "E1")).toBe(20);
+        expect(wb.getValue("Sheet1", "E2")).toBe(91);
+    });
+
+    it("rejects a union across sheets", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2"] });
+        wb.setInput("Sheet1", "C5", "=SUM((A1,Sheet2!A1))");
+        expect(wb.getValue("Sheet1", "C5")).toBe(ERR.VALUE);
+    });
+});
+
 describe("operators and errors", () => {
     it.each<[string, Scalar]>([
         ["=1+2*3", 7],

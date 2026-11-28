@@ -235,7 +235,13 @@ export const LOOKUP_FNS: FnTable = {
     INDEX: def(
         2,
         4,
-        ([arr, r, c], ctx) => {
+        ([ref, r, c, n], ctx) => {
+            let arr = ref;
+            if (arr instanceof RefValue && (arr.areas.length > 1 || n !== undefined)) {
+                const area = arr.areas[int(n, ctx, 1) - 1];
+                if (!area) throw ERR.REF;
+                arr = new RefValue([area]);
+            }
             const g = asGrid(arr, ctx);
             let row = int(r, ctx, 0);
             let col = c === undefined ? null : int(c, ctx, 0);
@@ -276,6 +282,15 @@ export const LOOKUP_FNS: FnTable = {
             if (a.c1 === a.c2) return a.c1 + 1;
             const c = clipArea(a, ctx);
             return matrix(1, c.c2 - c.c1 + 1, (_i, j) => c.c1 + j + 1);
+        },
+        "r",
+    ),
+    AREAS: def(
+        1,
+        1,
+        ([v]) => {
+            if (!(v instanceof RefValue)) throw ERR.VALUE;
+            return v.areas.length;
         },
         "r",
     ),

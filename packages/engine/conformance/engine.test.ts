@@ -5,11 +5,6 @@ import { cases, runCase } from "./index";
 import { createRunner } from "./runner";
 
 const KNOWN_FAILURES: Record<string, string> = {
-    "ref-operators-01": "Intersection operator",
-    "ref-operators-02": "Intersection operator",
-    "ref-operators-03": "Union operator",
-    "ref-operators-08": "Union operator",
-    "errors-41": "Intersection operator",
     "ref-functions-06": "INDIRECT in R1C1 style",
     "sheet-edits-02": "Deleting the end sheet of a 3-D range",
     "names-12": "INDIRECT on a defined name",

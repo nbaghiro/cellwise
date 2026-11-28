@@ -228,6 +228,33 @@ function ev(ast: Ast, ctx: EvalContext): Value {
             };
             return new RefValue([area]);
         }
+        case "isect": {
+            const l = ev(ast.l, ctx);
+            const r = ev(ast.r, ctx);
+            if (l instanceof CellError) return l;
+            if (r instanceof CellError) return r;
+            if (!(l instanceof RefValue) || !(r instanceof RefValue)) throw ERR.VALUE;
+            const areas: Area[] = [];
+            for (const a of l.areas) {
+                for (const b of r.areas) {
+                    const c = overlap(a, b);
+                    if (c) areas.push(c);
+                }
+            }
+            if (!areas.length) throw ERR.NULL;
+            return new RefValue(areas);
+        }
+        case "union": {
+            const areas: Area[] = [];
+            for (const item of ast.items) {
+                const v = ev(item, ctx);
+                if (v instanceof CellError) return v;
+                if (!(v instanceof RefValue)) throw ERR.VALUE;
+                areas.push(...v.areas);
+            }
+            if (areas.some((a) => a.sheet !== areas[0]?.sheet)) throw ERR.VALUE;
+            return new RefValue(areas);
+        }
         case "name": {
             const bound = ctx.scope.get(ast.name);
             if (bound === OMITTED) return null;
@@ -276,6 +303,15 @@ function ev(ast: Ast, ctx: EvalContext): Value {
         case "call":
             return call(ast.name, ast.args, ctx);
     }
+}
+
+function overlap(a: Area, b: Area): Area | null {
+    if (a.sheet !== b.sheet) return null;
+    const r1 = Math.max(a.r1, b.r1);
+    const c1 = Math.max(a.c1, b.c1);
+    const r2 = Math.min(a.r2, b.r2);
+    const c2 = Math.min(a.c2, b.c2);
+    return r1 > r2 || c1 > c2 ? null : { sheet: a.sheet, r1, c1, r2, c2 };
 }
 
 function lambdaArgs(args: readonly Ast[], ctx: EvalContext): Binding[] {

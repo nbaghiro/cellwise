@@ -291,6 +291,10 @@ export type Ast =
     | { t: "ref"; ref: RefSpec }
     | { t: "spill"; ref: RefSpec }
     | { t: "range"; l: Ast; r: Ast }
+    /** `A1:C1 B1:B3`: the cells two references share. */
+    | { t: "isect"; l: Ast; r: Ast }
+    /** `(A1,C3)`: several references as one. */
+    | { t: "union"; items: Ast[] }
     | { t: "name"; name: string }
     | { t: "struct"; table: string | null; spec: string }
     | { t: "call"; name: string; args: Ast[] }
@@ -426,6 +430,16 @@ export function parse(src: string): Ast {
             case "paren":
                 if (t.text === "(") {
                     const e = expr(0);
+                    if (peek()?.type === "comma") {
+                        const items = [e];
+                        while (peek()?.type === "comma") {
+                            p++;
+                            items.push(expr(0));
+                        }
+                        if (!isText(peek(), ")")) fail("Expected )");
+                        p++;
+                        return { t: "union", items };
+                    }
                     if (!isText(peek(), ")")) fail("Expected )");
                     p++;
                     return e;
@@ -437,7 +451,7 @@ export function parse(src: string): Ast {
             case "op":
                 if (t.text === "-" || t.text === "+" || t.text === "@") {
                     const op = t.text === "-" ? "-" : t.text === "+" ? "+" : "@";
-                    return { t: "un", op, e: postfix() };
+                    return { t: "un", op, e: intersection() };
                 }
                 return fail(`Unexpected ${t.text}`);
             case "comma":
@@ -464,8 +478,25 @@ export function parse(src: string): Ast {
         }
     }
 
+    // A space between something that ends a reference and something that starts one.
+    const ENDS: ReadonlySet<TokenType> = new Set(["ref", "name", "struct"]);
+    function spaceIntersects(): boolean {
+        const prev = toks[p - 1];
+        const next = toks[p];
+        if (!prev || !next || prev.end === next.start) return false;
+        const ends = ENDS.has(prev.type) || isText(prev, ")");
+        const starts = ENDS.has(next.type) || isText(next, "(");
+        return ends && starts;
+    }
+
+    function intersection(): Ast {
+        let e = postfix();
+        while (spaceIntersects()) e = { t: "isect", l: e, r: postfix() };
+        return e;
+    }
+
     function expr(min: number): Ast {
-        let left = postfix();
+        let left = intersection();
         for (;;) {
             const t = peek();
             if (t?.type !== "op" || !isBinOp(t.text)) return left;
