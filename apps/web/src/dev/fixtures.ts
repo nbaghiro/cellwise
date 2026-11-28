@@ -1,6 +1,6 @@
 // Named sheets for the grid harness. The e2e journeys rely on the cells described in each comment.
 import type { WorkbookPort } from "@cellwise/grid/model";
-import { MemoryWorkbook } from "@cellwise/grid/model";
+import { EngineWorkbook } from "@cellwise/grid/model";
 import type { MemoryWorkbookInit } from "@cellwise/grid/model";
 
 export interface Fixture {
@@ -177,7 +177,18 @@ export const FIXTURES: Record<string, Fixture> = {
 
 export const FIXTURE_NAMES = Object.keys(FIXTURES);
 
-/** The workbook behind a fixture. The one place an engine adapter replaces the in-memory port. */
+/** The random seed the e2e suite stores, so RAND repeats across loads. */
+function storedSeed(): number | undefined {
+    try {
+        const seed = Number(localStorage.getItem("cellwise.e2e.seed") ?? "");
+        return Number.isInteger(seed) && seed > 0 ? seed : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The workbook behind a fixture, on our formula engine. TODAY reads the browser's clock. */
 export function createWorkbook(fixture: Fixture): WorkbookPort {
-    return new MemoryWorkbook(fixture.workbook);
+    const seed = storedSeed();
+    return new EngineWorkbook({ ...fixture.workbook, ...(seed ? { seed } : {}) });
 }

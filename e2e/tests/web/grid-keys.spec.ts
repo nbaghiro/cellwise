@@ -181,7 +181,7 @@ surface("GRID-KEYS", () => {
         await grid.enter("A2", "=A1+1");
         await grid.selectRange("A2", "A4");
         await grid.press("fillDown", os);
-        await grid.expectValue("A4", "3");
+        await grid.expectValue("A4", "4");
         await grid.select("A1");
         await page.keyboard.press("Delete");
         await grid.expectValue("A2", "1");
