@@ -76,7 +76,7 @@ forcing a surface or flipping it live can't go green on placeholders.
 
 A milestone writes its journeys as specs while it builds, then flips `live: true` for each surface
 it finishes, in the same commit as the code. The live surfaces today are `APP-SHELL`,
-`APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
+`APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `A11Y-SHELL`,
 `X-HARNESS`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.

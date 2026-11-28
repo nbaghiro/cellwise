@@ -97,7 +97,7 @@ export const SURFACES = {
         "Checks on validation, sort and filter, names, protection, page setup",
     ),
 
-    "GRID-RENDER": s("grid", "M2", "Headers, values, number formats, errors, locked cells"),
+    "GRID-RENDER": s("grid", "M2", "Headers, values, number formats, errors, locked cells", true),
     "GRID-SELECT": s("grid", "M2", "Click, shift-click, drag, header selection, status bar", true),
     "GRID-EDIT": s("grid", "M2", "Type to edit, F2 or Ctrl+U, commit and cancel", true),
     "GRID-KEYS": s("grid", "M2", "Excel navigation and command keys", true),
