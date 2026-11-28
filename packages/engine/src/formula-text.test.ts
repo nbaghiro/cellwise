@@ -6,6 +6,7 @@ import {
     formulaRefs,
     moveFormulaRefs,
     normalizeFormula,
+    removeSheetFromFormula,
     renameSheetInFormula,
     shiftFormula,
 } from "./formula-text";
@@ -132,5 +133,21 @@ describe("moveFormulaRefs", () => {
             "=SUM(F2:F4)+F3+#REF!+B1",
         );
         expect(moveFormulaRefs("=SUM(B1:B4)", move, "Sheet1")).toBe("=SUM(B1:B4)");
+    });
+});
+
+describe("removeSheetFromFormula", () => {
+    const order = ["Summary", "Jan", "Feb", "Mar", "Q1 Data"];
+    it.each([
+        ["=SUM(Jan:Mar!B2)", "Mar", "=SUM(Jan:Feb!B2)"],
+        ["=SUM(Jan:Mar!B2)", "Jan", "=SUM(Feb:Mar!B2)"],
+        ["=SUM(Mar:Jan!B2)", "Mar", "=SUM(Feb:Jan!B2)"],
+        ["=SUM(Jan:Mar!B2)", "Feb", "=SUM(Jan:Mar!B2)"],
+        ["=SUM(Jan:Feb!B2)", "Feb", "=SUM(Jan!B2)"],
+        ["=SUM('Mar:Q1 Data'!B2)", "Mar", "=SUM('Q1 Data'!B2)"],
+        ["=SUM('Feb:Q1 Data'!B2)", "Q1 Data", "=SUM(Feb:Mar!B2)"],
+        ["=Mar!B2+Jan!B2", "Mar", "=Mar!B2+Jan!B2"],
+    ])("%s without %s is %s", (text, removed, out) => {
+        expect(removeSheetFromFormula(text, removed, order)).toBe(out);
     });
 });

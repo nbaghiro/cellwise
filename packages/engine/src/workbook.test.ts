@@ -293,6 +293,30 @@ describe("sheets", () => {
         expect(wb.getValue("Summary", "A1")).toBe(65);
     });
 
+    it("shrinks a 3-D reference when one of its end sheets is deleted", () => {
+        const wb = new Workbook({ sheets: ["Summary", "Jan", "Feb", "Mar", "Apr"] });
+        wb.setInput("Jan", "B2", 10);
+        wb.setInput("Feb", "B2", 20);
+        wb.setInput("Mar", "B2", 30);
+        wb.setInput("Apr", "B2", 40);
+        wb.defineName("FirstQuarter", "=Jan:Mar!$B$2");
+        wb.setInputs("Summary", {
+            A1: "=SUM(Jan:Mar!B2)",
+            A2: "=SUM(Feb:Apr!B2)",
+            A3: "=SUM(FirstQuarter)",
+        });
+        wb.removeSheet("Mar");
+        expect(wb.getFormula("Summary", "A1")).toBe("=SUM(Jan:Feb!B2)");
+        expect(wb.getFormula("Summary", "A2")).toBe("=SUM(Feb:Apr!B2)");
+        expect(wb.listNames()[0]?.refersTo).toBe("=Jan:Feb!$B$2");
+        expect(wb.getValue("Summary", "A1")).toBe(30);
+        expect(wb.getValue("Summary", "A2")).toBe(60);
+        expect(wb.getValue("Summary", "A3")).toBe(30);
+        wb.removeSheet("Jan");
+        expect(wb.getFormula("Summary", "A1")).toBe("=SUM(Feb!B2)");
+        expect(wb.getValue("Summary", "A1")).toBe(20);
+    });
+
     it("looks up across sheets", () => {
         const wb = new Workbook({ sheets: ["Sheet1", "Parts"] });
         wb.setInputs("Parts", { A1: "P1", B1: 2.5, A2: "P2", B2: 4 });

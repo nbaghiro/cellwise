@@ -16,6 +16,7 @@ import {
     editSpan,
     moveFormulaRefs,
     normalizeFormula,
+    removeSheetFromFormula,
     renameSheetInFormula,
     type StructuralEdit,
 } from "./formula-text";
@@ -275,6 +276,20 @@ export class Workbook {
 
     removeSheet(name: string): void {
         const s = this.sheet(name);
+        const order = this.sheets();
+        for (const sh of this.sheetList) {
+            if (sh === s) continue;
+            for (const cell of sh.cells.values()) {
+                const f = cell.formula;
+                if (f) this.retext(cell, f, removeSheetFromFormula(f.src, s.name, order));
+            }
+        }
+        for (const n of this.names.values()) {
+            const text = removeSheetFromFormula(`=${n.refersTo}`, s.name, order).slice(1);
+            if (text === n.refersTo) continue;
+            n.refersTo = text;
+            n.ast = this.parseFormula(`=${text}`).ast;
+        }
         this.sheetList.splice(this.sheetList.indexOf(s), 1);
         this.byId.delete(s.id);
         for (const [k, n] of this.names) if (n.scope === s.id) this.names.delete(k);
