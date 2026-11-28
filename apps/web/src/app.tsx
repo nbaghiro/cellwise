@@ -1,12 +1,27 @@
-import { markParts } from "@cellwise/brand";
-import { Svg } from "./ui/svg";
+import { Route, Router } from "@solidjs/router";
+import type { ScreenId } from "./screens";
+import { NotFound } from "./screens/not-found";
+import { Placeholder } from "./screens/placeholder";
+import { Shell } from "./shell/shell";
+
+const screen = (path: string, id: ScreenId) => (
+    <Route path={path} info={{ screen: id }} component={() => <Placeholder screen={id} />} />
+);
 
 export function App() {
     return (
-        <main>
-            <h1>
-                <Svg parts={markParts()} /> Cellwise
-            </h1>
-        </main>
+        <Router root={Shell}>
+            {screen("/", "library")}
+            {screen("/course/:course", "course")}
+            {screen("/unit/:unit", "unit")}
+            {screen("/exercise/:unit/:exercise", "exercise")}
+            {screen("/badges", "badges")}
+            {screen("/reference/:fn?", "reference")}
+            {screen("/profile", "profile")}
+            {screen("/sign-in", "sign-in")}
+            {screen("/billing", "billing")}
+            {screen("/u/:handle", "public-profile")}
+            <Route path="*" info={{ screen: "not-found" }} component={NotFound} />
+        </Router>
     );
 }

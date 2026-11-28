@@ -4,9 +4,49 @@ import Base from "../layouts/Base.astro";
 ---
 
 <Base title="Cellwise" description="Short Excel exercises in a real sheet.">
-    <main>
-        <h1>
-            <Fragment set:html={mark()} /> Cellwise
-        </h1>
+    <nav class="top" data-testid="site-nav" aria-label="Main">
+        <div class="wrap">
+            <h1 class="brand" data-testid="site-brand">
+                <Fragment set:html={mark()} /> Cellwise
+            </h1>
+        </div>
+    </nav>
+    <main class="wrap">
+        <p class="sub">Short Excel exercises in a real sheet.</p>
     </main>
 </Base>
+
+<style>
+    .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 32px;
+    }
+    nav.top .wrap {
+        display: flex;
+        align-items: center;
+        height: 64px;
+    }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font: 800 18px var(--fd);
+        letter-spacing: -0.02em;
+    }
+    .sub {
+        margin: 96px 0 0;
+        max-width: 640px;
+        color: var(--ink2);
+        font-size: 18px;
+    }
+    @media (max-width: 640px) {
+        .wrap {
+            padding: 0 16px;
+        }
+        .sub {
+            margin-top: 48px;
+        }
+    }
+</style>

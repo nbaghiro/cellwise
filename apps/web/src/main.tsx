@@ -3,6 +3,11 @@ import "@cellwise/brand/tokens.css";
 import "./styles/base.css";
 import { render } from "solid-js/web";
 import { App } from "./app";
+import { canonicalPath } from "./screens";
+
+const canonical = canonicalPath(location.pathname);
+if (canonical !== location.pathname)
+    history.replaceState(history.state, "", canonical + location.search + location.hash);
 
 const root = document.getElementById("root");
 if (root) render(() => <App />, root);

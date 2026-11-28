@@ -24,6 +24,11 @@ const { title, description } = Astro.props;
 </html>
 
 <style is:global>
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
     body {
         margin: 0;
         background: var(--paper);
