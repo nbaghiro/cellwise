@@ -21,6 +21,30 @@
     color: var(--ink3);
     font-weight: 400;
 }
+.player-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 3px 10px;
+    border: 1px solid var(--grid);
+    border-radius: 99px;
+    background: var(--head);
+    color: var(--ink2);
+    font: 600 13px var(--fm);
+}
+.player-clock svg {
+    width: 14px;
+    height: 14px;
+}
+.player-clock[data-state="bad"] {
+    border-color: transparent;
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+.player-clock + .player-progress {
+    margin-left: 0;
+}
 .player-progress {
     flex: 1;
     display: flex;

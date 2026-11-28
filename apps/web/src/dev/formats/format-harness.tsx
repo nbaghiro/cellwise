@@ -19,7 +19,8 @@ interface Sample {
  */
 export default function FormatHarness() {
     const params = useParams<{ format?: string }>();
-    const [search] = useSearchParams<{ exercise?: string }>();
+    const [search] = useSearchParams<{ exercise?: string; step?: string }>();
+    const startAt = () => Math.max(0, Math.floor(Number(search.step ?? 0)) || 0);
     const id = () => params.format ?? "";
 
     const [sample] = createResource(
@@ -80,6 +81,7 @@ export default function FormatHarness() {
                                 formats={FORMATS}
                                 title={s.title}
                                 where={s.where}
+                                startAt={startAt()}
                             />
                         </div>
                     )}

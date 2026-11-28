@@ -37,6 +37,8 @@ export interface PlayerProps {
     readonly formats: FormatLoader;
     readonly title?: string;
     readonly where?: string;
+    /** Opens on this step, counted from 0, as the format harness's ?step= does. */
+    readonly startAt?: number;
     /** Shown once every step is done; a short summary when left out. */
     readonly done?: (state: SessionState) => JSX.Element;
     readonly onDone?: (state: SessionState) => void;
@@ -51,7 +53,7 @@ export function Player(props: PlayerProps) {
     const [loaded] = createResource(
         () => props.exercise,
         async (exercise): Promise<Loaded> => {
-            const ids = [...new Set(exercise.steps.map((s) => s.format))];
+            const ids = [...new Set([exercise.format, ...exercise.steps.map((s) => s.format)])];
             const registry = await props.formats.registry(ids);
             const views = await Promise.all(
                 ids.map(async (id) => [id, await loadView(id)] as const),
@@ -93,6 +95,31 @@ const FEEDBACK_ICON: Record<string, IconName> = {
     live: "scan-eye",
 };
 
+/** Counts down from the minutes the exercise's format sets, and stops at 0:00. */
+function CaseClock(props: { minutes: number }) {
+    const started = Date.now();
+    const total = untrack(() => props.minutes) * 60;
+    const [left, setLeft] = createSignal(total);
+    const timer = setInterval(() => {
+        setLeft(Math.max(0, total - Math.floor((Date.now() - started) / 1000)));
+    }, 250);
+    onCleanup(() => {
+        clearInterval(timer);
+    });
+    return (
+        <span
+            class="player-clock"
+            data-testid={PLAYER.clock}
+            data-state={left() < 60 ? "bad" : "ok"}
+            role="timer"
+            aria-label="Time left"
+        >
+            <Svg parts={iconParts("timer")} />
+            <span>{clock(left())}</span>
+        </span>
+    );
+}
+
 function clock(seconds: number): string {
     return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -101,10 +128,16 @@ function Run(props: PlayerProps & { loaded: Loaded }) {
     const os = keyboardOs();
     // One session per mount: the player remounts Run for a different exercise.
     const exercise = untrack(() => props.exercise);
+    const registry = untrack(() => props.loaded.registry);
+    const main = registry.get(exercise.format);
+    const minutes = main?.clock?.(exercise) ?? null;
     const session = new StepSession(exercise, {
-        formats: (id) => props.loaded.registry.get(id),
+        formats: (id) => registry.get(id),
+        hints: main?.hints !== false,
         onDone: (s) => props.onDone?.(s),
     });
+    const startAt = untrack(() => props.startAt ?? 0);
+    for (let i = 0; i < startAt && i < exercise.steps.length - 1; i++) session.next();
     const [state, setState] = createSignal<SessionState>(session.state, { equals: false });
     const off = session.subscribe((s) => setState(s));
     onCleanup(() => {
@@ -132,6 +165,7 @@ function Run(props: PlayerProps & { loaded: Loaded }) {
                         <span data-testid={PLAYER.where}>{props.where}</span>
                     </Show>
                 </div>
+                <Show when={minutes}>{(m) => <CaseClock minutes={m()} />}</Show>
                 <ol class="player-progress" data-testid={PLAYER.progress} aria-label="Steps">
                     <Index each={props.exercise.steps}>
                         {(step, i) => (
