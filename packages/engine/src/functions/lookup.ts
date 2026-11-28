@@ -1,0 +1,357 @@
+import { formatAddress, parseAddress, quoteSheet } from "../address";
+import { compareScalars, toBool, toText } from "../coerce";
+import type { Context } from "../context";
+import { hasWildcards, wildcardRegex } from "../criteria";
+import { type Arg, asGrid, clipArea, type Grid2D, int, num, scalarOf, text } from "../helpers";
+import { tokenize } from "../parser";
+import {
+    type Area,
+    ArrayValue,
+    CellError,
+    ERR,
+    matrix,
+    RefValue,
+    type Scalar,
+    type Value,
+} from "../values";
+import { def, type FnTable } from "./registry";
+
+type Vec = (i: number) => Scalar;
+
+function equals(key: Scalar, wild: boolean): (v: Scalar) => boolean {
+    if (wild && typeof key === "string" && hasWildcards(key)) {
+        const re = wildcardRegex(key);
+        return (v) => typeof v === "string" && re.test(v);
+    }
+    return (v) => !(v instanceof CellError) && v !== null && compareScalars(v, key) === 0;
+}
+
+function linear(get: Vec, n: number, test: (v: Scalar) => boolean, reverse = false): number {
+    if (reverse) {
+        for (let i = n - 1; i >= 0; i--) if (test(get(i))) return i;
+    } else {
+        for (let i = 0; i < n; i++) if (test(get(i))) return i;
+    }
+    return -1;
+}
+
+/** Excel's binary search: the last position whose value is at most (or, descending, at least) the key. */
+function binary(get: Vec, n: number, key: Scalar, descending: boolean): number {
+    let lo = 0;
+    let hi = n - 1;
+    let found = -1;
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const v = get(mid);
+        if (v === null || v instanceof CellError) {
+            hi = mid - 1;
+            continue;
+        }
+        const cmp = compareScalars(v, key);
+        if (descending ? cmp >= 0 : cmp <= 0) {
+            found = mid;
+            lo = mid + 1;
+        } else hi = mid - 1;
+    }
+    return found;
+}
+
+/** The closest value: next smaller (dir -1) or next larger (dir 1), by a full scan. */
+function nearest(get: Vec, n: number, key: Scalar, dir: number, reverse: boolean): number {
+    let best = -1;
+    let bestV: Scalar = null;
+    for (let k = 0; k < n; k++) {
+        const i = reverse ? n - 1 - k : k;
+        const v = get(i);
+        if (v === null || v instanceof CellError) continue;
+        if (typeof v !== typeof key) continue;
+        const cmp = compareScalars(v, key);
+        if (cmp === 0) return i;
+        if (dir < 0 ? cmp < 0 : cmp > 0) {
+            if (
+                best < 0 ||
+                (dir < 0 ? compareScalars(v, bestV) > 0 : compareScalars(v, bestV) < 0)
+            ) {
+                best = i;
+                bestV = v;
+            }
+        }
+    }
+    return best;
+}
+
+function vector(g: Grid2D): { get: Vec; n: number; vertical: boolean } {
+    if (g.width === 1) return { get: (i) => g.get(i, 0), n: g.height, vertical: true };
+    if (g.height === 1) return { get: (i) => g.get(0, i), n: g.width, vertical: false };
+    throw ERR.VALUE;
+}
+
+function xfind(key: Scalar, get: Vec, n: number, mode: number, search: number): number {
+    if (![0, -1, 1, 2].includes(mode) || ![1, -1, 2, -2].includes(search)) throw ERR.VALUE;
+    if (search === 2 || search === -2) {
+        const i = binary(get, n, key, search === -2);
+        if (i >= 0 && compareScalars(get(i) ?? null, key) === 0) return i;
+        if (mode === -1) return search === 2 ? i : i + 1 < n ? i + 1 : -1;
+        if (mode === 1) return search === 2 ? (i + 1 < n ? i + 1 : -1) : i;
+        return -1;
+    }
+    const reverse = search === -1;
+    if (mode === 0 || mode === 2) return linear(get, n, equals(key, mode === 2), reverse);
+    return nearest(get, n, key, mode, reverse);
+}
+
+/** Part of a reference or array: row `r` (or all rows if null) and column `c` (or all). */
+function slice(v: Arg, ctx: Context, r: number | null, c: number | null): Value {
+    if (v instanceof RefValue) {
+        const a0 = v.single;
+        if (!a0) throw ERR.REF;
+        const a = clipArea(a0, ctx);
+        const out: Area = {
+            sheet: a.sheet,
+            r1: r === null ? a.r1 : a.r1 + r,
+            r2: r === null ? a.r2 : a.r1 + r,
+            c1: c === null ? a.c1 : a.c1 + c,
+            c2: c === null ? a.c2 : a.c1 + c,
+        };
+        return new RefValue([out]);
+    }
+    const g = asGrid(v, ctx);
+    if (r !== null && c !== null) return g.get(r, c);
+    if (r !== null) return matrix(1, g.width, (_i, j) => g.get(r, j));
+    if (c !== null) return matrix(g.height, 1, (i) => g.get(i, c));
+    return g instanceof ArrayValue ? g : matrix(g.height, g.width, (i, j) => g.get(i, j));
+}
+
+function tableLookup(horizontal: boolean) {
+    return def(
+        3,
+        4,
+        ([k, t, i, a], ctx) => {
+            const key = scalarOf(k, ctx);
+            if (key instanceof CellError) throw key;
+            const g = asGrid(t, ctx);
+            const idx = int(i, ctx);
+            const size = horizontal ? g.height : g.width;
+            if (idx < 1) throw ERR.VALUE;
+            if (idx > size) throw ERR.REF;
+            const approx = a === undefined ? true : toBool(scalarOf(a, ctx));
+            const n = horizontal ? g.width : g.height;
+            const get: Vec = horizontal ? (j) => g.get(0, j) : (j) => g.get(j, 0);
+            const at = approx ? binary(get, n, key, false) : linear(get, n, equals(key, true));
+            if (at < 0) throw ERR.NA;
+            return horizontal ? g.get(idx - 1, at) : g.get(at, idx - 1);
+        },
+        "srss",
+    );
+}
+
+/** Resolves INDIRECT's text: an A1 reference, optionally with a sheet, or a range. */
+function indirect(ref: string, ctx: Context): Value {
+    let toks;
+    try {
+        toks = tokenize(ref.trim());
+    } catch {
+        throw ERR.REF;
+    }
+    const t = toks[0];
+    if (toks.length !== 1 || t?.type !== "ref" || !t.ref || t.spill) throw ERR.REF;
+    const spec = t.ref;
+    const sheet = spec.sheet === null ? ctx.sheet : ctx.host.sheetId(spec.sheet);
+    if (sheet === undefined || spec.sheetTo !== null) throw ERR.REF;
+    return new RefValue([{ sheet, r1: spec.r1, c1: spec.c1, r2: spec.r2, c2: spec.c2 }]);
+}
+
+export const LOOKUP_FNS: FnTable = {
+    VLOOKUP: tableLookup(false),
+    HLOOKUP: tableLookup(true),
+    MATCH: def(
+        2,
+        3,
+        ([k, r, t], ctx) => {
+            const key = scalarOf(k, ctx);
+            if (key instanceof CellError) throw key;
+            const { get, n } = vector(asGrid(r, ctx));
+            const type = num(t, ctx, 1);
+            const at =
+                type === 0 ? linear(get, n, equals(key, true)) : binary(get, n, key, type < 0);
+            if (at < 0) throw ERR.NA;
+            return at + 1;
+        },
+        "srs",
+    ),
+    XMATCH: def(
+        2,
+        4,
+        ([k, r, m, s], ctx) => {
+            const key = scalarOf(k, ctx);
+            if (key instanceof CellError) throw key;
+            const { get, n } = vector(asGrid(r, ctx));
+            const at = xfind(key, get, n, int(m, ctx, 0), int(s, ctx, 1));
+            if (at < 0) throw ERR.NA;
+            return at + 1;
+        },
+        "srss",
+    ),
+    XLOOKUP: def(
+        3,
+        6,
+        ([k, look, ret, nf, m, s], ctx) => {
+            const key = scalarOf(k, ctx);
+            if (key instanceof CellError) throw key;
+            const lg = asGrid(look, ctx);
+            const { get, n, vertical } = vector(lg);
+            const rg = asGrid(ret, ctx);
+            if ((vertical ? rg.height : rg.width) !== n) throw ERR.VALUE;
+            const at = xfind(key, get, n, int(m, ctx, 0), int(s, ctx, 1));
+            if (at < 0) {
+                if (nf !== undefined) return nf;
+                throw ERR.NA;
+            }
+            if (vertical)
+                return rg.width === 1 ? slice(ret, ctx, at, 0) : slice(ret, ctx, at, null);
+            return rg.height === 1 ? slice(ret, ctx, 0, at) : slice(ret, ctx, null, at);
+        },
+        "srrrss",
+    ),
+    LOOKUP: def(
+        2,
+        3,
+        ([k, look, res], ctx) => {
+            const key = scalarOf(k, ctx);
+            if (key instanceof CellError) throw key;
+            const lg = asGrid(look, ctx);
+            const byRows = lg.height >= lg.width;
+            const n = byRows ? lg.height : lg.width;
+            const get: Vec = byRows ? (i) => lg.get(i, 0) : (i) => lg.get(0, i);
+            const at = binary(get, n, key, false);
+            if (at < 0) throw ERR.NA;
+            if (res === undefined)
+                return byRows ? lg.get(at, lg.width - 1) : lg.get(lg.height - 1, at);
+            const rv = vector(asGrid(res, ctx));
+            return rv.get(at);
+        },
+        "srr",
+    ),
+    INDEX: def(
+        2,
+        4,
+        ([arr, r, c], ctx) => {
+            const g = asGrid(arr, ctx);
+            let row = int(r, ctx, 0);
+            let col = c === undefined ? null : int(c, ctx, 0);
+            if (row < 0 || (col !== null && col < 0)) throw ERR.VALUE;
+            if (col === null) {
+                if (g.height === 1 && g.width > 1) {
+                    col = row;
+                    row = 1;
+                } else col = g.width === 1 ? 1 : 0;
+            }
+            if (row > g.height || col > g.width) throw ERR.REF;
+            return slice(arr, ctx, row === 0 ? null : row - 1, col === 0 ? null : col - 1);
+        },
+        "rsss",
+    ),
+    ROW: def(
+        0,
+        1,
+        ([ref], ctx) => {
+            if (ref === undefined) return ctx.row + 1;
+            if (!(ref instanceof RefValue)) throw ERR.VALUE;
+            const a = ref.single;
+            if (!a) throw ERR.REF;
+            if (a.r1 === a.r2) return a.r1 + 1;
+            const c = clipArea(a, ctx);
+            return matrix(c.r2 - c.r1 + 1, 1, (i) => c.r1 + i + 1);
+        },
+        "r",
+    ),
+    COLUMN: def(
+        0,
+        1,
+        ([ref], ctx) => {
+            if (ref === undefined) return ctx.col + 1;
+            if (!(ref instanceof RefValue)) throw ERR.VALUE;
+            const a = ref.single;
+            if (!a) throw ERR.REF;
+            if (a.c1 === a.c2) return a.c1 + 1;
+            const c = clipArea(a, ctx);
+            return matrix(1, c.c2 - c.c1 + 1, (_i, j) => c.c1 + j + 1);
+        },
+        "r",
+    ),
+    ROWS: def(
+        1,
+        1,
+        ([v], ctx) => {
+            if (v instanceof RefValue && v.single) return v.single.r2 - v.single.r1 + 1;
+            return asGrid(v, ctx).height;
+        },
+        "r",
+    ),
+    COLUMNS: def(
+        1,
+        1,
+        ([v], ctx) => {
+            if (v instanceof RefValue && v.single) return v.single.c2 - v.single.c1 + 1;
+            return asGrid(v, ctx).width;
+        },
+        "r",
+    ),
+    OFFSET: def(
+        3,
+        5,
+        ([ref, r, c, h, w], ctx) => {
+            ctx.host.markVolatile();
+            if (!(ref instanceof RefValue) || !ref.single) throw ERR.VALUE;
+            const a = ref.single;
+            const height = h === undefined ? a.r2 - a.r1 + 1 : int(h, ctx);
+            const width = w === undefined ? a.c2 - a.c1 + 1 : int(w, ctx);
+            if (height === 0 || width === 0) throw ERR.REF;
+            const r1 = a.r1 + int(r, ctx);
+            const c1 = a.c1 + int(c, ctx);
+            const r2 = r1 + height - (height > 0 ? 1 : -1);
+            const c2 = c1 + width - (width > 0 ? 1 : -1);
+            if (Math.min(r1, r2) < 0 || Math.min(c1, c2) < 0) throw ERR.REF;
+            return new RefValue([
+                {
+                    sheet: a.sheet,
+                    r1: Math.min(r1, r2),
+                    c1: Math.min(c1, c2),
+                    r2: Math.max(r1, r2),
+                    c2: Math.max(c1, c2),
+                },
+            ]);
+        },
+        "rssss",
+    ),
+    INDIRECT: def(1, 2, ([ref, a1], ctx) => {
+        ctx.host.markVolatile();
+        if (a1 !== undefined && !toBool(scalarOf(a1, ctx))) throw ERR.REF;
+        return indirect(text(ref, ctx), ctx);
+    }),
+    ADDRESS: def(2, 5, ([r, c, absNum, a1, sheet], ctx) => {
+        const row = int(r, ctx);
+        const col = int(c, ctx);
+        if (row < 1 || col < 1) throw ERR.VALUE;
+        const mode = int(absNum, ctx, 1);
+        if (a1 !== undefined && !toBool(scalarOf(a1, ctx))) {
+            const rr = mode === 1 || mode === 2 ? `R${row}` : `R[${row}]`;
+            const cc = mode === 1 || mode === 3 ? `C${col}` : `C[${col}]`;
+            return rr + cc;
+        }
+        const addr = formatAddress(row - 1, col - 1);
+        const p = parseAddress(addr);
+        if (!p) throw ERR.VALUE;
+        const letters = addr.replace(/\d+$/, "");
+        const digits = String(row);
+        const body =
+            mode === 1
+                ? `$${letters}$${digits}`
+                : mode === 2
+                  ? `${letters}$${digits}`
+                  : mode === 3
+                    ? `$${letters}${digits}`
+                    : `${letters}${digits}`;
+        return sheet === undefined ? body : `${quoteSheet(toText(scalarOf(sheet, ctx)))}!${body}`;
+    }),
+};
