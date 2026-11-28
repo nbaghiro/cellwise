@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel learning explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Public+Sans:wght@400;500;600;700&family=Courier+Prime:wght@400;700&family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="learn.css">
+<link rel="stylesheet" href="compete.css">
+<link rel="stylesheet" href="me.css">
+<link rel="stylesheet" href="teach.css">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+</head>
+<body data-dir="ledger" data-os="mac">
+
+<header class="xbar" aria-label="Explorer controls">
+    <div class="grp"><button id="x-prev" aria-label="Previous screen">‹</button><select id="x-screen" aria-label="Screen"></select><button id="x-next" aria-label="Next screen">›</button></div>
+    <div class="grp" id="x-dir"></div>
+    <div class="grp" id="x-os"></div>
+</header>
+
+<main class="stage">
+    <div class="app">
+        <div class="topbar">
+            <div class="brand" data-go="today" role="button" tabindex="0"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</div>
+            <div class="loc" title="Where you are, written as a cell address">
+                <div class="nb" id="loc-nb">Today!A1</div>
+                <div class="fx">fx</div>
+                <div class="tx" id="loc-tx"></div>
+            </div>
+            <div class="sp"></div>
+            <div class="stat streak" title="Day streak"><iconify-icon icon="lucide:flame"></iconify-icon><span id="streak-n">23</span></div>
+            <div class="stat xp" title="XP this week"><iconify-icon icon="lucide:sigma"></iconify-icon><span id="xp-n">1,240 XP</span></div>
+            <div class="menuwrap">
+                <button class="iconbtn" id="bellbtn" aria-label="Notifications"><iconify-icon icon="lucide:bell"></iconify-icon><i class="dot"></i></button>
+                <div class="menu" id="bellmenu" hidden></div>
+            </div>
+            <div class="menuwrap">
+                <button class="avbtn" id="avbtn" aria-label="Account"><span class="avatar" id="av">JL</span><span class="role" id="role-label">Learner</span><iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+                <div class="menu" id="avmenu" hidden>
+                    <div class="menu-h">Jordan Lee</div>
+                    <button class="menu-i" data-go="profile"><iconify-icon icon="lucide:user"></iconify-icon>Profile</button>
+                    <button class="menu-i" data-go="settings"><iconify-icon icon="lucide:settings"></iconify-icon>Settings</button>
+                    <button class="menu-i" data-go="plans"><iconify-icon icon="lucide:credit-card"></iconify-icon>Plans</button>
+                    <div class="menu-sep"></div>
+                    <button class="menu-i" data-role="learner"><iconify-icon icon="lucide:graduation-cap"></iconify-icon>Switch to learner view</button>
+                    <button class="menu-i" data-role="teacher"><iconify-icon icon="lucide:users"></iconify-icon>Switch to teacher view</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="screens"></div>
+
+        <nav class="tabsbar" id="tabs" aria-label="Main"></nav>
+        <div class="statusbar app-status">
+            <span class="ready">Ready</span>
+            <span class="sp"></span>
+            <span>Average accuracy <b>91%</b></span>
+            <span>Count <b>38 lessons</b></span>
+            <span>Sum <b>12,480 XP</b></span>
+        </div>
+    </div>
+</main>
+
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="screens.js"></script>
+<script src="learn.js"></script>
+<script src="compete.js"></script>
+<script src="me.js"></script>
+<script src="teach.js"></script>
+</body>
+</html>

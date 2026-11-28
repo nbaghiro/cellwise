@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellwise demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600;700&family=Courier+Prime:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700&family=Martian+Mono:wght@400;500&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Archivo:wght@400;500;700&family=Archivo+Black&family=Archivo+Narrow:wght@500;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@400;500;700&family=Syne:wght@600;700;800&family=Familjen+Grotesk:wght@400;500;700&family=Azeret+Mono:wght@400;500&family=DM+Mono:wght@400;500&family=Fira+Code:wght@400;500&family=Space+Mono:wght@400;700&family=Spline+Sans+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Spectral:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../simple/style.css">
+<link rel="stylesheet" href="../simple/shell.css">
+<link rel="stylesheet" href="../simple/player.css">
+<link rel="stylesheet" href="../simple/lt-learn.css">
+<link rel="stylesheet" href="../simple/lt-skill.css">
+<link rel="stylesheet" href="../simple/simple.css">
+<link rel="stylesheet" href="../simple/more.css">
+<link rel="stylesheet" href="../simple/exvars.css">
+<link rel="stylesheet" href="../simple/themes.css">
+<link rel="stylesheet" href="../simple/variants.css">
+<link rel="stylesheet" href="demo.css">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+</head>
+<body class="demo" data-dir="analyst" data-os="mac">
+
+<header class="xbar" aria-label="Explorer controls">
+    <div class="grp"><button id="x-prev" aria-label="Previous screen">‹</button><select id="x-screen" aria-label="Screen"></select><button id="x-next" aria-label="Next screen">›</button></div>
+    <div class="grp" id="x-ver"><span>Version</span><a href="../playground/index.html" class="">Full</a><a href="../simple/index.html" class="on">Simple</a><a href="../simpler/index.html" class="">Simpler</a><a href="../simplest/index.html" class="">Simplest</a></div>
+    <div class="grp" id="x-design"></div>
+    <div class="grp" id="x-os"></div>
+</header>
+
+<main class="stage">
+    <div class="app">
+        <div class="topbar">
+            <div class="brand" data-go="explore" role="button" tabindex="0"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</div>
+            <div class="loc" title="Where you are, written as a cell address">
+                <div class="nb" id="loc-nb">Explore!A1</div>
+                <div class="fx">fx</div>
+                <div class="tx" id="loc-tx"></div>
+            </div>
+            <div class="sp"></div>
+            <div class="stat" title="Badges earned" data-go="badges" role="button" tabindex="0"><iconify-icon icon="lucide:award"></iconify-icon><span id="badge-n">0 badges</span></div>
+            <div class="menuwrap">
+                <button class="avbtn" id="avbtn" aria-label="Account"><span class="avatar" id="av">JL</span><span class="role" id="role-label">Learner</span><iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+                <div class="menu" id="avmenu" hidden>
+                    <div class="menu-h">Jordan Lee</div>
+                    <button class="menu-i" data-go="profile"><iconify-icon icon="lucide:user"></iconify-icon>Profile and settings</button>
+                    <div class="menu-sep"></div>
+                    <button class="menu-i" data-role="learner"><iconify-icon icon="lucide:graduation-cap"></iconify-icon>Switch to learner view</button>
+                    <button class="menu-i" data-role="teacher"><iconify-icon icon="lucide:users"></iconify-icon>Switch to teacher view</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="screens"></div>
+
+        <nav class="tabsbar" id="tabs" aria-label="Main"></nav>
+    </div>
+</main>
+
+<script>window.DEMO = true;</script>
+<script src="../simple/engine.js"></script>
+<script src="../simple/data.js"></script>
+<script src="../simple/app.js"></script>
+<script src="../simple/player.js"></script>
+<script src="../simple/lt-learn.js"></script>
+<script src="../simple/lt-skill.js"></script>
+<script src="../simple/simple.js"></script>
+<script src="../simple/more.js"></script>
+<script src="../simple/exvars.js"></script>
+<script src="../simple/variants.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

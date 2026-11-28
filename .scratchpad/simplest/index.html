@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellwise simplest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../simple/style.css">
+<link rel="stylesheet" href="../simple/shell.css">
+<link rel="stylesheet" href="../simple/player.css">
+<link rel="stylesheet" href="../simple/lt-learn.css">
+<link rel="stylesheet" href="../simple/lt-skill.css">
+<link rel="stylesheet" href="../simple/simple.css">
+<link rel="stylesheet" href="../simple/more.css">
+<link rel="stylesheet" href="../simple/variants.css">
+<link rel="stylesheet" href="simplest.css">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+</head>
+<body data-dir="analyst" data-layout="rail" data-os="mac">
+
+<header class="xbar" aria-label="Explorer controls">
+    <div class="grp"><button id="x-prev" aria-label="Previous screen">‹</button><select id="x-screen" aria-label="Screen"></select><button id="x-next" aria-label="Next screen">›</button></div>
+    <div class="grp" id="x-ver"></div>
+    <div class="grp" id="x-os"></div>
+</header>
+
+<main class="stage">
+    <div class="app">
+        <div class="topbar">
+            <div class="brand" data-go="explore" role="button" tabindex="0"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</div>
+            <div class="loc" title="Where you are, written as a cell address">
+                <div class="nb" id="loc-nb">Exercises!A1</div>
+                <div class="fx">fx</div>
+                <div class="tx" id="loc-tx"></div>
+            </div>
+            <div class="sp"></div>
+            <div class="stat" title="Badges collected" data-go="explore" role="button" tabindex="0"><iconify-icon icon="lucide:award"></iconify-icon><span id="badge-n">0 badges</span></div>
+            <div class="menuwrap">
+                <button class="avbtn" id="avbtn" aria-label="Account"><span class="avatar" id="av">JL</span><span class="role" id="role-label">Learner</span><iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+                <div class="menu" id="avmenu" hidden>
+                    <div class="menu-h">Jordan Lee</div>
+                    <button class="menu-i" data-o="mac"><iconify-icon icon="lucide:command"></iconify-icon>Mac shortcuts</button>
+                    <button class="menu-i" data-o="win"><iconify-icon icon="lucide:keyboard"></iconify-icon>Windows shortcuts</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="screens"></div>
+
+        <nav class="tabsbar" id="tabs" aria-label="Main"></nav>
+    </div>
+</main>
+
+<script src="../simple/engine.js"></script>
+<script src="../simple/data.js"></script>
+<script src="../simple/app.js"></script>
+<script src="../simple/player.js"></script>
+<script src="../simple/lt-learn.js"></script>
+<script src="../simple/lt-skill.js"></script>
+<script src="../simple/more.js"></script>
+<script src="../simple/levels.js"></script>
+<script src="simplest.js"></script>
+</body>
+</html>

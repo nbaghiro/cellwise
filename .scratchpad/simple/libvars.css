@@ -1,0 +1,65 @@
+/* Library layout variations */
+.lv-main { gap: 18px; }
+.lv-titlerow { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.lv-titlerow h1 { font-size: 30px; }
+.lv-sp { flex: 1; }
+.lv-res-h { display: flex; align-items: center; justify-content: space-between; }
+.lv-chips { margin-top: -4px; }
+
+/* B */
+.lv-coursebar { display: flex; align-items: center; gap: 14px; }
+.lv-coursebar > div { flex: 1; }
+.lv-ulist { display: flex; flex-direction: column; background: var(--panel); border: var(--bw) var(--bs, solid) var(--rule); border-radius: var(--r); }
+.lv-urow { display: grid; grid-template-columns: auto minmax(0, 1fr) 210px 54px 18px; align-items: center; gap: 16px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--grid); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.lv-urow:last-child { border-bottom: 0; }
+.lv-urow:hover { background: var(--head); }
+.lv-urow-t { display: flex; flex-direction: column; min-width: 0; }
+.lv-urow-t b { font-size: 15px; }
+.lv-urow-n { text-align: right; }
+.lv-urow > iconify-icon { color: var(--ink3); }
+
+/* C */
+.lv-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--rule); overflow-x: auto; margin-top: -4px; }
+.lv-tabs button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 9px 14px 10px; font-size: 13.5px; color: var(--ink2); white-space: nowrap; position: relative; border-right: 1px solid var(--grid); }
+.lv-tabs button:first-child { border-left: 1px solid var(--grid); }
+.lv-tabs button.on { color: var(--primary); font-weight: 700; background: var(--panel); }
+.lv-tabs button.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0; }
+.lv-tabbody { display: flex; flex-direction: column; gap: 16px; }
+.lv-tabhead { display: flex; align-items: center; gap: 16px; }
+.lv-tabhead > div:nth-child(2) { flex: 1; }
+.lv-tabhead h2 { font-size: 22px; }
+.lv-tabhead p { margin: 4px 0 0; }
+.lv-tabn { display: flex; flex-direction: column; align-items: flex-end; }
+.lv-tabn b { font-size: 22px; }
+.lv-allicon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--head); border: 1px solid var(--grid); color: var(--primary); font-size: 24px; }
+
+/* D */
+.lv-sheetpage { gap: 14px; }
+.lv-q-wrap { width: 300px; }
+.lv-sheetwrap { overflow: auto; background: var(--panel); border: var(--bw) var(--bs, solid) var(--rule); border-radius: var(--r); }
+.lv-sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; width: 100%; }
+.lv-sheet th { background: var(--head); color: var(--ink3); font: 500 11.5px var(--fm); padding: 4px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); position: sticky; top: 0; z-index: 1; }
+.lv-sheet th.lv-c0 { left: 0; z-index: 2; width: 36px; }
+.lv-sheet tbody th.lv-c0 { position: sticky; left: 0; }
+.lv-sheet td { border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 6px; text-align: center; height: 46px; }
+.lv-sheet td.lv-c1 { text-align: left; min-width: 190px; position: sticky; left: 36px; background: var(--panel); z-index: 1; }
+.lv-sheet td.lv-c1 button { display: flex; align-items: center; gap: 10px; border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+.lv-cell { cursor: pointer; min-width: 52px; }
+.lv-cell:hover { box-shadow: inset 0 0 0 2px var(--cursor); }
+.lv-cell.empty { background: var(--paper); cursor: default; }
+.lv-cell.empty:hover { box-shadow: none; }
+.lv-cn { font-size: 12.5px; color: var(--ink2); }
+.lv-sheet tr.dim td, .lv-sheet tr.dim th { opacity: .35; }
+.lv-foot { min-height: 20px; }
+
+/* E */
+.lv-next { display: flex; align-items: center; gap: 22px; padding: 22px; }
+.lv-next-t { flex: 1; }
+.lv-next-t h2 { font-size: 26px; margin: 2px 0; }
+.lv-next-t p { margin: 0; }
+.lv-select { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
+.lv-select select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 6px 8px; }
+.l2-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.l2-chips button { border: 1px solid var(--rule); background: var(--panel); border-radius: 99px; padding: 5px 12px; font-size: 13px; color: var(--ink2); }
+.l2-chips button:hover { border-color: var(--primary); color: var(--ink); }
+.l2-chips button.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

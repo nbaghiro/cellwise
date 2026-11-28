@@ -1,0 +1,27 @@
+/* Lesson player shell */
+.pl-body[data-layout="wide"] { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+.pl-body[data-layout="wide"] .pl-coach { border-right: 0; border-bottom: var(--bw) solid var(--rule); padding: 18px 26px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px 28px; }
+.pl-body[data-layout="wide"] .pl-coach > * { max-width: 620px; }
+.pl-body[data-layout="wide"] .pl-coach h2 { font-size: 22px; flex-basis: 100%; }
+.pl-body[data-layout="center"] { grid-template-columns: 1fr; }
+.pl-body[data-layout="center"] .pl-coach:empty, .pl-body[data-layout="center"] .pl-coach { display: none; }
+.pl-body[data-layout="center"] .pl-stage { align-items: center; padding: 36px 24px; }
+.pl-go:disabled { opacity: .45; cursor: not-allowed; }
+.grid-wrap.shake { animation: plshake .32s; }
+@keyframes plshake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+.pl-done { width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 22px; }
+.pl-done-head { display: flex; align-items: center; gap: 22px; }
+.pl-done-head h2 { font-size: 30px; }
+.pl-done-head p { margin: 4px 0 0; max-width: 560px; }
+.pl-done-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.pl-xp { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.pl-xp td { padding: 5px 0; border-bottom: 1px solid var(--grid); }
+.pl-xp td:last-child { text-align: right; color: var(--good); }
+.pl-xp tr.tot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--ink); color: var(--ink); }
+.pl-kv { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: 13.5px; }
+.pl-kv span { color: var(--ink2); }
+.pl-skill { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13.5px; margin-bottom: 10px; }
+.pl-skill .databar { grid-column: 1 / -1; }
+.pl-list { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 5px; }
+.lfoot .btn[hidden], .btn[hidden] { display: none; }

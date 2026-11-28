@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Badge art directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="badges.css">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+</head>
+<body>
+<header class="top">
+    <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</div>
+    <div class="loc mono"><span>Badges!A1</span><span class="fx">fx</span><span>=DIRECTIONS(11)</span></div>
+    <nav class="jump"><a href="#directions-h" class="on">Directions</a><a href="#compare-h">Compare</a><a href="#context-h">In context</a></nav>
+</header>
+<main>
+    <section class="intro">
+        <h1>Badge art</h1>
+        <p class="muted">Eleven directions for the exercise, unit and course badges, all drawn with the product's own pieces: cells, the fill handle, the cursor, ink and one unit colour. Every badge on this page uses the real exercises, icons and unit colours. Star the ones you like, then check them side by side and in the screens where they'll live.</p>
+        <div class="picks" id="picks"></div>
+    </section>
+
+    <h2 id="directions-h">Directions</h2>
+    <div class="dirs" id="directions"></div>
+
+    <h2 id="compare-h">Compare</h2>
+    <section class="compare card" id="compare">
+        <div class="controls">
+            <div class="seg" data-seg="state"><button data-v="mixed" class="on">Jordan's progress</button><button data-v="earned">All earned</button><button data-v="unearned">None earned</button></div>
+            <div class="seg" data-seg="size"><button data-v="32">32</button><button data-v="48" class="on">48</button><button data-v="64">64</button></div>
+            <div class="seg" data-seg="night"><button data-v="light" class="on">Light</button><button data-v="night">Analyst night</button></div>
+        </div>
+        <div class="ctable" id="cmp-table"></div>
+        <h3>At 20px, two units in a row</h3>
+        <p class="muted small">How each direction holds up as small marks in a list or a unit card. Formulas and Lookups, with Jordan's real progress.</p>
+        <div class="density" id="density"></div>
+    </section>
+
+    <h2 id="context-h">In context</h2>
+    <div class="ctxbar"><label>Direction <select id="ctx-select"></select></label><span class="muted small">Library rows, a unit card, the badge wall and the moment a badge is earned.</span></div>
+    <div id="ctx"></div>
+</main>
+<script src="../simple/data.js"></script>
+<script src="badges.js"></script>
+</body>
+</html>

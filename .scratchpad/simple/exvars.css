@@ -1,0 +1,79 @@
+/* Exercise page variations */
+
+/* shared: target cells, live footer, key chips */
+.gt td.ev-target { outline: 2px dashed var(--cursor); outline-offset: -3px; background: color-mix(in srgb, var(--hi) 45%, var(--panel)); }
+.lfoot.ev-live .fb { color: var(--ink); }
+.lfoot.ev-live .fb iconify-icon { color: var(--ink3); font-size: 24px; }
+.lfoot.ev-live .fb b { font-size: 15px; display: inline; }
+.ev-step { letter-spacing: 0.02em; }
+.ev-task { margin: 0; font-size: 17px; line-height: 1.5; }
+.ev-task code, .ev-c-how code, .ev-note code, .ev-b-how code, .ev-e-foot code { font: 13px var(--fm); background: var(--head); border: 1px solid var(--grid); padding: 1px 5px; border-radius: 4px; }
+.ev-keys { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; }
+.ev-keys > span { display: inline-flex; align-items: center; gap: 6px; }
+.ev-keys em { font-style: normal; color: var(--ink2); }
+.pl-body[data-layout="ev"] { grid-template-columns: minmax(0, 1fr); }
+.pl-body[data-layout="ev"] .pl-coach { display: none; }
+
+/* B: task above the sheet, how-to beside a sheet sized to its data */
+.pl-body[data-ev="b"] .pl-stage { padding: 28px 36px; gap: 20px; }
+.ev-b-head { display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.ev-b-head h2 { font-size: 28px; }
+.ev-b-row { display: grid; grid-template-columns: auto minmax(260px, 360px); gap: 28px; align-items: start; justify-content: start; }
+.ev-b-row > .grid-wrap { width: auto; max-width: 100%; }
+.ev-b-how { display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; padding-left: 22px; border-left: 2px solid var(--rule); }
+.ev-b-how h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0; }
+.ev-b-how p { margin: 0; }
+.ev-b-how .ev-keys { flex-direction: column; }
+.pl-body[data-ev="b"] .pl-stage > .muted.small { max-width: 640px; }
+@media (max-width: 1100px) { .ev-b-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* C: checklist of every step */
+.pl-body[data-ev="c"] { grid-template-columns: 360px minmax(0, 1fr); }
+.pl-body[data-ev="c"] .pl-coach { padding: 22px 18px; }
+.ev-c-list { display: flex; flex-direction: column; }
+.ev-c-item { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; padding: 10px 6px; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.ev-c-item:last-child { border-bottom: 0; }
+.ev-c-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--fm); border: 1px solid var(--rule); color: var(--ink2); background: var(--panel); }
+.ev-c-item.done { color: var(--ink2); }
+.ev-c-item.done .ev-c-n { background: var(--good-bg); border-color: transparent; color: var(--good); }
+.ev-c-item.todo { color: var(--ink3); }
+.ev-c-item > span:last-child { padding-top: 3px; }
+.ev-c-item.now { background: var(--band); border-radius: var(--r); border-bottom-color: transparent; padding: 14px 12px 16px 8px; margin: 4px 0; }
+.ev-c-item.now .ev-c-n { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.ev-c-body { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+.ev-c-body > b { font-size: 17px; font-family: var(--fd); }
+.ev-c-body .ev-task { font-size: 15px; }
+.ev-c-how { font-size: 13.5px; line-height: 1.55; color: var(--ink2); }
+.ev-c-how summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+.ev-c-how p { margin: 8px 0 0; }
+.ev-c-status { display: flex; gap: 10px; font-size: 13.5px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); }
+.ev-c-status iconify-icon { font-size: 18px; color: var(--ink3); flex: none; margin-top: 1px; }
+.ev-c-status b { display: block; }
+
+/* D: note pinned next to the target cell */
+.pl-body[data-ev="d"] .pl-stage { padding: 18px 22px; }
+.ev-note { position: absolute; z-index: 5; width: 300px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; font-size: 14px; line-height: 1.5; background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--cursor); border-radius: var(--r); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 12%, transparent); cursor: default; }
+.ev-note::before { content: ""; position: absolute; left: -9px; top: 14px; border: 6px solid transparent; border-right-color: var(--cursor); border-left: 0; }
+.ev-note-top { position: static; width: auto; max-width: 760px; }
+.ev-note-top::before { display: none; }
+.ev-note-h { display: flex; align-items: center; justify-content: space-between; }
+.ev-note-x { border: 0; background: transparent; color: var(--ink3); display: grid; padding: 2px; cursor: pointer; }
+.ev-note > b { font-size: 15.5px; }
+.ev-note p { margin: 0; }
+.ev-note details { font-size: 13px; color: var(--ink2); }
+.ev-note summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+.ev-note details p { margin: 6px 0 10px; }
+.ev-note details .ev-keys { flex-direction: column; gap: 6px; }
+.ev-note.folded { width: auto; }
+.ev-note.folded > :not(.ev-note-h) { display: none; }
+
+/* E: one centred card */
+.pl-body[data-ev="e"] .pl-stage { align-items: center; padding: 32px 24px; }
+.ev-e-card { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 18px; }
+.ev-e-head { display: flex; flex-direction: column; gap: 6px; }
+.ev-e-head h2 { font-size: 30px; }
+.ev-e-card > .grid-wrap { width: auto; align-self: flex-start; }
+.ev-e-foot { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--grid); }
+.ev-e-foot details { font-size: 14px; line-height: 1.55; color: var(--ink2); max-width: 680px; }
+.ev-e-foot summary { cursor: pointer; color: var(--ink); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.ev-e-foot details p { margin: 8px 0 0; }

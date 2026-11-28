@@ -1,0 +1,75 @@
+/* Design variation axes set from the explorer bar. body[data-x] beats the theme's [data-dir] tokens. */
+
+/* Explorer bar controls */
+#x-design { gap: 4px; }
+#x-design select { max-width: 150px; }
+#x-design button { border: 1px solid #3a3a3a; }
+
+/* Accent */
+body[data-accent="navy"] { --primary: #0b3d6e; --primary-2: #0f4c87; --cursor: #0b3d6e; --on-primary: #fff; }
+body[data-accent="green"] { --primary: #14593a; --primary-2: #1d7a50; --cursor: #14593a; --on-primary: #fff; }
+body[data-accent="teal"] { --primary: #0f766e; --primary-2: #0d9488; --cursor: #0f766e; --on-primary: #fff; }
+body[data-accent="plum"] { --primary: #6d28d9; --primary-2: #7c3aed; --cursor: #6d28d9; --on-primary: #fff; }
+body[data-accent="orange"] { --primary: #c2410c; --primary-2: #ea580c; --cursor: #c2410c; --on-primary: #fff; }
+body[data-accent="red"] { --primary: #b91c1c; --primary-2: #dc2626; --cursor: #b91c1c; --on-primary: #fff; }
+body[data-accent="ink"] { --primary: #111827; --primary-2: #374151; --cursor: #111827; --on-primary: #fff; }
+
+/* Corners */
+body[data-radius="square"] { --r-sm: 0px; --r: 0px; --r-lg: 0px; }
+body[data-radius="soft"] { --r-sm: 4px; --r: 8px; --r-lg: 12px; }
+body[data-radius="round"] { --r-sm: 8px; --r: 14px; --r-lg: 22px; }
+
+/* Typeface */
+body[data-type="manrope"] { --fd: "Manrope", sans-serif; --fu: "Manrope", sans-serif; --dfw: 800; }
+body[data-type="plex"] { --fd: "IBM Plex Sans Condensed", sans-serif; --fu: "IBM Plex Sans", sans-serif; --dfw: 700; }
+body[data-type="geist"] { --fd: "Geist", sans-serif; --fu: "Geist", sans-serif; --fm: "Geist Mono", monospace; --dfw: 600; }
+body[data-type="inter"] { --fd: "Inter", sans-serif; --fu: "Inter", sans-serif; --dfw: 700; }
+body[data-type="serif"] { --fd: "Source Serif 4", Georgia, serif; --fu: "Public Sans", sans-serif; --dfw: 600; }
+body[data-type="grotesk"] { --fd: "Bricolage Grotesque", sans-serif; --fu: "Bricolage Grotesque", sans-serif; --dfw: 800; }
+body[data-type="mono"] { --fd: "IBM Plex Mono", monospace; --fu: "IBM Plex Mono", monospace; --dfw: 600; }
+
+/* Density: scale the whole app */
+body[data-density="compact"] .app { zoom: 0.9; }
+body[data-density="large"] .app { zoom: 1.1; }
+body[data-density="compact"] .app, body[data-density="compact"][data-dir] .app { min-height: calc((100vh - 36px) / 0.9); }
+body[data-density="large"] .app, body[data-density="large"][data-dir] .app { min-height: calc((100vh - 36px) / 1.1); }
+
+/* Frame */
+body[data-frame="framed"] .stage { padding: 22px 20px 40px; }
+body[data-frame="framed"] .app, body[data-frame="framed"][data-dir] .app {
+    max-width: 1320px; margin: 0 auto; min-height: 820px;
+    border: var(--bw) var(--bs, solid) var(--rule); border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+}
+body[data-frame="centered"] .screens { justify-content: center; }
+body[data-frame="centered"] .screen.on { max-width: 1240px; }
+
+/* Layout: top nav (tabs under the top bar) */
+body[data-layout="top"] .app > .topbar { order: 0; }
+body[data-layout="top"] .tabsbar { order: 1; border-top: 0; border-bottom: var(--bw) var(--bs, solid) var(--rule); background: var(--paper); padding: 0 12px; }
+body[data-layout="top"] .app > .screens { order: 2; }
+body[data-layout="top"] .app > .statusbar { order: 3; }
+body[data-layout="top"] .tabsbar .navbtns { display: none; }
+body[data-layout="top"] .sheettab { border-right: 0; padding: 11px 14px; }
+body[data-layout="top"] .sheettab.on { background: transparent; }
+
+/* Layout: sidebar and icon rail */
+body[data-layout="sidebar"] .app, body[data-layout="rail"] .app {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top top" "nav main" "nav status";
+}
+body[data-layout="rail"] .app { grid-template-columns: 72px minmax(0, 1fr); }
+body[data-layout="sidebar"] .app > .topbar, body[data-layout="rail"] .app > .topbar { grid-area: top; }
+body[data-layout="sidebar"] .app > .screens, body[data-layout="rail"] .app > .screens { grid-area: main; min-height: 0; }
+body[data-layout="sidebar"] .app > .statusbar, body[data-layout="rail"] .app > .statusbar { grid-area: status; }
+body[data-layout="sidebar"] .tabsbar, body[data-layout="rail"] .tabsbar {
+    grid-area: nav; flex-direction: column; align-items: stretch; gap: 2px; padding: 12px 10px;
+    border-top: 0; border-right: var(--bw) var(--bs, solid) var(--rule); background: var(--head);
+}
+body[data-layout="sidebar"] .tabsbar .navbtns, body[data-layout="rail"] .tabsbar .navbtns { display: none; }
+body[data-layout="sidebar"] .sheettab, body[data-layout="rail"] .sheettab { border-right: 0; border-radius: var(--r); padding: 9px 12px; }
+body[data-layout="sidebar"] .sheettab.on::after, body[data-layout="rail"] .sheettab.on::after { left: 0; right: auto; top: 8px; bottom: 8px; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+body[data-layout="rail"] .sheettab { flex-direction: column; gap: 3px; padding: 9px 2px; font-size: 10.5px; text-align: center; line-height: 1.2; }
+body[data-layout="rail"] .sheettab iconify-icon { font-size: 20px; }
+body.focus[data-layout="sidebar"] .app, body.focus[data-layout="rail"] .app,
+body.nochrome[data-layout="sidebar"] .app, body.nochrome[data-layout="rail"] .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "status"; }
+body[data-layout="rail"] .tabsbar { padding: 12px 5px; }

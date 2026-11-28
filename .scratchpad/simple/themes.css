@@ -1,0 +1,90 @@
+/* Themes besides Analyst (in style.css): Ledger book, plus Treasury, Carbon and Annual report. */
+
+/* Ledger book: bookkeeping paper, red double margin, blue rules, typewriter figures */
+[data-dir="ledger"] {
+    --bg: #dfe3e8; --paper: #fdfdfb; --band: #f1f6fc; --panel: #ffffff; --head: #f3f5f8;
+    --ink: #1c2433; --ink2: #4d586b; --ink3: #8a93a3; --rule: #b9cde6; --grid: #d6e2f1;
+    --primary: #1e3a8a; --primary-2: #284aa8; --on-primary: #fff; --cursor: #b3261e; --hi: #fff1a8; --hi-ink: #3b3000;
+    --good: #2f7d4a; --good-bg: #e0f1e5; --bad: #b3261e; --bad-bg: #f9e0de;
+    --ref1: #1e5bc6; --ref2: #b3261e; --ref3: #6b3fa0; --ref4: #2f7d4a; --ref5: #b86e00; --ref6: #a63d74;
+    --fd: "Source Serif 4", Georgia, serif; --fu: "Public Sans", system-ui, sans-serif; --fm: "Courier Prime", ui-monospace, monospace;
+    --r-sm: 2px; --r: 4px; --r-lg: 4px; --bw: 1px; --shadow: none; --shadow-lg: 0 20px 40px -30px rgba(28, 36, 51, 0.5); --dfw: 600;
+}
+@scope ([data-dir="ledger"]) to (:scope [data-dir]) {
+    .app {
+        background:
+            linear-gradient(90deg, transparent 18px, #e2a6a1 18px, #e2a6a1 19px, transparent 19px, transparent 22px, #e2a6a1 22px, #e2a6a1 23px, transparent 23px) 0 0 / 100% 100% no-repeat,
+            var(--paper);
+        padding-left: 24px;
+    }
+    h1 { font-weight: 600; letter-spacing: -0.02em; }
+    .gt { font-size: 14.5px; }
+    .gt td { border-bottom-color: var(--rule); }
+    .card { border-color: var(--grid); }
+    .node.done { background: var(--paper); color: var(--primary); border: 1.5px solid var(--primary); }
+    .node.done iconify-icon { color: var(--primary); }
+}
+
+/* Treasury: banknote paper. Green-grey stock, bottle-green ink, serif headings, double hairline frames */
+[data-dir="treasury"] {
+    --bg: #e7ebe4; --paper: #f5f7f1; --band: #edf1e8; --panel: #fafbf7; --head: #edf1e8;
+    --ink: #16241c; --ink2: #4b5a50; --ink3: #85928a; --rule: #c7d0c3; --grid: #dce3d8;
+    --primary: #1f4d3a; --primary-2: #2a6149; --on-primary: #f5f7f1; --cursor: #1f4d3a; --hi: #ead9a0; --hi-ink: #3a2e07;
+    --good: #2f6d45; --good-bg: #e0eddc; --bad: #9b2f24; --bad-bg: #f4e0dc;
+    --ref1: #2d5f9a; --ref2: #9b2f24; --ref3: #6b4f8f; --ref4: #2f6d45; --ref5: #a6741a; --ref6: #8f3d64;
+    --fd: "Spectral", Georgia, serif; --fu: "Instrument Sans", system-ui, sans-serif; --fm: "IBM Plex Mono", ui-monospace, monospace;
+    --r-sm: 2px; --r: 3px; --r-lg: 4px; --bw: 1px; --shadow: none; --shadow-lg: 0 1px 0 var(--rule); --dfw: 500;
+}
+@scope ([data-dir="treasury"]) to (:scope [data-dir]) {
+    h1 { letter-spacing: -0.015em; font-weight: 500; }
+    h2, h3 { letter-spacing: 0; font-weight: 500; }
+    .topbar { border-bottom: 3px double var(--rule); }
+    .card, .sp-course, .sp-unit, .sp-side-card, .sp-ex, .l2-list, .lv-ulist, .grid-wrap { box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--grid); }
+    .btn.primary { letter-spacing: 0.01em; }
+    .gt td.num:not(.fcell) { color: #2d5f9a; }
+}
+
+/* Carbon: graph paper. Cool white with a faint grid, carbon-copy blue, Geist */
+[data-dir="carbon"] {
+    --bg: #eceff4; --paper: #fbfcfe; --band: #f3f5f9; --panel: #ffffff; --head: #f3f5f9;
+    --ink: #1d2129; --ink2: #535a66; --ink3: #9097a3; --rule: #d4d9e1; --grid: #e7eaf0;
+    --primary: #2b45c8; --primary-2: #3a55d8; --on-primary: #ffffff; --cursor: #2b45c8; --hi: #fff0a3; --hi-ink: #3a3000;
+    --good: #18794e; --good-bg: #ddf3e6; --bad: #c0362c; --bad-bg: #fbe3e0;
+    --ref1: #2b45c8; --ref2: #d0532a; --ref3: #7a4cc2; --ref4: #18794e; --ref5: #b7790f; --ref6: #c03a7a;
+    --fd: "Geist", system-ui, sans-serif; --fu: "Geist", system-ui, sans-serif; --fm: "Geist Mono", ui-monospace, monospace;
+    --r-sm: 3px; --r: 6px; --r-lg: 8px; --bw: 1px; --shadow: none; --shadow-lg: 0 1px 2px rgba(29, 33, 41, 0.06); --dfw: 600;
+}
+@scope ([data-dir="carbon"]) to (:scope [data-dir]) {
+    .app > .screens {
+        background-color: var(--paper);
+        background-image: linear-gradient(color-mix(in srgb, var(--grid) 70%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--grid) 70%, transparent) 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+    h1 { letter-spacing: -0.035em; }
+    h2 { letter-spacing: -0.02em; }
+    .sp-course-f, .sp-unit-f, .sp-left { border-top-style: dashed; }
+    .sp-wallh { border-bottom-style: dashed; }
+    .card, .sp-course, .sp-unit, .sp-side-card { box-shadow: 0 1px 2px rgba(29, 33, 41, 0.05); }
+}
+
+/* Annual report: white pages, ink rules instead of boxes, an ochre cursor as the one accent */
+[data-dir="annual"] {
+    --bg: #f1f0ec; --paper: #ffffff; --band: #f7f6f2; --panel: #ffffff; --head: #f7f6f2;
+    --ink: #1f2328; --ink2: #5d6168; --ink3: #9a9ea5; --rule: #d9d7d1; --grid: #e9e7e2;
+    --primary: #1f2328; --primary-2: #3a3f46; --on-primary: #ffffff; --cursor: #b7791f; --hi: #f4e3b5; --hi-ink: #3d2b00;
+    --good: #2e7d4f; --good-bg: #e2f1e7; --bad: #b3361f; --bad-bg: #f8e3de;
+    --ref1: #2f5fa3; --ref2: #b3361f; --ref3: #6c4fa0; --ref4: #2e7d4f; --ref5: #b7791f; --ref6: #a63c72;
+    --fd: "Inter Tight", system-ui, sans-serif; --fu: "Inter Tight", system-ui, sans-serif; --fm: "IBM Plex Mono", ui-monospace, monospace;
+    --r-sm: 0px; --r: 0px; --r-lg: 0px; --bw: 1px; --shadow: none; --shadow-lg: none; --dfw: 700;
+}
+@scope ([data-dir="annual"]) to (:scope [data-dir]) {
+    h1 { letter-spacing: -0.04em; font-size: 40px; }
+    h2 { letter-spacing: -0.02em; }
+    .sp-course, .sp-unit, .sp-side-card, .card { border: 0; border-top: 2px solid var(--ink); background: transparent; padding-left: 2px; padding-right: 2px; }
+    .sp-ex, .l2-list, .lv-ulist { border: 0; border-top: 2px solid var(--ink); background: transparent; }
+    .sp-search { border: 0; border-bottom: 1px solid var(--ink); background: transparent; border-radius: 0; }
+    .sp-seg { border-color: var(--ink); }
+    .btn { border-color: var(--ink); }
+    .chip { border-radius: 0; }
+    .tabsbar { background: var(--paper); }
+}

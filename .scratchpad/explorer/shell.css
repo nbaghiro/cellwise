@@ -1,0 +1,33 @@
+/* Shell: explorer bar groups, top bar menus, chrome-less screens */
+/* One slim explorer bar; the app fills the rest of the window */
+.xbar { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 14px; height: 36px; padding: 0 12px; overflow-x: auto; }
+.xbar .grp { flex-wrap: nowrap; }
+.xbar .grp + .grp { border-left: 1px solid #333; padding-left: 14px; }
+.xbar select { background: #222; color: #fff; border: 1px solid #3a3a3a; border-radius: 4px; padding: 3px 6px; font: 12px system-ui, sans-serif; margin: 0 2px; }
+#x-prev, #x-next { font-size: 15px; line-height: 1; padding: 2px 7px; }
+.stage { padding: 0; }
+.app, [data-dir] .app { max-width: none; min-height: calc(100vh - 36px); border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+
+.menuwrap { position: relative; }
+.iconbtn { border: 0; background: transparent; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r); color: var(--ink2); position: relative; font-size: 18px; }
+.iconbtn:hover { background: var(--head); }
+.iconbtn .dot { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+.avbtn { border: 0; background: transparent; display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 3px; border-radius: 99px; color: var(--ink2); }
+.avbtn:hover { background: var(--head); }
+.avbtn .role { font-size: 13px; font-weight: 600; color: var(--ink); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; background: var(--panel); border: var(--bw) var(--bs, solid) var(--rule); border-radius: var(--r); box-shadow: var(--shadow-lg), 0 12px 30px -12px rgba(0,0,0,.25); padding: 6px; }
+.menu-h { font-weight: 700; font-size: 13px; padding: 8px 10px 6px; }
+.menu-i { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; text-align: left; padding: 8px 10px; border-radius: var(--r-sm); font-size: 13.5px; color: var(--ink); }
+.menu-i:hover { background: var(--head); }
+.menu-i iconify-icon { font-size: 16px; color: var(--ink2); flex: none; }
+.menu-i span:first-of-type { flex: 1; }
+.menu-sep { height: 1px; background: var(--grid); margin: 6px 4px; }
+.brand[role="button"] { cursor: pointer; }
+
+body.nochrome .topbar, body.nochrome .tabsbar, body.nochrome .statusbar.app-status { display: none; }
+body.nochrome .app { min-height: 0; }
+
+.rowlink { cursor: pointer; }
+.rowlink:hover td, .rowlink:hover { background-color: color-mix(in srgb, var(--primary) 6%, transparent); }
+.screen { min-height: 0; }
+body.teacher .topbar .stat { display: none; }

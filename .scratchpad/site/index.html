@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellwise</title>
+<meta name="description" content="Short Excel exercises in a real sheet, checked on the result. Every unit is open, and each exercise you finish earns a badge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+<style>
+/* Cellwise site, in the app's look: light paper, navy, Manrope and Roboto Mono, hairline rules,
+   small corners, the selection yellow as the one accent. The real app is the picture. */
+:root, body {
+    --t1: var(--ink); --t2: var(--ink2); --t3: var(--ink3); --line: var(--grid); --line2: var(--rule);
+    --disp: "Manrope", system-ui, sans-serif; --body: "Manrope", system-ui, sans-serif; --mono: "Roboto Mono", ui-monospace, monospace;
+}
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+h1, h2, h3 { font-family: var(--disp); margin: 0; letter-spacing: -0.035em; font-weight: 800; }
+code { font: 13px var(--mono); background: var(--head); border: 1px solid var(--grid); padding: 1px 5px; border-radius: 3px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: var(--r); font: 700 15px var(--body); border: 1px solid var(--rule); color: var(--ink); background: var(--panel); transition: background .15s, border-color .15s; }
+.btn:hover { border-color: var(--ink3); }
+.btn.solid { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn.solid:hover { background: var(--primary-2); }
+
+/* nav */
+nav.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--paper) 88%, transparent); border-bottom: 1px solid transparent; transition: border-color .2s; }
+nav.top.scrolled { border-bottom-color: var(--grid); }
+nav.top .wrap { display: flex; align-items: center; gap: 30px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--disp); letter-spacing: -0.02em; }
+.mark { width: 22px; height: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border: 1.5px solid var(--ink); border-radius: 3px; }
+.mark i { background: var(--grid); }
+.mark i:nth-child(4) { background: var(--primary); }
+nav.top .links { display: flex; gap: 26px; font-size: 14.5px; font-weight: 600; color: var(--ink2); }
+nav.top .links a:hover { color: var(--ink); }
+nav.top .right { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+nav.top .right .btn { height: 38px; padding: 0 16px; font-size: 14px; }
+
+/* hero: left aligned, lots of air, one line under the headline */
+.hero { padding: 150px 0 0; }
+.hero h1 { font-size: 68px; line-height: 1.04; letter-spacing: -0.045em; font-weight: 700; max-width: 940px; }
+.hero-row { display: flex; align-items: baseline; justify-content: space-between; gap: 32px; margin-top: 30px; }
+.hero p.sub { font-size: 18px; color: var(--ink2); margin: 0; max-width: 640px; }
+
+
+/* background: the hero is a faint live sheet. The cell under the pointer is selected, and
+   coloured reference boxes come and go the way Excel colours a formula's ranges. */
+.hero { position: relative; isolation: isolate; }
+body[data-bg="sheet"] .hero::before { content: ""; position: absolute; left: 0; right: 0; top: -64px; height: 760px; z-index: -2; pointer-events: none;
+    background: radial-gradient(520px 320px at 8% 12%, rgba(47, 95, 143, .10), transparent 70%), radial-gradient(480px 300px at 92% 30%, rgba(162, 75, 42, .08), transparent 70%), radial-gradient(520px 280px at 70% 2%, rgba(253, 230, 138, .35), transparent 70%); }
+.hero-bg { position: absolute; left: 0; top: -64px; width: 100%; height: calc(100% + 64px - 280px); z-index: -1; pointer-events: none; }
+.hero .wrap, .stage { position: relative; }
+.stage::before { content: ""; position: absolute; left: 4%; right: 4%; top: 18%; bottom: -6%; z-index: -1; filter: blur(70px); opacity: .7;
+    background: radial-gradient(40% 50% at 12% 70%, #2f5f8f, transparent 70%), radial-gradient(35% 45% at 38% 95%, #16706a, transparent 70%), radial-gradient(35% 45% at 66% 92%, #8c6a1c, transparent 70%), radial-gradient(40% 50% at 90% 68%, #a24b2a, transparent 70%); }
+.floats { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.floats span { position: absolute; animation: bob 7s ease-in-out infinite; }
+.floats span:nth-child(2) { animation-duration: 8.5s; animation-delay: -2s; }
+.floats span:nth-child(3) { animation-duration: 6.5s; animation-delay: -4s; }
+.floats span:nth-child(4) { animation-duration: 9s; animation-delay: -1s; }
+.floats .bdg { filter: drop-shadow(0 8px 16px rgba(11, 31, 51, .14)); }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 4deg)); } }
+.win { position: relative; z-index: 1; }
+@media (max-width: 1000px) { .floats { display: none; } }
+@media (prefers-reduced-motion: reduce) { .floats span { animation: none; } }
+
+
+/* background options, switched with the control at the bottom right (data-bg on body) */
+.bgl { position: absolute; left: 0; right: 0; top: -64px; height: calc(100% + 64px - 300px); z-index: -1; pointer-events: none; overflow: hidden; }
+.floats { display: none; }
+body[data-bg="sheet"] .hero-bg, body[data-bg="navylive"] .hero-bg, body[data-bg="sheet"] .floats, body[data-bg="stamps"] .floats { display: block; }
+.stage::before { display: none; }
+body[data-bg="sheet"] .stage::before, body[data-bg="mesh"] .stage::before { display: block; }
+
+/* navy: the hero is the app's primary colour, the preview straddles the edge */
+body.band .bgl { background: var(--bandc); height: calc(100% + 64px - 380px); }
+body.band .bgl::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 92px 28px; background-position: var(--gx, 0) 0; mask-image: linear-gradient(180deg, #000 30%, transparent); }
+body.band .hero h1 { color: #fff; }
+body.band .hero p.sub { color: #c6d4e6; }
+body.band nav.top:not(.scrolled) { background: var(--bandn, var(--bandc)); }
+body.band nav.top:not(.scrolled) .brand, body.band nav.top:not(.scrolled) .links a, body.band nav.top:not(.scrolled) .right > a:not(.btn) { color: #fff !important; }
+body.band nav.top:not(.scrolled) .mark { border-color: #fff; }
+body.band nav.top:not(.scrolled) .btn.solid { background: #fff; color: var(--bandt, var(--primary)); border-color: #fff; }
+
+/* ruled: the page is framed like a sheet, column letters on top and row numbers down the side */
+body[data-bg="ruled"] .bgl { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 92px 28px; background-position: 40px 64px; mask-image: linear-gradient(180deg, #000 40%, transparent); }
+.ruler-top, .ruler-side { display: none; position: absolute; font: 500 11px var(--mono); color: var(--ink3); background: var(--head); }
+body[data-bg="ruled"] .ruler-top, body[data-bg="ruled"] .ruler-side { display: block; }
+.ruler-top { left: 40px; right: 0; top: 64px; height: 24px; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+.ruler-top span { display: inline-block; width: 92px; text-align: center; line-height: 24px; border-right: 1px solid var(--grid); }
+.ruler-top span.on { background: color-mix(in srgb, var(--primary) 14%, var(--head)); color: var(--primary); font-weight: 700; }
+.ruler-side { left: 0; top: 88px; width: 40px; bottom: 0; border-right: 1px solid var(--rule); }
+.ruler-side span { display: block; height: 28px; line-height: 28px; text-align: center; border-bottom: 1px solid var(--grid); }
+.ruler-side span.on { background: color-mix(in srgb, var(--primary) 14%, var(--head)); color: var(--primary); font-weight: 700; }
+
+/* mesh: soft blobs in unit colours drifting behind the hero */
+.blob { display: none; position: absolute; border-radius: 50%; filter: blur(70px); opacity: .32; animation: drift 18s ease-in-out infinite alternate; }
+body[data-bg="mesh"] .blob { display: block; }
+@keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 30px) scale(1.12); } 100% { transform: translate(-40px, 50px) scale(.95); } }
+
+/* highlighter: dotted paper and a yellow highlight drawn across the key words */
+body[data-bg="highlighter"] .bgl { background-image: radial-gradient(var(--rule) 1px, transparent 1.4px); background-size: 22px 22px; mask-image: radial-gradient(ellipse 70% 80% at 50% 30%, #000 30%, transparent 80%); }
+.hero h1 .hl { background: linear-gradient(transparent 58%, var(--hi) 58%, var(--hi) 92%, transparent 92%) no-repeat 0 0 / 0% 100%; }
+body[data-bg="highlighter"] .hero h1 .hl { animation: hl .9s .6s cubic-bezier(.6, 0, .2, 1) forwards; }
+@keyframes hl { to { background-size: 100% 100%; } }
+
+/* formula: a large ghost formula with a blinking caret behind the hero */
+.ghost { display: none; position: absolute; right: -2%; top: 92px; font: 500 220px/1 var(--mono); letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 1.5px var(--grid); white-space: nowrap; }
+.ghost i { display: inline-block; width: 8px; height: 190px; background: var(--cursor); opacity: .5; vertical-align: -18px; margin-left: 10px; animation: blink 1.1s steps(1) infinite; }
+body[data-bg="formula"] .ghost { display: block; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* stamps: a faint wallpaper of postmarks, fading out towards the preview */
+.wall { display: none; position: absolute; inset: -40px; transform: rotate(-8deg); display: none; flex-wrap: wrap; gap: 34px 40px; padding: 30px; opacity: .22; mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, transparent 25%, #000 60%); }
+body[data-bg="stamps"] .wall { display: flex; }
+
+body.band .hero-bg { display: block; height: calc(100% + 64px - 380px); }
+body[data-bg="navy"], body[data-bg="navylive"] { --bandc: #0b3d6e; --bandt: #0b3d6e; }
+body[data-bg="ink"] { --bandc: #0b1f33; --bandt: #0b1f33; }
+body[data-bg="green"] { --bandc: #1f4d3a; --bandt: #1f4d3a; }
+body[data-bg="cobalt"] { --bandc: #2b45c8; --bandt: #2b45c8; }
+body[data-bg="dusk"] { --bandc: linear-gradient(165deg, #0b3d6e 20%, #0f5a6e 65%, #16706a); --bandn: #0b3d6e; --bandt: #0b3d6e; }
+/* cells in the background can be selected by dragging, like a sheet */
+.hero { cursor: cell; user-select: none; -webkit-user-select: none; }
+.hero .win, .hero .win * { cursor: default; }
+
+
+/* each band carries its app theme: Treasury for green, Carbon for cobalt, a darker primary for ink */
+body[data-bg="green"] { --bg: #e7ebe4; --paper: #f5f7f1; --band: #edf1e8; --panel: #fafbf7; --head: #edf1e8; --ink: #16241c; --ink2: #4b5a50; --ink3: #85928a; --rule: #c7d0c3; --grid: #dce3d8; --primary: #1f4d3a; --primary-2: #2a6149; --cursor: #1f4d3a; --hi: #ead9a0; --hi-ink: #3a2e07; --good: #2f6d45; --good-bg: #e0eddc; }
+body[data-bg="cobalt"] { --bg: #eceff4; --paper: #fbfcfe; --band: #f3f5f9; --panel: #ffffff; --head: #f3f5f9; --ink: #1d2129; --ink2: #535a66; --ink3: #9097a3; --rule: #d4d9e1; --grid: #e7eaf0; --primary: #2b45c8; --primary-2: #3a55d8; --cursor: #2b45c8; --hi: #fff0a3; --hi-ink: #3a3000; --good: #18794e; --good-bg: #ddf3e6; }
+body[data-bg="ink"] { --primary: #0b1f33; --primary-2: #1d3550; --cursor: #0b1f33; }
+body[data-bg="green"] .gt td.num:not(.fcell) { color: #2d5f9a; }
+body[data-bg="cobalt"] .gt td.num:not(.fcell) { color: #2b45c8; }
+
+/* switcher (not part of the design) */
+.bgsw { position: fixed; right: 14px; bottom: 14px; z-index: 99; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: #111; box-shadow: 0 6px 20px rgba(0,0,0,.25); font: 500 12px/1 system-ui, sans-serif; }
+.bgsw span { color: #888; padding: 7px 8px 7px 10px; }
+.bgsw button { border: 0; background: transparent; color: #bbb; padding: 7px 10px; border-radius: 99px; cursor: pointer; }
+.bgsw button:hover { color: #fff; }
+.bgsw button.on { background: #fff; color: #111; }
+@media (prefers-reduced-motion: reduce) { .blob, .ghost i { animation: none; } body[data-bg="highlighter"] .hero h1 .hl { animation: none; background-size: 100% 100%; } }
+
+/* product window, flat */
+.stage { margin: 72px auto 0; max-width: 1200px; padding: 0 32px; }
+.win { border-radius: var(--r-lg); border: 1px solid var(--rule); background: var(--panel); overflow: hidden; box-shadow: 0 1px 2px rgba(11, 31, 51, .06), 0 30px 70px -36px rgba(11, 31, 51, .35); }
+.win-bar { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--head); border-bottom: 1px solid var(--grid); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+.win-bar span { margin: 0 auto; font: 500 12px var(--mono); color: var(--ink3); background: var(--panel); border: 1px solid var(--grid); border-radius: 3px; padding: 2px 60px; }
+.win-frame { position: relative; height: 0; padding-bottom: 60%; overflow: hidden; }
+.win-frame iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 864px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+/* sections */
+section.s { padding: 140px 0 0; }
+.s-head { max-width: 720px; }
+.s-head.center { margin: 0 auto; text-align: center; }
+.s-head .k { font: 500 13px var(--mono); color: var(--primary); }
+.s-head h2 { font-size: 50px; line-height: 1.05; letter-spacing: -0.04em; margin-top: 12px; }
+.s-head p { font-size: 18px; color: var(--ink2); margin: 16px 0 0; }
+
+/* bento */
+.bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 52px; }
+.card { position: relative; grid-column: span 2; border-radius: var(--r-lg); background: var(--panel); border: 1px solid var(--grid); overflow: hidden; display: flex; flex-direction: column; min-height: 370px; transition: border-color .15s; }
+.card:hover { border-color: var(--rule); }
+.card.w3 { grid-column: span 3; }
+.card.w4 { grid-column: span 4; }
+.card .vis { flex: 1; display: grid; place-items: center; padding: 28px; position: relative; background: var(--band); border-bottom: 1px solid var(--grid); }
+.card .txt { padding: 22px 26px 26px; }
+.card h3 { font-size: 20px; letter-spacing: -0.02em; }
+.card p { margin: 6px 0 0; color: var(--ink2); font-size: 15px; max-width: 460px; }
+
+/* check visual */
+.chk { width: 100%; max-width: 520px; display: grid; gap: 10px; font: 14px var(--mono); }
+.chk-row { display: grid; grid-template-columns: 110px 1fr 1fr 1.2fr 34px; align-items: center; border: 1px solid var(--rule); border-radius: var(--r); background: var(--panel); overflow: hidden; transition: background .3s; }
+.chk-row > span { padding: 11px 14px; border-right: 1px solid var(--grid); white-space: nowrap; }
+.chk-row > span:first-child { color: var(--ink2); font-size: 12.5px; background: var(--head); }
+.chk-row .v { color: #1d4ed8; text-align: right; transition: background .3s; }
+.chk-row .v.flip { background: color-mix(in srgb, var(--hi) 55%, var(--panel)); }
+.chk-row .r { text-align: right; }
+.chk-row .st { display: grid; place-items: center; border-right: 0; font-size: 18px; }
+.chk-row.ok .r, .chk-row.ok .st { color: var(--good); }
+.chk-row.ok .r { background: var(--good-bg); }
+.chk-row.bad .r, .chk-row.bad .st { color: var(--bad); }
+.chk-row.bad .r { background: var(--bad-bg); }
+.chk-h { display: grid; grid-template-columns: 110px 1fr 1fr 1.2fr 34px; font-size: 11.5px; color: var(--ink3); padding: 0 1px; }
+.chk-h span { padding: 0 14px; }
+.chk-h span:nth-child(n+2) { text-align: right; }
+.chk-note { font: 12.5px var(--mono); color: var(--ink3); text-align: center; margin-top: 4px; }
+
+/* units visual */
+.uchips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; }
+.uchip { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: var(--r); border: 1px solid var(--grid); background: var(--panel); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; }
+.uchip iconify-icon { color: var(--uc); font-size: 16px; flex: none; }
+.uchip.go { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* keys visual */
+.keyseq { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.keyseq .row { display: flex; align-items: center; gap: 14px; opacity: .45; transition: opacity .3s; }
+.keyseq .row.on { opacity: 1; }
+.keyseq .kbd { min-width: 48px; height: 48px; font-size: 15px; border-radius: 8px; border-bottom-width: 4px; padding: 0 12px; transition: transform .1s, background .2s; }
+.keyseq .row.on .kbd { background: var(--hi); color: var(--hi-ink); border-color: var(--ink); transform: translateY(2px); }
+.keyseq .row span.l { font-size: 14px; color: var(--ink2); font-weight: 600; }
+
+/* badges visual */
+.bstack { position: relative; width: 100%; max-width: 330px; height: 200px; }
+.bstack .bdg { filter: drop-shadow(0 6px 12px rgba(11, 31, 51, .12)); }
+
+/* hints visual */
+.hints { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 8px; }
+.hint { display: flex; gap: 14px; align-items: flex-start; padding: 12px 16px; border-radius: var(--r); border: 1px solid var(--grid); background: var(--panel); font-size: 14.5px; color: var(--ink2); }
+.hint b { color: var(--ink); display: block; font-size: 13px; margin-bottom: 2px; }
+.hint em { font: normal 12px var(--mono); color: var(--ink3); padding-top: 2px; flex: none; width: 16px; }
+.hint:nth-child(2) { margin-left: 24px; }
+.hint:nth-child(3) { margin-left: 48px; border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+
+/* os visual */
+.os { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.os .row { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--ink2); font-weight: 600; }
+.os-toggle { display: flex; padding: 3px; border-radius: var(--r); border: 1px solid var(--rule); background: var(--panel); font-size: 13.5px; }
+.os-toggle button { border: 0; background: transparent; color: var(--ink2); padding: 6px 18px; border-radius: 3px; font-weight: 600; }
+.os-toggle button.on { background: var(--primary); color: #fff; }
+
+/* try it */
+.try { margin-top: 52px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; border-radius: var(--r-lg); border: 1px solid var(--rule); background: var(--panel); overflow: hidden; box-shadow: var(--shadow-lg); }
+.try-sheet { padding: 28px; border-right: 1px solid var(--grid); background: var(--band); }
+.try-side { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+.try-side .k { font: 500 12.5px var(--mono); color: var(--ink3); }
+.try-side h3 { font-size: 26px; }
+.try-side p { margin: 0; color: var(--ink2); font-size: 15.5px; }
+.try-status { margin-top: auto; display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: var(--r); border: 1px solid var(--grid); background: var(--band); font-size: 14.5px; color: var(--ink2); min-height: 76px; }
+.try-status iconify-icon { font-size: 20px; color: var(--ink3); flex: none; }
+.try-status.ok { background: var(--good-bg); border-color: transparent; color: var(--good); }
+.try-status.ok a { color: var(--primary); font-weight: 700; }
+.try-status .bdg { animation: stampin .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes stampin { from { transform: scale(1.8) rotate(-12deg); opacity: 0; } }
+.gt td.goal { outline: 2px dashed var(--cursor); outline-offset: -4px; background: color-mix(in srgb, var(--hi) 45%, var(--panel)); }
+
+/* units list */
+.ulist { margin-top: 52px; display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 48px; border-top: 1px solid var(--rule); }
+.urow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 6px; border-bottom: 1px solid var(--grid); transition: background .15s; }
+.urow:hover { background: var(--band); }
+.urow b { font: 700 16.5px var(--disp); letter-spacing: -0.01em; display: block; }
+.urow small { color: var(--ink2); font-size: 14px; }
+.urow em { font: normal 12.5px var(--mono); color: var(--ink3); text-align: right; white-space: nowrap; }
+
+/* pricing */
+.plans { margin-top: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: stretch; }
+.plan { border-radius: var(--r-lg); border: 1px solid var(--grid); background: var(--panel); padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.plan.hi { border: 2px solid var(--primary); box-shadow: var(--shadow-lg); }
+.plan h3 { font-size: 18px; letter-spacing: -0.01em; }
+.plan .p { font: 800 46px/1 var(--disp); letter-spacing: -0.04em; }
+.plan .p small { font: 500 14px var(--body); color: var(--ink2); letter-spacing: 0; margin-left: 6px; }
+.plan > p { margin: 0; color: var(--ink2); font-size: 15px; }
+.plan ul { list-style: none; margin: 8px 0 18px; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 14.5px; color: var(--ink2); flex: 1; }
+.plan li { display: flex; gap: 10px; }
+.plan li iconify-icon { color: var(--good); margin-top: 4px; flex: none; }
+.plan .btn { justify-content: center; }
+
+/* faq */
+.faq { max-width: 800px; margin: 52px auto 0; border-top: 1px solid var(--rule); }
+.faq details { border-bottom: 1px solid var(--grid); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 20px 4px; font: 700 17px var(--disp); letter-spacing: -0.01em; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary iconify-icon { color: var(--ink3); transition: transform .2s; }
+.faq details[open] summary iconify-icon { transform: rotate(45deg); }
+.faq details p { margin: 0 4px 20px; color: var(--ink2); }
+
+/* closing call to action and footer, full width in the primary colour */
+.end { margin-top: 140px; background: var(--bandn, var(--primary)); color: #fff; position: relative; overflow: hidden; }
+.end::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .06) 1px, transparent 1px); background-size: 92px 28px; background-position: var(--gx, 0) 0; mask-image: linear-gradient(180deg, #000, transparent 70%); pointer-events: none; }
+.end > * { position: relative; }
+.close { text-align: center; padding: 120px 32px 110px; }
+.close h2 { font-size: 56px; line-height: 1.04; letter-spacing: -0.04em; max-width: 760px; margin: 0 auto; }
+.close p { color: rgba(255, 255, 255, .72); font-size: 18px; margin: 18px auto 0; max-width: 560px; }
+.close .cta { display: flex; gap: 10px; justify-content: center; margin-top: 32px; }
+.end .btn.solid { background: #fff; color: var(--bandt, var(--primary)); border-color: #fff; }
+.end .btn:not(.solid) { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .4); }
+.foot { padding-top: 56px; padding-bottom: 40px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.foot-cols { display: grid; grid-template-columns: 1.6fr repeat(5, 1fr); gap: 32px; }
+.foot-brand .brand { color: #fff; }
+.foot-brand .mark { border-color: #fff; }
+.foot-brand .mark i { background: rgba(255, 255, 255, .25); }
+.foot-brand .mark i:nth-child(4) { background: #fff; }
+.foot-brand p { margin: 14px 0 0; color: rgba(255, 255, 255, .62); font-size: 14px; max-width: 240px; }
+.foot nav { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.foot nav b { font-size: 13px; color: #fff; margin-bottom: 4px; }
+.foot nav a { color: rgba(255, 255, 255, .66); }
+.foot nav a:hover { color: #fff; }
+.foot-base { display: flex; gap: 24px; align-items: center; margin-top: 56px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 13px; color: rgba(255, 255, 255, .55); }
+.foot-base .sp { flex: 1; }
+@media (max-width: 1000px) {
+    .foot-cols { grid-template-columns: repeat(2, 1fr); }
+    .foot-brand { grid-column: 1 / -1; }
+    .foot-base { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .close { padding: 80px 16px; }
+}
+
+/* entrance: one sequence on load */
+.in { opacity: 0; transform: translateY(12px); animation: rise .7s cubic-bezier(.2, .7, .2, 1) forwards; }
+.in.d1 { animation-delay: .06s; } .in.d2 { animation-delay: .14s; } .in.d3 { animation-delay: .22s; } .in.d4 { animation-delay: .36s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+@media (max-width: 1000px) {
+    .wrap, .stage { padding: 0 16px; }
+    .hero { padding-top: 72px; }
+    .hero h1 { font-size: 42px; }
+    .hero-row { flex-direction: column; gap: 14px; }
+    .hero p.sub { font-size: 17px; }
+    .s-head h2, .close h2 { font-size: 34px; }
+    section.s { padding-top: 96px; }
+    .bento { grid-template-columns: 1fr; }
+    .card, .card.w3, .card.w4 { grid-column: auto; min-height: 0; }
+    .try, .plans, .ulist { grid-template-columns: minmax(0, 1fr); }
+    .try-sheet { border-right: 0; border-bottom: 1px solid var(--grid); overflow-x: auto; }
+    .chk-row, .chk-h { grid-template-columns: 70px 1fr 1fr 1.1fr 30px; font-size: 12px; }
+    nav.top .links { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .in { opacity: 1; transform: none; animation: none; } }
+</style>
+</head>
+<body>
+<nav class="top" id="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</a>
+    <div class="links"><a href="#features">How it works</a><a href="#units">Exercises</a><a href="#pricing">Pricing</a></div>
+    <div class="right"><a href="../app/index.html" style="font-size:14.5px;font-weight:600;color:var(--ink2)">Log in</a><a class="btn solid" href="../app/index.html">Start for free</a></div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="bgl" id="bgl" aria-hidden="true"></div>
+  <canvas class="hero-bg" id="bg" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="in d1">Excel practice in a <span class="hl">real sheet</span>, one short exercise at a time</h1>
+    <div class="hero-row in d2"><p class="sub" id="sub"></p></div>
+  </div>
+  <div class="stage in d3" id="stage">
+    <div class="floats" id="floats" aria-hidden="true"></div>
+    <div class="win" id="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>cellwise</span></div>
+      <div class="win-frame" id="frame"><iframe id="tour" src="../simple/index.html?embed=1&amp;tour=1" title="The Cellwise app, running a short tour" tabindex="-1" loading="eager"></iframe></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="s" id="features">
+    <div class="s-head"><div class="k">How it works</div><h2>Built like the tool you're learning</h2><p>Each exercise is a few minutes long and runs in a sheet with Excel's formulas, references and shortcuts. You work the way you would at your desk.</p></div>
+    <div class="bento">
+      <div class="card w4"><div class="vis dk"><div class="chk" id="chk"></div></div><div class="txt"><h3>Checked on the result</h3><p>Your formula runs again with new inputs. If the answer follows them, it passes, whichever correct method you used. A typed-in number stays put, so it doesn't.</p></div></div>
+      <div class="card"><div class="vis"><div class="uchips" id="uchips"></div></div><div class="txt"><h3>Every unit is open</h3><p>Start with lookups or PivotTables if that's what you need this week. Courses suggest a route, and you can ignore them.</p></div></div>
+      <div class="card"><div class="vis dk"><div class="keyseq" id="keyseq"></div></div><div class="txt"><h3>The same keys as Excel</h3><p>Exercises teach the shortcut along with the formula, so the habits carry over.</p></div></div>
+      <div class="card"><div class="vis dk"><div class="bstack" id="bstack"></div></div><div class="txt"><h3>A badge for each exercise</h3><p>A postmark in the unit's colour, dated the day you earned it. Finish a unit or a course for its stamp.</p></div></div>
+      <div class="card"><div class="vis dk"><div class="os" id="os"></div></div><div class="txt"><h3>Mac or Windows</h3><p>Pick your keyboard once. Hints and shortcuts follow it everywhere.</p></div></div>
+      <div class="card w3"><div class="vis"><div class="hints" id="hints"></div></div><div class="txt"><h3>Hints in three steps</h3><p>A nudge, then a more specific hint, then the answer. You decide when to ask, and the badge is yours either way.</p></div></div>
+      <div class="card w3"><div class="vis dk" id="caseVis"></div><div class="txt"><h3>Cases at the end of a unit</h3><p>A longer task with a messy sheet and a short brief, so you practise picking the method as well as writing it.</p></div></div>
+    </div>
+  </section>
+
+  <section class="s" id="try">
+    <div class="s-head"><div class="k">Try one</div><h2>This is a real exercise</h2><p>Click D2, type a formula and press Enter. It's checked the same way as every exercise in the app.</p></div>
+    <div class="try">
+      <div class="try-sheet dk"><div id="trygrid"></div></div>
+      <div class="try-side">
+        <span class="k">Formulas, exercise 1</span>
+        <h3>Subtotal for one row</h3>
+        <p>In <code>D2</code>, multiply the price by the quantity. Type <code>=</code>, click <code>B2</code>, type <code>*</code>, click <code>C2</code> and press Enter.</p>
+        <div class="try-status" id="trystatus"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="units">
+    <div class="s-head"><div class="k">Exercises</div><h2 id="units-h"></h2><p>From moving around the grid to building models other people can check. Each unit ends with its own stamp.</p></div>
+    <div class="ulist" id="ulist"></div>
+  </section>
+
+  <section class="s" id="pricing">
+    <div class="s-head center"><div class="k">Pricing</div><h2>Start free, upgrade when you want more</h2><p>Every plan opens all the exercises it includes from the first day. You keep your badges whatever you choose.</p></div>
+    <div class="plans" id="plans"></div>
+    <div class="faq" id="faq" style="scroll-margin-top:90px"></div>
+  </section>
+
+</main>
+
+<section class="end">
+  <div class="close wrap">
+    <h2>Open any exercise and start</h2>
+    <p>The Excel starter course is free, and so is the first exercise of every unit.</p>
+    <div class="cta"><a class="btn solid" href="../app/index.html">Start for free</a><a class="btn" href="#pricing">See pricing</a></div>
+  </div>
+  <footer class="foot wrap">
+    <div class="foot-cols">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><span class="mark"><i></i><i></i><i></i><i></i></span>Cellwise</a>
+        <p>Short Excel exercises in a real sheet, checked on the result.</p>
+      </div>
+      <nav><b>Product</b><a href="#features">How it works</a><a href="#units">Exercises</a><a href="#try">Try one</a><a href="#pricing">Pricing</a><a href="../app/index.html">Log in</a></nav>
+      <nav id="foot-courses"><b>Courses</b></nav>
+      <nav><b>Learn</b><a href="../app/index.html?screen=reference">Function reference</a><a href="../app/index.html?screen=reference">Keyboard shortcuts</a><a href="../app/index.html?screen=badges">Badges</a><a href="#faq">Questions</a></nav>
+      <nav><b>Teams</b><a href="#pricing">Teams plan</a><a href="../app/index.html?screen=class">Set up a class</a><a href="#pricing">Schools</a></nav>
+      <nav><b>Company</b><a href="#">About</a><a href="#">Contact</a><a href="#">Privacy</a><a href="#">Terms</a></nav>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 GalleoApp, Inc.</span>
+      <span class="sp"></span>
+      <span>Cellwise is practice for Microsoft Excel. It isn't made by or affiliated with Microsoft.</span>
+    </div>
+  </footer>
+</section>
+
+<script src="../simple/engine.js"></script>
+<script src="../simple/data.js"></script>
+<script src="kit.js"></script>
+<script>
+const mac = isMac();
+$("#sub").textContent = `${KIT.total()} exercises from cell basics to Power Query, all open from the start. Finish one and you keep its badge.`;
+$("#units-h").textContent = `${SP.units.length} units, ${KIT.total()} exercises`;
+
+/* nav border, window tilt that settles as you scroll, iframe scale */
+const nav = $("#nav"), win = $("#win"), frame = $("#frame"), ifr = $("#tour");
+const fit = () => { ifr.style.transform = `scale(${frame.clientWidth / 1440})`; };
+const onScroll = () => nav.classList.toggle("scrolled", scrollY > 8);
+addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", () => { fit(); onScroll(); });
+fit(); onScroll();
+
+
+
+
+/* background options */
+(() => {
+    const OPTS = [["plain", "Plain"], ["navy", "Navy"], ["navylive", "Navy + live"], ["ink", "Ink"], ["green", "Green"], ["cobalt", "Cobalt"], ["dusk", "Dusk"], ["ruled", "Ruled"], ["mesh", "Colour"], ["highlighter", "Highlighter"], ["formula", "Formula"], ["stamps", "Stamps"], ["sheet", "Live sheet"]];
+    const L = $("#bgl");
+    const cols = ["#2f5f8f", "#16706a", "#8c6a1c", "#a24b2a", "#5a5f8f"];
+    L.innerHTML = `<div class="ruler-top">${Array.from({ length: 26 }, (_, i) => `<span>${String.fromCharCode(65 + i)}</span>`).join("")}</div>
+      <div class="ruler-side">${Array.from({ length: 40 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div>
+      ${[[ -6, 4, 520], [62, -4, 460], [30, 30, 420], [82, 34, 380], [8, 46, 360]].map(([x, y, d], i) => `<span class="blob" style="left:${x}%;top:${y}%;width:${d}px;height:${d}px;background:${cols[i]};animation-delay:${-i * 4}s"></span>`).join("")}
+      <div class="ghost">=SUM(<i></i></div>
+      <div class="wall">${SP.exercises.slice(0, 72).map((e, i) => badge("ex", { icon: e.icon, color: SP.units[e.unit - 1].color, earned: i % 3 !== 1, size: 54 })).join("")}</div>`;
+    // ruled: the row and column under the pointer light up, like the headers in the app
+    addEventListener("pointermove", (e) => {
+        if (document.body.dataset.bg !== "ruled") return;
+        const r = L.getBoundingClientRect(), x = e.clientX - r.left - 40, y = e.clientY - r.top - 88;
+        const c = Math.floor(x / 92), rw = Math.floor(y / 28);
+        $$(".ruler-top span", L).forEach((s, i) => s.classList.toggle("on", i === c));
+        $$(".ruler-side span", L).forEach((s, i) => s.classList.toggle("on", i === rw));
+    }, { passive: true });
+    const set = (v) => {
+        document.body.dataset.bg = v;
+        document.body.classList.toggle("band", ['navy', 'navylive', 'ink', 'green', 'cobalt', 'dusk'].includes(v));
+        document.body.classList.toggle("live", ['navylive', 'sheet'].includes(v));
+        try { localStorage.setItem("cw-bg", v); } catch (e) { /* private window */ }
+        const u = new URL(location); u.searchParams.set("bg", v); history.replaceState(null, "", u);
+        $$(".bgsw button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+        const theme = { green: "treasury", cobalt: "carbon" }[v] || "analyst";
+        const ifr = $("#tour"), want = `../simple/index.html?embed=1&tour=1${theme === "analyst" ? "" : `&t=${theme}`}`;
+        if (ifr && ifr.getAttribute("src") !== want) ifr.setAttribute("src", want);
+        if (v === "highlighter") { const h = $(".hero h1 .hl"); h.style.animation = "none"; void h.offsetWidth; h.style.animation = ""; }
+    };
+    const sw = document.createElement("div");
+    sw.className = "bgsw";
+    sw.innerHTML = `<span>Background</span>` + OPTS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+    sw.onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) set(b.dataset.v); };
+    document.body.appendChild(sw);
+    let first = new URLSearchParams(location.search).get("bg");
+    try { first = first || localStorage.getItem("cw-bg"); } catch (e) { /* ignore */ }
+    set(OPTS.some((o) => o[0] === first) ? first : "plain");
+})();
+
+/* hero sheet. On every background the cell under the pointer is highlighted and cells can be
+   selected by dragging. Live options (Live sheet, Navy + live) also show reference boxes coming and going. */
+(() => {
+    const cv = $("#bg"), ctx = cv.getContext("2d"), CW = 92, RH = 28;
+    const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+    const refs = ["--ref1", "--ref2", "--ref3", "--ref4", "--ref5", "--ref6"].map(v);
+    const soft = ["#9cc2ff", "#ffb896", "#cfb2ff", "#8fe3bb", "#ffd98a", "#ffa8d2"];
+    const fns = ["SUM", "AVERAGE", "XLOOKUP", "SUMIFS", "COUNTIF", "MAX", "INDEX", "FILTER"];
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const bg = () => document.body.dataset.bg;
+    const LIVE = () => document.body.classList.contains("live");
+    const DARK = () => document.body.classList.contains("band");
+    const tok = () => { const c = getComputedStyle(document.body); return { grid: c.getPropertyValue("--grid").trim(), cursor: c.getPropertyValue("--cursor").trim(), hi: c.getPropertyValue("--hi").trim(), ink3: c.getPropertyValue("--ink3").trim() }; };
+    let W = 0, H = 0, dpr = 1, ptr = null, boxes = [], last = 0, on = true, sel = null, dragging = false, C = tok(), merges = [];
+    const texts = () => [$(".hero h1"), $(".hero .sub")];
+    /* the headline and the line under it sit in merged cells: snap them to a column line, then
+       cover the cells they span */
+    const layout = () => {
+        const cr = cv.getBoundingClientRect();
+        texts().forEach((el) => (el.style.translate = ""));
+        const left0 = texts()[0].getBoundingClientRect().left - cr.left;
+        gx = ((left0 - 14) % CW + CW) % CW;
+        document.body.style.setProperty("--gx", `${gx}px`);
+        const x0 = ox(), y0 = oy();
+        merges = texts().map((el) => {
+            const r = el.getBoundingClientRect(), left = r.left - cr.left;
+            const line = x0 + Math.floor((left - x0 - 6) / CW) * CW;
+            const dx = bg() === "ruled" ? line + 14 - left : 0;
+            if (dx) el.style.translate = `${dx}px 0`;
+            const L = left + dx, R = r.right - cr.left + dx, T = r.top - cr.top, B = r.bottom - cr.top;
+            return { c1: Math.floor((L - 14 - x0) / CW), c2: Math.floor((R + 6 - x0) / CW), r1: Math.floor((T - y0) / RH), r2: Math.floor((B - 2 - y0) / RH) };
+        });
+    };
+    const mergeAt = (c, r) => merges.find((m) => c >= m.c1 && c <= m.c2 && r >= m.r1 && r <= m.r2);
+    const grow = (a) => {
+        let g = { ...a }, changed = true;
+        while (changed) {
+            changed = false;
+            for (const m of merges) {
+                if (m.c2 < g.c1 || m.c1 > g.c2 || m.r2 < g.r1 || m.r1 > g.r2) continue;
+                const n = { c1: Math.min(g.c1, m.c1), c2: Math.max(g.c2, m.c2), r1: Math.min(g.r1, m.r1), r2: Math.max(g.r2, m.r2) };
+                if (n.c1 !== g.c1 || n.c2 !== g.c2 || n.r1 !== g.r1 || n.r2 !== g.r2) { g = n; changed = true; }
+            }
+        }
+        return g;
+    };
+    const col = (c) => { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+    const size = () => { dpr = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; layout(); };
+    // where the cells sit, so they line up with whatever grid the background shows
+    let gx = 0;
+    const ox = () => (bg() === "ruled" ? 40 : gx);
+    const oy = () => (bg() === "ruled" ? 88 % RH : 0);
+    const name = (c, r) => `${col(c + (ox() > 0 && bg() !== "ruled" ? 1 : 0))}${r + 1 - (bg() === "ruled" ? 3 : 0)}`;
+    const spawn = (t) => {
+        const cols = Math.floor(W / CW), rows = Math.floor(H / RH);
+        const w = 1 + Math.floor(Math.random() * 2), h = 2 + Math.floor(Math.random() * 5);
+        const c = Math.floor(Math.random() * (cols - w)), r = 2 + Math.floor(Math.random() * Math.max(1, rows - h - 3));
+        boxes.push({ c, r, w, h, color: (DARK() ? soft : refs)[Math.floor(Math.random() * 6)], t0: t, life: 4200 + Math.random() * 2600, label: `=${fns[Math.floor(Math.random() * fns.length)]}(${name(c, r)}:${name(c + w - 1, r + h - 1)})` });
+        if (boxes.length > (DARK() ? 3 : 6)) boxes.shift();
+    };
+    const draw = (t) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        const x0 = ox(), y0 = oy(), dk = DARK();
+        if (bg() === "sheet") {
+            ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+            for (let x = x0; x < W; x += CW) { ctx.moveTo(Math.round(x) + .5, 0); ctx.lineTo(Math.round(x) + .5, H); }
+            for (let y = 0; y < H; y += RH) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+            ctx.stroke();
+        }
+        ctx.font = "500 11px 'Roboto Mono', monospace";
+        if (LIVE()) {
+            boxes = boxes.filter((b) => t - b.t0 < b.life);
+            for (const b of boxes) {
+                const k = (t - b.t0) / b.life, a = k < .15 ? k / .15 : k > .8 ? (1 - k) / .2 : 1;
+                const x = x0 + b.c * CW, y = y0 + b.r * RH, w = b.w * CW, h = b.h * RH;
+                ctx.globalAlpha = a * (dk ? .07 : .14); ctx.fillStyle = b.color; ctx.fillRect(x, y, w, h);
+                ctx.globalAlpha = a * (dk ? .5 : .85); ctx.strokeStyle = b.color; ctx.lineWidth = dk ? 1.5 : 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                ctx.fillRect(x + w - 4, y + h - 4, 6, 6);
+                ctx.fillText(b.label, x + 4, y - 7);
+            }
+            ctx.globalAlpha = 1;
+        }
+        // fade out towards the edges
+        ctx.globalCompositeOperation = "destination-in";
+        const g = ctx.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, Math.max(W, H) * .62);
+        g.addColorStop(0, "rgba(0,0,0,.95)"); g.addColorStop(.55, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = "source-over";
+        // merged cells: hide the grid inside them and keep a faint outline
+        const bs = getComputedStyle(document.body);
+        const fill = dk ? (bs.getPropertyValue("--bandn").trim() || bs.getPropertyValue("--bandc").trim()) : bs.getPropertyValue("--paper").trim();
+        for (const m of merges) {
+            const x = x0 + m.c1 * CW, y = y0 + m.r1 * RH, w = (m.c2 - m.c1 + 1) * CW, h = (m.r2 - m.r1 + 1) * RH;
+            ctx.globalAlpha = bg() === "mesh" ? .55 : 1; ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 1, h - 1);
+            // the outline is drawn as an ordinary gridline, so only the lines inside disappear, as in Excel
+            const gridded = dk || ["ruled", "sheet"].includes(bg());
+            if (gridded) { ctx.globalAlpha = 1; ctx.strokeStyle = dk ? "rgba(255,255,255,.06)" : bs.getPropertyValue("--grid").trim(); ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w, h); }
+        }
+        const line = dk ? "#ffffff" : C.cursor;
+        if (sel) {
+            const { c1, c2, r1, r2 } = grow({ c1: Math.min(sel.c1, sel.c2), c2: Math.max(sel.c1, sel.c2), r1: Math.min(sel.r1, sel.r2), r2: Math.max(sel.r1, sel.r2) });
+            const x = x0 + c1 * CW, y = y0 + r1 * RH, w = (c2 - c1 + 1) * CW, h = (r2 - r1 + 1) * RH, n = (c2 - c1 + 1) * (r2 - r1 + 1);
+            ctx.fillStyle = dk ? "rgba(255,255,255,.1)" : "rgba(11,31,51,.06)";
+            ctx.fillRect(x, y, w, h);
+            ctx.globalAlpha = dk ? .85 : 1; ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+            ctx.fillStyle = line; ctx.fillRect(x + w - 4, y + h - 4, 7, 7);
+            const tag = n > 1 ? `${name(c1, r1)}:${name(c2, r2)}  Count ${n}` : name(c1, r1);
+            const tw = ctx.measureText(tag).width + 14;
+            ctx.globalAlpha = 1; ctx.fillStyle = line; ctx.fillRect(x, y - 20, tw, 18);
+            ctx.fillStyle = dk ? "#0b1f33" : "#ffffff"; ctx.fillText(tag, x + 7, y - 7);
+        }
+        if (ptr && !dragging) {
+            const pc = Math.floor((ptr.x - x0) / CW), pr = Math.floor((ptr.y - y0) / RH), m = mergeAt(pc, pr);
+            const c = m ? m.c1 : pc, r = m ? m.r1 : pr, cw = m ? (m.c2 - m.c1 + 1) * CW : CW, rh = m ? (m.r2 - m.r1 + 1) * RH : RH;
+            const x = x0 + c * CW, y = y0 + r * RH;
+            if (r >= 0 && c >= -1) {
+                ctx.fillStyle = dk ? "#fde68a" : C.hi; ctx.globalAlpha = dk ? .1 : m ? .3 : .55; ctx.fillRect(x, y, cw, rh);
+                ctx.globalAlpha = dk ? .55 : 1; ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, cw - 2, rh - 2);
+                ctx.fillStyle = line; ctx.fillRect(x + cw - 4, y + rh - 4, 7, 7);
+                ctx.fillStyle = dk ? "rgba(255,255,255,.6)" : C.ink3;
+                if (m) ctx.fillText(`${name(c, r)}, merged`, x + 4, y - 7); else ctx.fillText(name(c, r), x + 6, y + rh - 9);
+                ctx.globalAlpha = 1;
+            }
+        }
+    };
+    const now = () => draw(performance.now());
+    const loop = (t) => {
+        if (on && !still && LIVE()) {
+            if (t - last > (DARK() ? 1900 : 950)) { spawn(t); last = t; }
+            draw(t);
+        }
+        requestAnimationFrame(loop);
+    };
+    const cellAt = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x < 0 || y < 0 || x > W || y > H) return null; return { c: Math.floor((x - ox()) / CW), r: Math.floor((y - oy()) / RH) }; };
+    $(".hero").addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest(".win, a, button")) return;
+        const c = cellAt(e);
+        if (!c) { sel = null; now(); return; }
+        e.preventDefault();
+        dragging = true; sel = { c1: c.c, r1: c.r, c2: c.c, r2: c.r };
+        now();
+    });
+    addEventListener("pointermove", (e) => {
+        const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        ptr = x >= 0 && y >= 0 && x <= W && y <= H ? { x, y } : null;
+        if (dragging) { const c = cellAt(e); if (c) { sel.c2 = c.c; sel.r2 = c.r; } }
+        if (still || !LIVE()) now();
+    }, { passive: true });
+    addEventListener("pointerup", () => { dragging = false; });
+    addEventListener("resize", () => { size(); now(); });
+    new IntersectionObserver(([e]) => (on = e.isIntersecting)).observe(cv);
+    new MutationObserver(() => { C = tok(); sel = null; boxes = []; requestAnimationFrame(() => { size(); now(); }); }).observe(document.body, { attributes: true, attributeFilter: ["data-bg"] });
+    size();
+    now();
+    document.fonts.ready.then(() => { size(); now(); });
+    setTimeout(() => { size(); now(); }, 1000);
+    if (!still) { spawn(0); spawn(-2000); requestAnimationFrame(loop); }
+})();
+
+/* badges that drift at the edges of the preview */
+(() => {
+    const picks = SP.recent().slice(0, 4);
+    const spots = [["left:-46px;top:12%", 96, -8], ["left:-30px;top:58%", 76, 6], ["right:-50px;top:22%", 104, 7], ["right:-34px;top:66%", 72, -5]];
+    $("#floats").innerHTML = picks.map((e, i) => `<span style="${spots[i][0]};--r:${spots[i][2]}deg">${badge("ex", { icon: e.icon, color: SP.units[e.unit - 1].color, earned: true, size: spots[i][1], e })}</span>`).join("");
+})();
+
+/* checked on the result: inputs change, the formula follows, the typed number doesn't */
+const sets = [[4.5, 12], [7, 3], [2.25, 20], [9.8, 5]];
+const money = (v) => "$" + v.toFixed(2);
+let si = 0;
+const drawChk = () => {
+    const [b, c] = sets[si], first = si === 0;
+    $("#chk").innerHTML = `<div class="chk-h"><span></span><span>Price</span><span>Qty</span><span>Subtotal</span><span></span></div>
+      <div class="chk-row ${first ? "" : "ok"}"><span>=B2*C2</span><span class="v ${first ? "" : "flip"}">${money(b)}</span><span class="v ${first ? "" : "flip"}">${c}</span><span class="r">${money(b * c)}</span><span class="st">${first ? "" : ic("check")}</span></div>
+      <div class="chk-row ${first ? "" : "bad"}"><span>54</span><span class="v ${first ? "" : "flip"}">${money(b)}</span><span class="v ${first ? "" : "flip"}">${c}</span><span class="r">$54.00</span><span class="st">${first ? "" : ic("x")}</span></div>
+      <div class="chk-note">${first ? "Both show $54.00 with the original inputs" : "Inputs changed: the formula follows, the typed number doesn't"}</div>`;
+    si = (si + 1) % sets.length;
+};
+drawChk(); setInterval(drawChk, 2200);
+
+$("#uchips").innerHTML = SP.units.map((u) => `<span class="uchip" style="--uc:${u.color}">${ic(u.icon)}${u.name}</span>`).join("") + `<span class="uchip go">Start anywhere</span>`;
+
+const KS = [[mac ? ["Cmd", "D"] : ["Ctrl", "D"], "Fill down"], [mac ? ["Cmd", "T"] : ["F4"], "Lock a reference"], [mac ? ["Cmd", "Shift", "T"] : ["Alt", "="], "AutoSum"]];
+$("#keyseq").innerHTML = KS.map(([k, l]) => `<div class="row">${combo(k)}<span class="l">${l}</span></div>`).join("");
+let ki = 0; const keyTick = () => { $$("#keyseq .row").forEach((r, i) => r.classList.toggle("on", i === ki)); ki = (ki + 1) % KS.length; };
+keyTick(); setInterval(keyTick, 1400);
+
+const done = SP.recent();
+const pos = [[2, 70, 104, -10], [30, 0, 136, 4], [62, 60, 112, 9], [56, -6, 70, -6], [10, 6, 66, 8]];
+$("#bstack").innerHTML = pos.map(([x, y, s, r], i) => { const e = done[i]; return `<span style="position:absolute;left:${x}%;top:${y}px;transform:rotate(${r}deg)">${badge("ex", { icon: e.icon, color: SP.units[e.unit - 1].color, earned: true, size: s, e })}</span>`; }).join("");
+$$("#bstack .bdg").forEach((b) => (b.style.position = "relative"));
+
+const osDraw = (m) => { $("#os").innerHTML = `<div class="os-toggle"><button class="${m ? "on" : ""}" data-m="1">Mac</button><button class="${m ? "" : "on"}" data-m="0">Windows</button></div><div class="row">${combo(m ? ["Cmd", "D"] : ["Ctrl", "D"])}<span>Fill down</span></div><div class="row">${combo(m ? ["Ctrl", "U"] : ["F2"])}<span>Edit the cell</span></div>`; };
+let osm = mac; osDraw(osm);
+$("#os").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) { osm = b.dataset.m === "1"; osDraw(osm); } });
+
+$("#hints").innerHTML = [["1", "Nudge", "The rate is in one cell. Every row should read that same cell."], ["2", "More specific", `Type <code>=D2*G1</code>, then press ${mac ? "Cmd+T" : "F4"} so it reads <code>$G$1</code>.`], ["3", "The answer", `<code>=D2*$G$1</code> in E2, then fill down to E6.`]].map(([n, h, t]) => `<div class="hint"><em>${n}</em><div><b>${h}</b>${t}</div></div>`).join("");
+
+$("#caseVis").innerHTML = `<div style="width:100%;max-width:560px" id="casegrid"></div>`;
+const cg = KIT.grid($("#casegrid"), { rows: 6, cols: 5, bar: false, widths: { 0: 120, 1: 100, 2: 90, 3: 90, 4: 90 },
+    data: { A1: "Order", B1: "Region", C1: "Amount", D1: "Date", E1: "Rep", A2: "#1042", B2: "north ", C2: "1,240", D2: "03/11", E2: "Sam", A3: "#1043", B3: "North", C3: 980, D3: "2026-11-04", E3: "sam", A4: "#1044", B4: "SOUTH", C4: "n/a", D4: "4 Nov", E4: "Priya", A5: "#1044", B5: "South", C5: 1630, D5: "05/11", E5: "Priya" },
+    hdr: ["A1", "B1", "C1", "D1", "E1"] });
+["B2", "C2", "D3", "B4", "C4", "D4", "A5"].forEach((a) => cg.mark(a, "bad"));
+
+/* try it */
+const tg = KIT.grid($("#trygrid"), { rows: 7, cols: 5, data: { ...KIT.order }, widths: { 0: 140, 1: 110, 2: 80, 3: 130, 4: 90 }, start: [1, 3], hdr: ["A1", "B1", "C1", "D1"], cur: ["B2", "B3", "B4", "B5", "D2"], status: true });
+const goal = () => { const td = tg.cells["1,3"]; if (td && !tg.marks.D2) td.classList.add("goal"); };
+const base = tg.render.bind(tg); tg.render = () => { base(); goal(); }; goal();
+const e0 = SP.units[2].exercises[0];
+KIT.subtotal(tg, (msg, ok) => {
+    const s = $("#trystatus");
+    s.className = "try-status" + (ok ? " ok" : "");
+    s.innerHTML = ok ? `${badge("ex", { icon: e0.icon, color: SP.units[2].color, earned: true, size: 54 })}<span><b>${msg.split(". ")[0]}.</b> In the app, this badge would be yours. <a href="../app/index.html">Keep going</a></span>` : `${ic("scan-eye")}<span>${msg}</span>`;
+    if (ok) setTimeout(() => burst($(".bdg", s)), 150);
+});
+
+$("#ulist").innerHTML = SP.units.map((u) => `<a class="urow dk" href="../app/index.html?screen=unit&p=${encodeURIComponent(JSON.stringify({ n: u.n }))}">${badge("unit", { icon: u.icon, color: u.color, size: 40 })}<span><b>${u.name}</b><small>${u.blurb}</small></span><em>${u.exercises.length} exercises<br>${KIT.mins(u)} min</em></a>`).join("");
+
+$("#plans").innerHTML = KIT.plans.map((p) => `<div class="plan ${p.hi ? "hi" : ""}"><h3>${p.n}</h3><div class="p">${p.p}<small>${p.per}</small></div><p>${p.d}</p><ul>${p.f.map((x) => `<li>${ic("check")}${x}</li>`).join("")}</ul><a class="btn ${p.hi ? "solid" : ""}" href="../app/index.html">${p.n === "Teams" ? "Set up a class" : p.hi ? "Try Pro free for 14 days" : "Start for free"}</a></div>`).join("");
+$("#foot-courses").insertAdjacentHTML("beforeend", SP.courses.map((c) => `<a href="../app/index.html?screen=course&p=${encodeURIComponent(JSON.stringify({ id: c.id }))}">${c.name}</a>`).join(""));
+$("#faq").innerHTML = KIT.faq.map(([q, a]) => `<details><summary>${q}${ic("plus")}</summary><p>${a}</p></details>`).join("");
+</script>
+</body>
+</html>
