@@ -1,9 +1,50 @@
+import { createDb } from "@cellwise/db";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
+import { ConfigError, loadConfig } from "./config";
+import { writeLog } from "./log";
+import { initSentry } from "./sentry";
+import { createShutdown } from "./shutdown";
 
-const port = Number(process.env["PORT"] ?? 8143);
-const hostname = process.env["HOST"] ?? "127.0.0.1";
+let config;
+try {
+    config = loadConfig(process.env);
+} catch (err) {
+    if (!(err instanceof ConfigError)) throw err;
+    process.stderr.write(`${err.message}\n`);
+    process.exit(1);
+}
 
-serve({ fetch: createApp().fetch, hostname, port }, () => {
-    process.stdout.write(`API on http://${hostname}:${String(port)}\n`);
+const reporter = initSentry(config);
+const db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
+const app = createApp({ config, db, report: reporter.report, log: writeLog });
+
+const { host, port } = config;
+const server = serve({ fetch: app.fetch, hostname: host, port }, () => {
+    writeLog({
+        level: "info",
+        msg: `API on http://${host}:${String(port)}`,
+        db: db ? "configured" : "skipped",
+        sentry: config.sentry ? "on" : "off",
+    });
 });
+
+const shutdown = createShutdown({
+    closeServer: () =>
+        new Promise<void>((resolve, reject) => {
+            server.close((err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        }),
+    cleanup: [async () => db?.close(), () => reporter.flush(2000)],
+    timeoutMs: 10_000,
+    exit: (code) => process.exit(code),
+    log: writeLog,
+});
+
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.on(signal, () => {
+        shutdown(signal).catch(() => process.exit(1));
+    });
+}

@@ -1,0 +1,50 @@
+import { z } from "zod";
+
+// An empty value in .env means "not set", so `SENTRY_DSN=` leaves Sentry off.
+const optional = <T extends z.ZodType>(schema: T) =>
+    z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+const EnvSchema = z.object({
+    NODE_ENV: optional(z.enum(["development", "test", "production"])),
+    HOST: optional(z.string().min(1)),
+    PORT: optional(z.coerce.number().int().min(1).max(65_535)),
+    /** Without it the API runs with no database and /health reports it as skipped. */
+    DATABASE_URL: optional(z.url({ protocol: /^postgres(ql)?$/ })),
+    WEB_URL: optional(z.url({ protocol: /^https?$/ })),
+    SENTRY_DSN: optional(z.url()),
+    SENTRY_ENVIRONMENT: optional(z.string().min(1)),
+});
+
+export interface Config {
+    env: "development" | "test" | "production";
+    host: string;
+    port: number;
+    databaseUrl: string | null;
+    /** The web app's origin, the only one CORS lets through. */
+    webOrigin: string;
+    sentry: { dsn: string; environment: string } | null;
+}
+
+export class ConfigError extends Error {
+    override name = "ConfigError";
+}
+
+export function loadConfig(env: Record<string, string | undefined>): Config {
+    const parsed = EnvSchema.safeParse(env);
+    if (!parsed.success) {
+        const lines = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+        throw new ConfigError(`Invalid environment.\n${lines.join("\n")}`);
+    }
+    const e = parsed.data;
+    const nodeEnv = e.NODE_ENV ?? "development";
+    return {
+        env: nodeEnv,
+        host: e.HOST ?? "127.0.0.1",
+        port: e.PORT ?? 8143,
+        databaseUrl: e.DATABASE_URL ?? null,
+        webOrigin: new URL(e.WEB_URL ?? "http://localhost:8142").origin,
+        sentry: e.SENTRY_DSN
+            ? { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT ?? nodeEnv }
+            : null,
+    };
+}
