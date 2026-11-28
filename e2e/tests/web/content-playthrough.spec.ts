@@ -1,0 +1,130 @@
+import type { Page } from "@playwright/test";
+import { ATTR, DONE, PLAYER } from "../../src/contract/testids";
+import type { Os } from "../../src/support";
+import {
+    APP_ROUTES,
+    expect,
+    label,
+    pending,
+    settings,
+    STORAGE,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { ExportedExercise } from "./content-support";
+import { act, atStep, loadCatalog, osOf, playExercise, solveStep } from "./content-support";
+
+// Ids from .docs/e2e-surfaces.md, CONTENT-PLAYTHROUGH. Every launch exercise, played through the
+// exercise page from its reference solution in the exported catalogue (see content-support.ts).
+
+const exercises = (): ExportedExercise[] => loadCatalog().units.flatMap((u) => u.exercises);
+
+async function open(page: Page, exercise: ExportedExercise): Promise<void> {
+    await page.goto(APP_ROUTES.exercise(exercise.id));
+    await expect(tid(page, PLAYER.title)).toHaveText(exercise.title);
+}
+
+async function playAll(page: Page, os: Os): Promise<void> {
+    for (const exercise of exercises()) {
+        await test.step(exercise.id, async () => {
+            await open(page, exercise);
+            await playExercise(page, exercise, os);
+            await expect(tid(page, DONE.root)).toBeVisible();
+        });
+    }
+}
+
+surface("CONTENT-PLAYTHROUGH", () => {
+    test.describe.configure({ timeout: 1_800_000 });
+
+    test("CONTENT-PLAYTHROUGH-01 every exercise passes with its reference solution", async ({
+        page,
+    }) => {
+        pending("APP-EXERCISE", "APP-DONE");
+        await playAll(page, await osOf(page));
+    });
+
+    test("CONTENT-PLAYTHROUGH-02 typed values don't pass steps that check formulas", async ({
+        page,
+    }) => {
+        pending("APP-EXERCISE");
+        const os = await osOf(page);
+        for (const exercise of exercises()) {
+            if (!exercise.steps.some((s) => s.checksFormulas)) continue;
+            await test.step(exercise.id, async () => {
+                await open(page, exercise);
+                for (const [i, step] of exercise.steps.entries()) {
+                    await atStep(page, i);
+                    if (step.checksFormulas) {
+                        for (const action of step.typedValues ?? []) await act(page, action, os);
+                        await tid(page, PLAYER.primary).click();
+                        await expect(tid(page, PLAYER.feedback)).toHaveAttribute(ATTR.state, "bad");
+                    }
+                    await solveStep(page, step, os);
+                    await tid(page, PLAYER.primary).click();
+                }
+            });
+        }
+    });
+
+    test("CONTENT-PLAYTHROUGH-03 every hint level shows on every step with hints", async ({
+        page,
+    }) => {
+        pending("APP-EXERCISE", "APP-HINTS");
+        const os = await osOf(page);
+        for (const exercise of exercises()) {
+            if (!exercise.steps.some((s) => s.hints > 0)) continue;
+            await test.step(exercise.id, async () => {
+                await open(page, exercise);
+                for (const [i, step] of exercise.steps.entries()) {
+                    await atStep(page, i);
+                    const seen = new Set<string>();
+                    for (let level = 1; level <= step.hints; level++) {
+                        await tid(page, PLAYER.hint).click();
+                        const text = (await tid(page, PLAYER.feedback).innerText()).trim();
+                        expect(text, `hint ${String(level)} of step ${String(i + 1)}`).not.toBe("");
+                        expect(seen.has(text), `hint ${String(level)} repeats`).toBe(false);
+                        seen.add(text);
+                    }
+                    await solveStep(page, step, os);
+                    await tid(page, PLAYER.primary).click();
+                }
+            });
+        }
+    });
+
+    test("CONTENT-PLAYTHROUGH-04 copy that names keys shows the Mac and Windows labels", async ({
+        page,
+    }) => {
+        pending("APP-EXERCISE", "APP-KEYBOARD");
+        const withKeys = exercises().filter((e) => e.steps[0]?.keys.length);
+        expect(withKeys.length).toBeGreaterThan(0);
+        for (const os of ["mac", "win"] as Os[]) {
+            await page.goto(APP_ROUTES.library);
+            await page.evaluate(
+                ([key, value]) => {
+                    localStorage.setItem(key, value);
+                },
+                [STORAGE.settings, JSON.stringify(settings(os))] as const,
+            );
+            for (const exercise of withKeys) {
+                await test.step(`${os} ${exercise.id}`, async () => {
+                    await open(page, exercise);
+                    const copy = tid(page, PLAYER.taskHead);
+                    for (const id of exercise.steps[0]?.keys ?? [])
+                        await expect(copy).toContainText(label(id, os));
+                    await expect(copy).not.toContainText(os === "mac" ? "Win+" : "Cmd+");
+                });
+            }
+        }
+    });
+
+    test("CONTENT-PLAYTHROUGH-05 against staging every exercise passes the same way", async ({
+        page,
+    }) => {
+        pending("X-SMOKE");
+        test.skip(!process.env["CELLWISE_WEB_URL"], "Set CELLWISE_WEB_URL to the staging app");
+        await playAll(page, await osOf(page));
+    });
+});
