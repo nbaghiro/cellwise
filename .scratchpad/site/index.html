@@ -141,6 +141,8 @@ body[data-bg="cobalt"] .gt td.num:not(.fcell) { color: #2b45c8; }
 .bgsw button { border: 0; background: transparent; color: #bbb; padding: 7px 10px; border-radius: 99px; cursor: pointer; }
 .bgsw button:hover { color: #fff; }
 .bgsw button.on { background: #fff; color: #111; }
+.bgsw .x { color: #888; padding: 7px 9px; font-size: 14px; }
+body.noui .bgsw { display: none; }
 @media (prefers-reduced-motion: reduce) { .blob, .ghost i { animation: none; } body[data-bg="highlighter"] .hero h1 .hl { animation: none; background-size: 100% 100%; } }
 
 /* product window, flat */
@@ -463,8 +465,26 @@ fit(); onScroll();
     const sw = document.createElement("div");
     sw.className = "bgsw";
     sw.innerHTML = `<span>Background</span>` + OPTS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
-    sw.onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) set(b.dataset.v); };
+    sw.insertAdjacentHTML("beforeend", `<button class="x" data-hide title="Hide (press H to bring it back)" aria-label="Hide the background switcher">×</button>`);
+    // hidden for clean screenshots: the × button, H to toggle, or ?ui=0 in the URL
+    const hide = (on) => {
+        document.body.classList.toggle("noui", on);
+        try { localStorage.setItem("cw-noui", on ? "1" : ""); } catch (e) { /* private window */ }
+    };
+    sw.onclick = (e) => {
+        if (e.target.closest("[data-hide]")) return hide(true);
+        const b = e.target.closest("[data-v]");
+        if (b) set(b.dataset.v);
+    };
+    addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() !== "h" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, [contenteditable], .gbody, [tabindex]")) return;
+        hide(!document.body.classList.contains("noui"));
+    });
     document.body.appendChild(sw);
+    const ui = new URLSearchParams(location.search).get("ui");
+    let noui = ui === "0";
+    if (ui === null) try { noui = localStorage.getItem("cw-noui") === "1"; } catch (e) { /* ignore */ }
+    hide(noui);
     let first = new URLSearchParams(location.search).get("bg");
     try { first = first || localStorage.getItem("cw-bg"); } catch (e) { /* ignore */ }
     set(OPTS.some((o) => o[0] === first) ? first : "plain");
