@@ -1,4 +1,5 @@
-import { API_ROUTES, expect, notWritten, pending, test } from "../../src/support";
+import { API_ROUTES, expect, pending, test } from "../../src/support";
+import { TEST_HEADERS } from "./api-stand-ins";
 
 // Ids from .docs/e2e-surfaces.md, API-HEALTH.
 
@@ -11,8 +12,14 @@ test.describe("API-HEALTH Health check", () => {
         expect(await res.json()).toEqual({ ok: true });
     });
 
-    test("API-HEALTH-02 a database outage answers 503", () => {
+    test("API-HEALTH-02 a database outage answers 503", async ({ request }) => {
         pending("API-DB");
-        notWritten();
+        const res = await request.get(API_ROUTES.health, {
+            headers: { [TEST_HEADERS.fault]: "db" },
+        });
+        expect(res.status()).toBe(503);
+        expect(await res.json()).toEqual({ ok: false });
+        // The outage is per request: the next check reads the database again.
+        expect((await request.get(API_ROUTES.health)).status()).toBe(200);
     });
 });

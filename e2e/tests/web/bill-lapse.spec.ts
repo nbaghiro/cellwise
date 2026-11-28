@@ -1,0 +1,89 @@
+import type { Page } from "@playwright/test";
+import { ACCOUNT, ATTR, BADGE, BADGES, LIBRARY, PLAYER, PROFILE } from "../../src/contract/testids";
+import {
+    API_ROUTES,
+    APP_ROUTES,
+    expect,
+    FIXED_NOW,
+    item,
+    SheetGrid,
+    selector,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import { complete, IDS, TEST_HEADERS } from "../api/api-stand-ins";
+import { signIn } from "./acct-helpers";
+
+// Ids from .docs/e2e-surfaces.md, BILL-LAPSE. A Pro account earns a Pro badge, then the stand-in
+// ends the plan.
+
+async function lapse(page: Page, extra: { publicProfile?: boolean; handle?: string } = {}) {
+    await signIn(page, test.info(), { plan: "pro", ...extra });
+    expect((await complete(page.request, IDS.pro)).status()).toBe(201);
+    await signIn(page, test.info(), { plan: "free", reset: false });
+}
+
+async function expectReadOnly(page: Page) {
+    await expect(tid(page, PLAYER.task)).toBeVisible();
+    await new SheetGrid(tid(page, PLAYER.stage)).ready();
+    await expect(tid(page, PLAYER.readOnly)).toBeVisible();
+    await expect(
+        tid(page, PLAYER.readOnly).getByRole("link", { name: /Upgrade|See plans/ }),
+    ).toBeVisible();
+    await expect(tid(page, PLAYER.primary)).toHaveCount(0);
+}
+
+surface("BILL-LAPSE", () => {
+    test("BILL-LAPSE-01 every badge is kept on badges, profile and the public profile", async ({
+        page,
+    }) => {
+        const handle = `lapse-${test.info().project.name}`;
+        await lapse(page, { publicProfile: true, handle });
+
+        await page.goto(APP_ROUTES.badges);
+        await expect(item(page, BADGES.wallItem, ATTR.exercise, IDS.pro)).toHaveAttribute(
+            ATTR.state,
+            "earned",
+        );
+        await expect(tid(page, BADGES.tallyExercise)).toContainText(/\b1\b/);
+        await page.goto(APP_ROUTES.profile);
+        await expect(tid(page, PROFILE.countExercise)).toContainText(/\b1\b/);
+        await page.goto(APP_ROUTES.publicProfile(handle));
+        const earned = `${selector(BADGE.art, ATTR.badge, "exercise")}[${ATTR.state}="earned"]`;
+        await expect(tid(page, ACCOUNT.publicProfile).locator(earned)).toHaveCount(1);
+    });
+
+    test("BILL-LAPSE-02 a finished Pro exercise opens read-only with its badge earned", async ({
+        page,
+    }) => {
+        await lapse(page);
+        await page.goto(APP_ROUTES.exercise(IDS.pro));
+        await expectReadOnly(page);
+        await expect(tid(page, PLAYER.badgeChip)).toHaveText(/Badge earned/);
+    });
+
+    test("BILL-LAPSE-03 an unfinished Pro exercise opens read-only too", async ({ page }) => {
+        await lapse(page);
+        await page.goto(APP_ROUTES.exercise(IDS.proSecond));
+        await expectReadOnly(page);
+        await expect(tid(page, PLAYER.badgeChip)).not.toHaveText(/Badge earned/);
+    });
+
+    test("BILL-LAPSE-04 a started Pro exercise leaves Continue", async ({ page }) => {
+        await signIn(page, test.info(), { plan: "pro" });
+        const start = await page.request.post(API_ROUTES.starts, {
+            data: { exercise: IDS.proSecond },
+            headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
+        });
+        expect(start.status()).toBe(201);
+        await page.goto(APP_ROUTES.library);
+        const cont = tid(page, LIBRARY.continueCard);
+        await expect(item(cont, LIBRARY.continueItem, ATTR.exercise, IDS.proSecond)).toBeVisible();
+
+        await signIn(page, test.info(), { plan: "free", reset: false });
+        await page.reload();
+        await expect(tid(page, LIBRARY.root)).toBeVisible();
+        await expect(item(page, LIBRARY.continueItem, ATTR.exercise, IDS.proSecond)).toHaveCount(0);
+    });
+});
