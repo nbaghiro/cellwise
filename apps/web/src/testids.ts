@@ -196,6 +196,9 @@ export const ATTR = {
     unit: "data-unit",
     exercise: "data-exercise",
     course: "data-course",
+    format: "data-format",
+    fn: "data-fn",
+    value: "data-value",
     badge: "data-badge",
     size: "data-size",
     state: "data-state",
@@ -207,4 +210,102 @@ export const BADGE = {
     /** Small exercise badges in a row, one per exercise, with ATTR.exercise and ATTR.state. */
     row: "badge-row",
     rowItem: "badge-row-item",
+} as const;
+
+export const LIBRARY = {
+    root: "library",
+    heading: "library-heading",
+    summary: "library-summary",
+    courses: "library-courses",
+    /** With ATTR.course. */
+    courseCard: "library-course-card",
+    courseFree: "library-course-free",
+    courseCount: "library-course-count",
+    units: "library-units",
+    /** Segments with ATTR.value: "all" | "started" | "new" | "complete". */
+    filter: "library-filter",
+    filterOption: "library-filter-option",
+    /** With ATTR.unit and ATTR.state. */
+    unitCard: "library-unit-card",
+    unitCount: "library-unit-count",
+    unitBadgeChip: "library-unit-badge-chip",
+    unitsEmpty: "library-units-empty",
+    continueCard: "library-continue",
+    /** With ATTR.exercise. */
+    continueItem: "library-continue-item",
+    badgesCard: "library-badges-card",
+    badgesCount: "library-badges-count",
+    badgesLatest: "library-badges-latest",
+} as const;
+
+export const SEARCH = {
+    input: "search-input",
+    shortcutHint: "search-shortcut-hint",
+    results: "search-results",
+    summary: "search-summary",
+    empty: "search-empty",
+} as const;
+
+/** Exercise table on the unit page and in search results. */
+export const EXTABLE = {
+    root: "exercise-table",
+    /** With ATTR.exercise, ATTR.format and ATTR.state. */
+    row: "exercise-row",
+    title: "exercise-row-title",
+    unit: "exercise-row-unit",
+    format: "exercise-row-format",
+    level: "exercise-row-level",
+    time: "exercise-row-time",
+    status: "exercise-row-status",
+    /** Start, Continue or Do again. */
+    action: "exercise-row-action",
+    lock: "exercise-row-lock",
+} as const;
+
+export const COURSE = {
+    root: "course",
+    back: "course-back",
+    heading: "course-heading",
+    badge: "course-badge",
+    status: "course-status",
+    count: "course-count",
+    bar: "course-bar",
+    /** With ATTR.unit. */
+    unit: "course-unit",
+    unitCount: "course-unit-count",
+    unitOpen: "course-unit-open",
+} as const;
+
+export const UNIT = {
+    root: "unit",
+    back: "unit-back",
+    /** Links to the courses this unit sits in, with ATTR.course. */
+    courseLink: "unit-course-link",
+    heading: "unit-heading",
+    position: "unit-position",
+    blurb: "unit-blurb",
+    sideCard: "unit-badge-card",
+    sideCount: "unit-badge-count",
+    sideStatus: "unit-badge-status",
+    stillToDo: "unit-still-to-do",
+    /** With ATTR.exercise. */
+    stillToDoItem: "unit-still-to-do-item",
+} as const;
+
+export const REFERENCE = {
+    root: "reference",
+    search: "reference-search",
+    /** With ATTR.value. */
+    category: "reference-category",
+    list: "reference-list",
+    /** With ATTR.fn; aria-selected marks the current one. */
+    item: "reference-item",
+    empty: "reference-empty",
+    detail: "reference-detail",
+    name: "reference-name",
+    syntax: "reference-syntax",
+    sheet: "reference-sheet",
+    practise: "reference-practise",
+    /** With ATTR.exercise. */
+    practiseItem: "reference-practise-item",
 } as const;

@@ -1,0 +1,654 @@
+/* Library, course, unit and reference screens, ported from .scratchpad/simple/simple.css and
+   more.css. Shared pieces (buttons, cards, chips) are scoped to .browse. */
+
+.browse {
+    --frame: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--grid);
+}
+.browse [hidden] {
+    display: none !important;
+}
+.browse h1,
+.browse h2,
+.browse h3 {
+    margin: 0;
+    font-family: var(--fd);
+    font-weight: var(--dfw);
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+}
+.browse h1 {
+    letter-spacing: -0.015em;
+}
+.browse h1:focus {
+    outline: none;
+}
+.browse p {
+    margin: 0;
+}
+.browse a {
+    color: inherit;
+    text-decoration: none;
+}
+.browse .mono {
+    font-family: var(--fm);
+}
+.browse .small {
+    font-size: 13px;
+}
+.browse .muted {
+    color: var(--ink2);
+}
+.browse .grow {
+    flex: 1;
+}
+.browse .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.browse .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--ink);
+    font: 600 14px var(--fu);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        transform 0.08s,
+        background 0.15s;
+}
+.browse .btn:hover {
+    background: var(--head);
+}
+.browse .btn:active {
+    transform: translateY(1px);
+}
+.browse .btn.primary {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    letter-spacing: 0.01em;
+}
+.browse .btn.primary:hover {
+    background: var(--primary-2);
+}
+.browse .btn.ghost {
+    border-color: transparent;
+    background: transparent;
+}
+.browse .btn.sm {
+    padding: 5px 11px;
+    font-size: 13px;
+}
+.browse .card {
+    padding: 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    box-shadow: var(--frame);
+}
+.browse .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid var(--grid);
+    border-radius: 99px;
+    background: var(--head);
+    color: var(--ink2);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.browse .chip.good {
+    border-color: transparent;
+    background: var(--good-bg);
+    color: var(--good);
+}
+.browse .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--rule);
+    border-bottom-width: 3px;
+    border-radius: 5px;
+    background: var(--panel);
+    color: var(--ink);
+    font: 500 12px/1 var(--fm);
+}
+.browse .databar {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--grid);
+}
+.browse .databar i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--primary);
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.browse .seg {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.browse .seg button {
+    padding: 6px 12px;
+    border: 0;
+    background: none;
+    color: var(--ink2);
+    font: 13px var(--fu);
+    cursor: pointer;
+}
+.browse .seg button + button {
+    border-left: 1px solid var(--grid);
+}
+.browse .seg button.on {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.browse [data-testid="badge-art"] {
+    transition: transform 0.15s;
+}
+.browse a:hover > [data-testid="badge-art"],
+.browse a:hover > div > [data-testid="badge-art"] {
+    transform: translateY(-1px);
+}
+
+/* ---------- Page scaffolding ---------- */
+.page-body {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px 28px 48px;
+    min-width: 0;
+}
+.crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: -10px;
+}
+.crumbs a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* ---------- Library ---------- */
+.lib-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-areas:
+        "head side"
+        "main side";
+    grid-template-rows: auto 1fr;
+    gap: 24px 28px;
+    align-items: start;
+    padding: 24px 28px 48px;
+}
+.lib-head {
+    grid-area: head;
+}
+.lib-head h1 {
+    margin-top: 2px;
+    font-size: 34px;
+}
+.lib-head p {
+    max-width: 660px;
+    margin-top: 6px;
+    line-height: 1.55;
+}
+.lib-main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+.lib-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.lib-sections h2 {
+    margin-bottom: 12px;
+    font-size: 20px;
+}
+.lib-sections .sub {
+    margin: -6px 0 12px;
+}
+.lib-side {
+    grid-area: side;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.lib-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--ink3);
+}
+.lib-search:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+}
+.lib-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font: 14px var(--fu);
+    appearance: none;
+}
+.lib-search input::-webkit-search-cancel-button {
+    display: none;
+}
+.side-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+.side-card h2 {
+    margin: 0 0 2px;
+    font-size: 14px;
+}
+.cont {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--grid);
+    border-radius: var(--r);
+    background: var(--paper);
+}
+.cont:hover {
+    border-color: var(--primary);
+}
+.cont-t {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+.cont b {
+    font-size: 14px;
+}
+.cont > svg {
+    flex: none;
+    color: var(--primary);
+}
+.badge-card {
+    cursor: pointer;
+}
+.badge-card:hover {
+    border-color: var(--primary);
+}
+.badge-card b {
+    font-size: 22px;
+}
+.recent {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.courses {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+}
+.course-card,
+.unit-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    box-shadow: var(--frame);
+    text-align: left;
+}
+.course-card:hover,
+.unit-card:hover {
+    border-color: var(--primary);
+}
+.card-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+.course-card h3,
+.unit-card h3 {
+    font-family: var(--fu);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+.course-card p,
+.unit-card p {
+    flex: 1;
+    color: var(--ink2);
+    font-size: 13px;
+    line-height: 1.45;
+}
+.course-units {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px;
+}
+.card-f {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--grid);
+    font-size: 13px;
+}
+.units-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.units-head h2 {
+    margin: 0;
+}
+.units {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+}
+
+/* ---------- Exercise table ---------- */
+.ex-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.ex-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    box-shadow: var(--frame);
+    font-size: 14px;
+}
+.ex-table th {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--head);
+    color: var(--ink3);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+.ex-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--grid);
+    vertical-align: middle;
+}
+.ex-table tr:last-child td {
+    border-bottom: 0;
+}
+.ex-table .r {
+    text-align: right;
+}
+.ex-main b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.ex-main > span {
+    display: block;
+}
+.ex-lock {
+    display: inline-flex;
+    color: var(--ink3);
+}
+.ex-fmt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink2);
+    white-space: nowrap;
+}
+.ex-earned {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--good);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ex-time {
+    white-space: nowrap;
+}
+
+/* ---------- Course and unit ---------- */
+.hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+.hero h1 {
+    margin-top: 2px;
+    font-size: 32px;
+}
+.hero p {
+    max-width: 640px;
+    margin-top: 6px;
+}
+.hero-t {
+    flex: 1;
+    min-width: 0;
+}
+.hero-n {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+}
+.hero-n b {
+    font-size: 26px;
+}
+.hero-u {
+    margin-bottom: 18px;
+}
+.cunits {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.cunit {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.cunit-m {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.cunit-t {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.cunit-t h2 {
+    font-family: var(--fu);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+.unit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
+}
+.unit-main {
+    min-width: 0;
+}
+.unit-side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.unit-side h2 {
+    font-size: 16px;
+}
+.side-b {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--grid);
+}
+.left-i {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+    border-radius: var(--r-sm);
+    font-size: 13.5px;
+}
+.left-i:hover {
+    background: var(--head);
+}
+.left-t {
+    flex: 1;
+}
+
+@media (max-width: 1100px) {
+    .lib-page {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "head"
+            "side"
+            "main";
+        grid-template-rows: none;
+    }
+    .lib-side {
+        position: static;
+    }
+    .unit-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .unit-side {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .lib-page,
+    .page-body {
+        padding: 20px 16px 32px;
+    }
+    .lib-head h1,
+    .hero h1 {
+        font-size: 28px;
+    }
+    .hero {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+    .hero-n {
+        flex-basis: 100%;
+    }
+    .cunit {
+        flex-wrap: wrap;
+    }
+    /* Each exercise becomes a small card: badge and title, then format, time, status and action. */
+    .ex-table,
+    .ex-table tbody,
+    .ex-table tr,
+    .ex-table td {
+        display: block;
+    }
+    .ex-table thead,
+    .ex-table .ex-level {
+        display: none;
+    }
+    .ex-table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 12px;
+        border-bottom: 1px solid var(--grid);
+    }
+    .ex-table tr:last-child {
+        border-bottom: 0;
+    }
+    .ex-table td {
+        padding: 0;
+        border: 0;
+    }
+    .ex-table .ex-main {
+        flex: 1 1 calc(100% - 56px);
+        min-width: 0;
+    }
+    .ex-table td.r:last-child {
+        margin-left: auto;
+    }
+    .ex-fmt-l {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

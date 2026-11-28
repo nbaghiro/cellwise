@@ -95,11 +95,13 @@ surface("APP-SEARCH", () => {
     });
 
     test("APP-SEARCH-07 / in a grid cell elsewhere doesn't move to search", async ({ page }) => {
-        await page.goto(APP_ROUTES.reference);
+        // A function's path, so its sheet shows at phone width too.
+        await page.goto(APP_ROUTES.referenceFn("SUM"));
         const grid = new SheetGrid(page);
         await grid.focus();
         await page.keyboard.press("/");
         await expect(tid(page, SEARCH.input)).toHaveCount(0);
-        await expect(grid.body.or(grid.editor).first()).toBeFocused();
+        // The sheet keeps focus: on the body, or in the editor when "/" starts typing in the cell.
+        await expect(grid.root.locator(":focus")).toHaveCount(1);
     });
 });

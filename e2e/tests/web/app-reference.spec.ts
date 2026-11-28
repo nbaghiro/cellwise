@@ -77,7 +77,7 @@ surface("APP-REFERENCE", () => {
         await g.select("B4");
         await g.press("edit", "win");
         await expect(g.editor).toBeVisible();
-        await expect(g.editor).toHaveText("=SUM(B1:B3)");
+        await expect(g.editor).toHaveValue("=SUM(B1:B3)");
         await g.cancel();
         await page.evaluate(
             ([key, value]) => {
@@ -91,7 +91,7 @@ surface("APP-REFERENCE", () => {
         );
         await g.select("B4");
         await g.press("edit", "mac");
-        await expect(g.editor).toHaveText("=SUM(B1:B3)");
+        await expect(g.editor).toHaveValue("=SUM(B1:B3)");
     });
 
     test("APP-REFERENCE-05 a category narrows the list", async ({ page }) => {
