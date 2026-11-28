@@ -1,13 +1,55 @@
 ---
-import Page from "../layouts/Page.astro";
-import { SITE } from "../testids";
+import { COMPANY } from "../components/shared/company";
+import Legal from "../components/shared/Legal.astro";
+
+const mail = `mailto:${COMPANY.email}`;
 ---
 
-<Page
+<Legal
     title="Cookie policy · Cellwise"
-    description="The cookies Cellwise uses and what each one is for."
+    description="The cookies and browser storage Cellwise uses, what each one is for, and why there's no cookie banner."
     heading="Cookie policy"
-    testid={SITE.legal}
 >
-    <p>The Cellwise cookie policy will be published here before the app opens to the public.</p>
-</Page>
+    <p>
+        Cellwise, run by {COMPANY.name}, uses only what it needs to work: one sign-in cookie and
+        some storage in your browser. There are no advertising, tracking or analytics cookies, so
+        there's no cookie banner to answer.
+    </p>
+
+    <h2>This site</h2>
+    <p>
+        The marketing site, including the pricing and unit pages and the try-it exercise, sets no
+        cookies. The try-it exercise doesn't save what you type.
+    </p>
+
+    <h2>The app</h2>
+    <ul>
+        <li>
+            <b>Sign-in cookie.</b> When you sign in, Neon Auth sets a session cookie that keeps you
+            signed in. It's essential, it can't be read by scripts on the page, and it's removed
+            when you sign out or it expires.
+        </li>
+        <li>
+            <b>Browser storage.</b> Before you sign in, your progress and settings, such as your
+            keyboard choice, are kept in your browser's local storage. After you sign in they're
+            added to your account. This storage stays on your device and isn't sent to anyone else.
+        </li>
+        <li>
+            <b>Checkout.</b> When you pay, you do it on Stripe's own checkout page, which sets
+            cookies of its own to process the payment and prevent fraud. Stripe's cookie policy
+            covers those.
+        </li>
+    </ul>
+
+    <h2>If this changes</h2>
+    <p>
+        If we add anything that sets a non-essential cookie, such as product analytics, we'll list
+        it here first and ask for your choice before it runs. Choosing No will stop it.
+    </p>
+
+    <h2>Questions</h2>
+    <p>
+        Write to <a href={mail}>{COMPANY.email}</a>. The <a href="/privacy">privacy policy</a>{" "}
+        explains what we store about you and how to delete it.
+    </p>
+</Legal>

@@ -57,7 +57,7 @@
             "@cellwise/grid",
             "@cellwise/engine"
         ],
-        "external": ["astro", "@astrojs/sitemap"],
+        "external": ["astro", "@astrojs/sitemap", "@resvg/resvg-js", "@fontsource/manrope"],
         "node": false
     }
 }

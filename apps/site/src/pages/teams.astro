@@ -1,0 +1,27 @@
+---
+import { COMPANY } from "../components/shared/company";
+import Page from "../layouts/Page.astro";
+import { APP } from "../links";
+---
+
+<Page
+    title="Teams and classes · Cellwise"
+    description="The Cellwise Teams plan for classes and teams: Pro for each person, a class view of badges by unit, and exercise sets with due dates. Free for verified schools."
+    heading="Cellwise for teams and classes"
+>
+    <p>
+        The Teams plan gives each person in a class or team everything in Pro, plus a class view of
+        badges by unit and exercise sets you can share with a link and an optional due date. It
+        costs $12 a person a month, billed yearly, and it's free for verified schools.
+    </p>
+    <p>
+        We're still building the teacher side, so Teams can't be bought in the app yet. To set up a
+        class or a team, or to hear when it opens, write to
+        <a href={`mailto:${COMPANY.email}?subject=Cellwise%20Teams`}>{COMPANY.email}</a> with the
+        number of people and when you'd like to start.
+    </p>
+    <p>
+        In the meantime, everyone can <a href={APP.library}>start for free</a> with the Excel
+        starter course and the first exercise of every unit.
+    </p>
+</Page>

@@ -10,7 +10,8 @@ export default defineConfig({
     // Pages live at /privacy rather than /privacy/, so links, canonicals and the sitemap agree.
     trailingSlash: "never",
     build: { format: "file" },
-    integrations: [sitemap()],
+    // The 404 page stays out of the sitemap.
+    integrations: [sitemap({ filter: (page) => !/\/404\/?$/.test(page) })],
     env: {
         schema: {
             // The learner app, for Log in, Start for free and the footer's app links.

@@ -1,5 +1,10 @@
 // The site's names from the test-id contract in e2e/src/contract/testids.ts. Keep the two in step.
 export const ATTR = {
+    exercise: "data-exercise",
+    format: "data-format",
+    plan: "data-plan",
+    state: "data-state",
+    unit: "data-unit",
     value: "data-value",
 } as const;
 
@@ -18,13 +23,20 @@ export const SITE = {
     try: "site-try",
     units: "site-units",
     pricing: "site-pricing",
+    plan: "site-plan",
+    planCta: "site-plan-cta",
+    interval: "site-interval",
     faq: "site-faq",
+    faqItem: "site-faq-item",
     close: "site-close",
     footer: "site-footer",
     footerColumn: "site-footer-column",
     footerLink: "site-footer-link",
     copyright: "site-copyright",
     disclaimer: "site-disclaimer",
+    unitPage: "site-unit-page",
+    unitPageCta: "site-unit-page-cta",
+    unitPageExercise: "site-unit-page-exercise",
     legal: "site-legal",
     notFound: "site-not-found",
 } as const;

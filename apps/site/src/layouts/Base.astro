@@ -9,12 +9,15 @@ interface Props {
     band?: boolean;
     /** Leaves the page out of search: no canonical link, and a noindex robots tag. */
     noindex?: boolean;
+    /** The Open Graph image, one of the PNGs that src/pages/og builds. */
+    image?: string;
 }
 
-const { title, description, band = false, noindex = false } = Astro.props;
+const { title, description, band = false, noindex = false, image = "/og/home.png" } = Astro.props;
 // The build writes /privacy.html, but the page is served and listed in the sitemap as /privacy.
 const path = Astro.url.pathname.replace(/(index)?\.html$/, "").replace(/(.)\/$/, "$1");
 const canonical = new URL(path, Astro.site).href;
+const imageUrl = new URL(image, Astro.site).href;
 ---
 
 <!doctype html>
@@ -37,9 +40,14 @@ const canonical = new URL(path, Astro.site).href;
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         {!noindex && <meta property="og:url" content={canonical} />}
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:image" content={imageUrl} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={imageUrl} />
+        <slot name="head" />
     </head>
     <body class:list={{ band }}>
         <slot />
