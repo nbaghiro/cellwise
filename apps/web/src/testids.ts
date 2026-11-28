@@ -190,3 +190,21 @@ export const FMT = {
         chart: "fmt-exam-task-chart",
     },
 } as const;
+
+/** Data attributes beside a test id, from ATTR in the contract. */
+export const ATTR = {
+    unit: "data-unit",
+    exercise: "data-exercise",
+    course: "data-course",
+    badge: "data-badge",
+    size: "data-size",
+    state: "data-state",
+} as const;
+
+/** Badge art wherever it appears, with ATTR.badge, ATTR.state and ATTR.size. */
+export const BADGE = {
+    art: "badge-art",
+    /** Small exercise badges in a row, one per exercise, with ATTR.exercise and ATTR.state. */
+    row: "badge-row",
+    rowItem: "badge-row-item",
+} as const;

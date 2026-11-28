@@ -1,0 +1,48 @@
+// The plan, worked out on read from the account: Pro while the paid period is ahead, a trial for
+// 14 days, otherwise free. Signed out is free. The gate stays off until plan limits ship, so every
+// exercise opens for everyone until then.
+import type { Plan, User } from "@cellwise/contract";
+import { createSignal } from "solid-js";
+
+const DAY_MS = 86_400_000;
+
+const [account, setAccountSignal] = createSignal<User | null>(null);
+const [gate, setGate] = createSignal(false);
+
+/** The signed-in account, or null signed out. */
+export { account };
+
+/** Set by the accounts code on sign-in, sign-out and after any change to the account. */
+export function setAccount(user: User | null): void {
+    setAccountSignal(user);
+}
+
+/** Turns plan limits on in the app. */
+export function setPlanGate(on: boolean): void {
+    setGate(on);
+}
+
+export const signedIn = (): boolean => account() !== null;
+
+const ahead = (iso: string | null, now: number) => iso !== null && Date.parse(iso) > now;
+
+/** free, trial or pro, from the account's dates at this moment. */
+export function plan(now: number = Date.now()): Plan {
+    const user = account();
+    if (!user) return "free";
+    if (ahead(user.proUntil, now)) return "pro";
+    if (ahead(user.trialEndsAt, now)) return "trial";
+    return "free";
+}
+
+/** Whole days left in a running trial, rounded up; 0 when there's no trial running. */
+export function trialDaysLeft(now: number = Date.now()): number {
+    const end = account()?.trialEndsAt;
+    if (!end || plan(now) !== "trial") return 0;
+    return Math.max(0, Math.ceil((Date.parse(end) - now) / DAY_MS));
+}
+
+/** Whether an exercise with this access is closed to the learner's plan right now. */
+export function isLocked(access: "free" | "pro"): boolean {
+    return gate() && access === "pro" && plan() === "free";
+}
