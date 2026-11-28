@@ -14,7 +14,7 @@ import { PlanChip, TrialBanner } from "../billing";
 import { SITE_LINKS } from "../lib/site";
 import { nameBox, SCREENS, TABS } from "../screens";
 import type { ScreenId } from "../screens";
-import { badgeCount, findExerciseView } from "../state";
+import { account, badgeCount, findExerciseView, STORAGE_NOTICE, storageUnsaved } from "../state";
 import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
 import { Toast } from "../ui/toast";
@@ -136,6 +136,12 @@ export function Shell(props: RouteSectionProps) {
                     data-testid={SHELL.screen}
                     data-screen={screen().id}
                 >
+                    <Show when={storageUnsaved() && !account()}>
+                        <p class="storage-notice" role="status">
+                            <Svg parts={iconParts("triangle-alert")} />
+                            {STORAGE_NOTICE}
+                        </p>
+                    </Show>
                     {props.children}
                 </main>
             </div>

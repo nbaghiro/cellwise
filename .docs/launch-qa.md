@@ -1,6 +1,6 @@
 # Launch QA
 
-The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Milestones M1 to M3 of the build plan are done: the app shell with its routes and not-found screen, the sheet (grid and formula engine) on its harness page, every launch exercise format on the format harness with the content checker and the Formulas unit, a site skeleton with the nav, footer and placeholder legal pages, and an API that answers `/health` and reports its migrations. The learner's screens, badges, accounts, billing and the rest of the content are still to be built in M4 to M8, so most tickets carry a **Not built yet** line and are tested as each milestone lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
+The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Built so far: the sheet (grid and formula engine), every launch exercise format, the content checker and the Formulas unit; the learner app's screens on browser progress (library, courses, units, the exercise page, the completion moment, badges, reference, profile and settings); accounts, sync and the API against stand-ins for Neon Auth; billing against a Stripe stand-in; and the marketing site. Still to build: the other 14 launch units (M5), the app loading from the API with its loading and API-down states, and production (M8). Journeys that need the launch catalogue wait on CONTENT-CATALOG, so several screens that are built still read Manual until M5 lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
 
 This file is the ticket plan. The facts behind it are in `build-plan.md` (milestones; it wins over `implementation-plan.md`), `simplified.md` (the product rules: everything open, badges the only reward), `e2e-surfaces.md` (every surface id and journey, which this plan follows), `catalog-review.md` (the launch catalogue) and `engine-spike.md`. Where this file and one of those disagree about how something works, that document wins and this file is corrected.
 
@@ -25,16 +25,16 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 
 | Area                          | Ticket                                                                   | Linear | Automation       |
 | ----------------------------- | ------------------------------------------------------------------------ | ------ | ---------------- |
-| 1. Get started and accounts   | Starting without an account: progress in this browser                    | TBD    | Manual           |
-| 1. Get started and accounts   | Sign-in with email or Google, and signing out                            | TBD    | Manual           |
-| 1. Get started and accounts   | Keeping progress on sign-in and across devices                           | TBD    | Manual           |
-| 1. Get started and accounts   | Settings, the public profile and deleting an account                     | TBD    | Manual           |
+| 1. Get started and accounts   | Starting without an account: progress in this browser                    | TBD    | Partly automated |
+| 1. Get started and accounts   | Sign-in with email or Google, and signing out                            | TBD    | Partly automated |
+| 1. Get started and accounts   | Keeping progress on sign-in and across devices                           | TBD    | Partly automated |
+| 1. Get started and accounts   | Settings, the public profile and deleting an account                     | TBD    | Partly automated |
 | 2. Library, courses and units | The app shell: top bar, rail, routes and not found                       | TBD    | Partly automated |
 | 2. Library, courses and units | Library home, Continue and search                                        | TBD    | Manual           |
 | 2. Library, courses and units | Course and unit pages                                                    | TBD    | Manual           |
 | 2. Library, courses and units | Function reference                                                       | TBD    | Manual           |
-| 3. The exercise player        | The exercise page: steps, live checks and starting over                  | TBD    | Manual           |
-| 3. The exercise player        | Hints, and Mac or Windows keys                                           | TBD    | Manual           |
+| 3. The exercise player        | The exercise page: steps, live checks and starting over                  | TBD    | Partly automated |
+| 3. The exercise player        | Hints, and Mac or Windows keys                                           | TBD    | Partly automated |
 | 3. The exercise player        | Learning formats: concept, guided, predict, explore, choice and assemble | TBD    | Partly automated |
 | 3. The exercise player        | Hands-on formats: fix, challenge, format, clean, chart and pivot         | TBD    | Partly automated |
 | 3. The exercise player        | Drills, task runs, cases and exam tasks                                  | TBD    | Partly automated |
@@ -43,10 +43,10 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 | 4. The sheet                  | The formula engine: functions, spill, names and sheets                   | TBD    | Partly automated |
 | 4. The sheet                  | Tables, conditional formatting and sheet tools                           | TBD    | Manual           |
 | 5. Badges and profile         | Earning a badge: the completion moment and postmark                      | TBD    | Manual           |
-| 5. Badges and profile         | The badges page, the profile and badges that last                        | TBD    | Manual           |
-| 6. Plans and billing          | Free and Pro: what's open and what's labelled                            | TBD    | Manual           |
-| 6. Plans and billing          | The trial, Checkout and Manage billing                                   | TBD    | Manual           |
-| 6. Plans and billing          | When Pro ends: cancelled, lapsed and failed payments                     | TBD    | Manual           |
+| 5. Badges and profile         | The badges page, the profile and badges that last                        | TBD    | Partly automated |
+| 6. Plans and billing          | Free and Pro: what's open and what's labelled                            | TBD    | Automated        |
+| 6. Plans and billing          | The trial, Checkout and Manage billing                                   | TBD    | Partly automated |
+| 6. Plans and billing          | When Pro ends: cancelled, lapsed and failed payments                     | TBD    | Partly automated |
 | 7. Marketing site             | Home page: hero sheet, app preview and How it works                      | TBD    | Partly automated |
 | 7. Marketing site             | The try-it exercise and links into the app                               | TBD    | Manual           |
 | 7. Marketing site             | Pricing, unit pages, legal pages and search                              | TBD    | Manual           |
@@ -75,7 +75,7 @@ A new learner opens any exercise without an account, keeps what they earn in the
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open the app at http://localhost:8142 and read storage in the browser's developer tools.
 - **Production:** Not deployed yet. Once it is, the production app in a fresh browser.
 
-**Not built yet:** all of it (M4). The app has no exercises to finish yet, and nothing writes to browser storage. The keys, their shapes and the rules for bad values are set out in `e2e-surfaces.md` under "Signed-out progress, personas and keyboard".
+**Not built yet:** nothing in this ticket. Signed out counts as Free, so try it on a free exercise such as Order of operations; the keys, their shapes and the rules for bad values are set out in `e2e-surfaces.md` under "Signed-out progress, personas and keyboard".
 
 **QA steps**
 
@@ -104,11 +104,12 @@ A new learner opens any exercise without an account, keeps what they earn in the
 
 **Automated by**
 
-- `e2e: web/app-progress.spec.ts › APP-PROGRESS-01 to APP-PROGRESS-13` (pending)
+- `e2e: web/app-progress.spec.ts › APP-PROGRESS-01 to APP-PROGRESS-13`
+- `unit: apps/web/src/state/state.test.ts`
 
 **To automate**
 
-- Move the journeys that play "Lock it with $" to a free exercise once plan limits are live, as `e2e-surfaces.md` notes.
+- Nothing.
 
 **Depends on:** The exercise page: steps, live checks and starting over
 
@@ -122,7 +123,7 @@ A new learner opens any exercise without an account, keeps what they earn in the
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`, with the Neon dev branch's auth settings in `.env` once M6 adds them. Open http://localhost:8142/sign-in. Open the app at `localhost`, not `127.0.0.1`, so cookies carry across.
 - **Production:** Not deployed yet. Once it is, the production app with throwaway accounts.
 
-**Not built yet:** all of it (M6). `/sign-in` renders the placeholder "This screen isn't built yet", the API has no auth routes, and there's no Neon Auth configuration. The screen itself isn't designed; the journeys describe the proposed behaviour.
+**Not built yet:** the Neon Auth project and its code emails (M8). The screen, the auth routes and the Neon Auth adapter are built, and locally everything runs against the auth stand-in (`CELLWISE_STAND_INS=1`, code `000000`). The screen isn't designed; it follows the journeys.
 
 **QA steps**
 
@@ -156,14 +157,14 @@ A new learner opens any exercise without an account, keeps what they earn in the
 
 **Automated by**
 
-- `e2e: web/acct-signin.spec.ts › ACCT-SIGNIN-01 to ACCT-SIGNIN-05` (pending)
-- `e2e: web/acct-email.spec.ts › ACCT-EMAIL-01 to ACCT-EMAIL-07` (pending)
-- `e2e: web/acct-google.spec.ts › ACCT-GOOGLE-01 to ACCT-GOOGLE-03` (pending)
-- `e2e: web/acct-signout.spec.ts › ACCT-SIGNOUT-01 to ACCT-SIGNOUT-03` (pending)
+- `e2e: web/acct-signin.spec.ts › ACCT-SIGNIN-01 to ACCT-SIGNIN-05`
+- `e2e: web/acct-email.spec.ts › ACCT-EMAIL-01 to ACCT-EMAIL-07`
+- `e2e: web/acct-google.spec.ts › ACCT-GOOGLE-01 to ACCT-GOOGLE-03`
+- `e2e: web/acct-signout.spec.ts › ACCT-SIGNOUT-01 to ACCT-SIGNOUT-03` (pending: they finish a starter-course exercise, which waits on the launch catalogue)
 
 **To automate**
 
-- The auth stand-in the journeys rely on, built with M6.
+- Turning on ACCT-SIGNOUT once Grid basics has exercises.
 
 **Depends on:** Nothing
 
@@ -177,7 +178,7 @@ A new learner opens any exercise without an account, keeps what they earn in the
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142 in two browsers. `pnpm db:studio` shows the `exercise_completions` rows.
 - **Production:** Not deployed yet. Once it is, the production app with a throwaway account on two devices.
 
-**Not built yet:** all of it (M6). The schema is ready (`exercise_completions` has a unique index on user, exercise and finish time so a merge can be retried), but `/api/v1/progress` answers "not implemented" and the app has no account state.
+**Not built yet:** nothing in this ticket. The merge, sync, sync status and offline outbox are built against the stand-ins. The Neon Auth adapter caches a session for 30 seconds, so on production a name change can take that long to show on another device.
 
 **QA steps**
 
@@ -206,14 +207,15 @@ A new learner opens any exercise without an account, keeps what they earn in the
 
 **Automated by**
 
-- `e2e: web/acct-merge.spec.ts › ACCT-MERGE-01 to ACCT-MERGE-07` (pending)
-- `e2e: web/acct-sync.spec.ts › ACCT-SYNC-01 to ACCT-SYNC-05` (pending)
-- `e2e: web/acct-session.spec.ts › ACCT-SESSION-01 to ACCT-SESSION-03` (pending)
-- `e2e: api/api-progress.spec.ts › API-PROGRESS-06` (pending)
+- `e2e: web/acct-merge.spec.ts › ACCT-MERGE-01 to ACCT-MERGE-07` (pending: the personas they seed need the launch catalogue)
+- `e2e: web/acct-sync.spec.ts › ACCT-SYNC-01 to ACCT-SYNC-05`
+- `e2e: web/acct-session.spec.ts › ACCT-SESSION-01 to ACCT-SESSION-03`
+- `e2e: api/api-progress.spec.ts › API-PROGRESS-06`
+- `unit: apps/web/src/account/account-sync.test.ts`
 
 **To automate**
 
-- Nothing beyond turning the journeys on.
+- Turning on ACCT-MERGE once the launch units have exercises.
 
 **Depends on:** Starting without an account: progress in this browser, Sign-in with email or Google, and signing out
 
@@ -227,7 +229,7 @@ A new learner opens any exercise without an account, keeps what they earn in the
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/profile. The seeded `demo` account has its public profile on.
 - **Production:** Not deployed yet. Once it is, the production app with a throwaway account.
 
-**Not built yet:** all of it. The settings section and the profile are M4, the public profile and deletion are M6. `/profile` and `/u/:handle` render placeholders, and `/api/v1/me` doesn't exist.
+**Not built yet:** the weekly email itself, which is planned for after launch; its switch is built and saves.
 
 **QA steps**
 
@@ -256,14 +258,14 @@ A new learner opens any exercise without an account, keeps what they earn in the
 
 **Automated by**
 
-- `e2e: web/app-settings.spec.ts › APP-SETTINGS-01 to APP-SETTINGS-08` (pending)
-- `e2e: web/acct-public.spec.ts › ACCT-PUBLIC-01 to ACCT-PUBLIC-04` (pending)
-- `e2e: web/acct-delete.spec.ts › ACCT-DELETE-01 to ACCT-DELETE-03` (pending)
-- `e2e: api/api-me.spec.ts › API-ME-01 to API-ME-05` (pending)
+- `e2e: web/app-settings.spec.ts › APP-SETTINGS-01 to APP-SETTINGS-08` (the weekly email row waits on ACCT-WEEKLY)
+- `e2e: web/acct-public.spec.ts › ACCT-PUBLIC-01 to ACCT-PUBLIC-04`
+- `e2e: web/acct-delete.spec.ts › ACCT-DELETE-01 to ACCT-DELETE-03`
+- `e2e: api/api-me.spec.ts › API-ME-01 to API-ME-05`
 
 **To automate**
 
-- A check that deleting removes the Neon sign-in as well as the Cellwise rows, once deletion is built.
+- A check that deleting removes the Neon sign-in as well as the Cellwise rows, once a Neon project exists.
 
 **Depends on:** Sign-in with email or Google, and signing out
 
@@ -316,15 +318,15 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Automated by**
 
-- `e2e: web/app-shell.spec.ts › APP-SHELL-01 to APP-SHELL-18` (APP-SHELL-11 pending on APP-PROGRESS and APP-DONE)
-- `e2e: web/app-routes.spec.ts › APP-ROUTES-01 to APP-ROUTES-09` (APP-ROUTES-06 and -08 pending on APP-EXERCISE)
+- `e2e: web/app-shell.spec.ts › APP-SHELL-01 to APP-SHELL-18` (APP-SHELL-11 pending on APP-DONE)
+- `e2e: web/app-routes.spec.ts › APP-ROUTES-01 to APP-ROUTES-09`
 - `e2e: web/app-notfound.spec.ts › APP-NOTFOUND-01 and APP-NOTFOUND-03` (APP-NOTFOUND-02 and -04 pending on the content screens)
 - `e2e: web-build/x-harness.spec.ts › X-HARNESS-01 and X-HARNESS-02`
 - `unit: apps/web/src/screens.test.ts`
 
 **To automate**
 
-- The badge count going up without a reload (APP-SHELL-11) and exercise titles (APP-ROUTES-08), which turn on with the exercise page.
+- The badge count going up without a reload (APP-SHELL-11), which turns on with APP-DONE.
 - The not-found lines for unknown courses, units and exercises, and for retired exercises (APP-NOTFOUND-02 and -04).
 
 **Depends on:** Nothing
@@ -339,7 +341,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** all of it (M4). `/` renders the placeholder "This screen isn't built yet", and `packages/content` has no courses or units yet. The reference is `initExplore` in `.scratchpad/simple/simple.js`.
+**Not built yet:** the launch content (M5). The library and search are built, but only Formulas has exercises, so the other unit cards, the courses' counts and the filters can't be checked fully. Reference: `initExplore` in `.scratchpad/simple/simple.js`.
 
 **QA steps**
 
@@ -368,8 +370,8 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Automated by**
 
-- `e2e: web/app-library.spec.ts › APP-LIBRARY-01 to APP-LIBRARY-15` (pending)
-- `e2e: web/app-search.spec.ts › APP-SEARCH-01 to APP-SEARCH-07` (pending)
+- `e2e: web/app-library.spec.ts › APP-LIBRARY-01 to APP-LIBRARY-15` (pending: the counts, personas and filters need the launch catalogue)
+- `e2e: web/app-search.spec.ts › APP-SEARCH-01 to APP-SEARCH-07` (pending: APP-SEARCH-06 searches for SUMIFS)
 - `e2e: visual/vis-app.spec.ts › VIS-APP-01 and VIS-APP-04` (pending)
 
 **To automate**
@@ -388,7 +390,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/course/starter and http://localhost:8142/unit/formulas.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** both pages (M4). The routes render placeholders. References: `initCourse` and `initUnit` in `.scratchpad/simple/simple.js`.
+**Not built yet:** the launch content (M5). Both pages are built; with only Formulas written, Excel starter has no exercises and the midway and complete personas can't be seeded. References: `initCourse` and `initUnit` in `.scratchpad/simple/simple.js`.
 
 **QA steps**
 
@@ -415,8 +417,8 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Automated by**
 
-- `e2e: web/app-course.spec.ts › APP-COURSE-01 to APP-COURSE-07` (pending)
-- `e2e: web/app-unit.spec.ts › APP-UNIT-01 to APP-UNIT-09` (pending)
+- `e2e: web/app-course.spec.ts › APP-COURSE-01 to APP-COURSE-07` (pending on the launch catalogue)
+- `e2e: web/app-unit.spec.ts › APP-UNIT-01 to APP-UNIT-09` (pending on the launch catalogue)
 
 **To automate**
 
@@ -434,7 +436,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 - **Local:** `pnpm dev`. Open http://localhost:8142/reference.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** the screen (M4). The route renders a placeholder; the engine it would use is built. Reference: `initReference` in `.scratchpad/simple/more.js`.
+**Not built yet:** the exercises Practise it links to beyond Formulas (M5). The screen is built. Reference: `initReference` in `.scratchpad/simple/more.js`.
 
 **QA steps**
 
@@ -461,7 +463,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Automated by**
 
-- `e2e: web/app-reference.spec.ts › APP-REFERENCE-01 to APP-REFERENCE-11` (pending)
+- `e2e: web/app-reference.spec.ts › APP-REFERENCE-01 to APP-REFERENCE-11` (pending: APP-REFERENCE-09 needs a Lookups exercise for XLOOKUP)
 
 **To automate**
 
@@ -485,7 +487,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - **Local:** `pnpm dev`. Open http://localhost:8142/exercise/formulas/lock-it-with-dollar. Until M4, formats play one at a time on the harness at `/dev/formats/<format>`.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** the page (M4). The player and every format are built and play on the harness at `/dev/formats/<format>`, but the exercise route renders a placeholder. The layout follows build-plan decision 4: B, with C's step list as a collapsible strip.
+**Not built yet:** nothing in this ticket. The page follows build-plan decision 4: B, with C's step list as a collapsible strip. Lock it with $ is Pro, so sign in as Pro (or start the trial) to play it.
 
 **QA steps**
 
@@ -520,8 +522,8 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Automated by**
 
-- `e2e: web/app-exercise.spec.ts › APP-EXERCISE-01 to APP-EXERCISE-19` (pending)
-- `e2e: web/app-stepstrip.spec.ts › APP-STEPSTRIP-01 to APP-STEPSTRIP-07` (pending)
+- `e2e: web/app-exercise.spec.ts › APP-EXERCISE-01 to APP-EXERCISE-19` (two journeys wait on the launch catalogue)
+- `e2e: web/app-stepstrip.spec.ts › APP-STEPSTRIP-01 to APP-STEPSTRIP-07`
 - `e2e: visual/vis-app.spec.ts › VIS-APP-02` (pending)
 
 **To automate**
@@ -540,7 +542,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - **Local:** `pnpm dev`. Open http://localhost:8142 and an exercise with hints.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** hints and the keyboard setting (M4). The grid already reads the platform for its own keys, but there's no setting screen or hint button yet.
+**Not built yet:** nothing in this ticket. The default keyboard comes from the browser's user agent.
 
 **QA steps**
 
@@ -567,8 +569,8 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Automated by**
 
-- `e2e: web/app-hints.spec.ts › APP-HINTS-01 to APP-HINTS-06` (pending)
-- `e2e: web/app-keyboard.spec.ts › APP-KEYBOARD-01 to APP-KEYBOARD-07` (pending)
+- `e2e: web/app-hints.spec.ts › APP-HINTS-01 to APP-HINTS-06`
+- `e2e: web/app-keyboard.spec.ts › APP-KEYBOARD-01 to APP-KEYBOARD-07` (two journeys wait on the launch catalogue)
 
 **To automate**
 
@@ -586,7 +588,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - **Local:** `pnpm dev`. Open each format's sample at http://localhost:8142/dev/formats/<format>, and through a real exercise once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app (the harness isn't in production builds).
 
-**Not built yet:** the formats inside a real exercise page (M4). Every format here plays on the harness; the references are the step types in `.scratchpad/simple/lt-learn.js`.
+**Not built yet:** nothing in this ticket. Every format plays inside the exercise page and on the harness; the references are the step types in `.scratchpad/simple/lt-learn.js`.
 
 **QA steps**
 
@@ -640,7 +642,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format>, and through real exercises once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app.
 
-**Not built yet:** the formats inside a real exercise page and the desktop-only message on a phone (M4). The references are the step types in `.scratchpad/simple/lt-learn.js` and `lt-skill.js`. Format to match, pivot and building a chart are marked desktop only.
+**Not built yet:** exercises in these formats beyond Formulas (M5), which the desktop-only journey on a phone needs. The formats play inside the exercise page. The references are the step types in `.scratchpad/simple/lt-learn.js` and `lt-skill.js`. Format to match, pivot and building a chart are marked desktop only.
 
 **QA steps**
 
@@ -673,13 +675,13 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - `e2e: web/fmt-clean.spec.ts › FMT-CLEAN-01 to FMT-CLEAN-06`
 - `e2e: web/fmt-chart.spec.ts › FMT-CHART-01 to FMT-CHART-07`
 - `e2e: web/fmt-pivot.spec.ts › FMT-PIVOT-01 to FMT-PIVOT-09`
-- `e2e: web/app-phone.spec.ts › APP-PHONE-05` (pending)
+- `e2e: web/app-phone.spec.ts › APP-PHONE-05` (pending on the launch catalogue)
 - `e2e: web/grid-fit.spec.ts › GRID-FIT-03`, `e2e: web/grid-fbar.spec.ts › GRID-FBAR-04`
 - `unit: packages/exercises/src/formats/tests/hands.test.ts`
 
 **To automate**
 
-- Nothing beyond turning on APP-PHONE-05 with the exercise page.
+- Nothing beyond turning on APP-PHONE-05 once a desktop-only exercise is in the catalogue.
 
 **Depends on:** Nothing
 
@@ -693,7 +695,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 - **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format>, and through real exercises once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app.
 
-**Not built yet:** the formats inside a real exercise page (M4), and the grid tools GRID-KEYS-20 waits on (Ctrl+Shift+L for filters). Drills and runs are desktop only.
+**Not built yet:** the grid tools GRID-KEYS-20 waits on (Ctrl+Shift+L for filters), and drill and run exercises in the catalogue (the Keyboard unit, M5). Drills and runs are desktop only. Drill history is saved on every answer.
 
 **QA steps**
 
@@ -724,7 +726,7 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 - `e2e: web/fmt-drill.spec.ts › FMT-DRILL-01 to FMT-DRILL-08`
 - `e2e: web/fmt-run.spec.ts › FMT-RUN-01 to FMT-RUN-06`
-- `e2e: web/fmt-case.spec.ts › FMT-CASE-01 to FMT-CASE-06`
+- `e2e: web/fmt-case.spec.ts › FMT-CASE-01 to FMT-CASE-06` (FMT-CASE-06 pending on APP-DONE)
 - `e2e: web/fmt-examtask.spec.ts › FMT-EXAMTASK-01 to FMT-EXAMTASK-06`
 - `e2e: web/grid-keys.spec.ts › GRID-KEYS-20` (pending on GRID-TOOLS)
 - `unit: packages/exercises/src/formats/tests/runs.test.ts`
@@ -959,7 +961,7 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
 - **Local:** `pnpm dev`. Open http://localhost:8142 and finish an exercise. `.scratchpad/badges/` (through `pnpm scratchpad` on 8146) shows the approved art.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** all of it (M4). `packages/badges` holds only the ink colour; the postmark builder still lives in `.scratchpad/simple/data.js` (`badge()`).
+**Not built yet:** the launch content the course badge moment and the persona journeys need (M5). The completion moment and the postmark builders in `packages/badges` are built.
 
 **QA steps**
 
@@ -988,8 +990,8 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
 
 **Automated by**
 
-- `e2e: web/app-done.spec.ts › APP-DONE-01 to APP-DONE-09` (pending)
-- `e2e: web/app-postmark.spec.ts › APP-POSTMARK-01 to APP-POSTMARK-07` (pending)
+- `e2e: web/app-done.spec.ts › APP-DONE-01 to APP-DONE-09` (pending: APP-DONE-06 needs a course to complete)
+- `e2e: web/app-postmark.spec.ts › APP-POSTMARK-01 to APP-POSTMARK-07` (pending: three journeys need personas from the launch catalogue)
 - `e2e: visual/vis-badges.spec.ts › VIS-BADGES-01` (pending)
 - `e2e: visual/vis-app.spec.ts › VIS-APP-03` (pending)
 
@@ -1009,7 +1011,7 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/badges and http://localhost:8142/profile.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** the pages (M4) and badges on the server (M6). Both routes render placeholders, and `/api/v1/badges` and `/api/v1/progress` answer "not implemented". The database has a view of first completions ready for exercise badges.
+**Not built yet:** the launch content the persona journeys need (M5), and the retired-exercise page (step 7, APP-NOTFOUND-04). The badges page, the profile and `/api/v1/badges` are built.
 
 **QA steps**
 
@@ -1032,10 +1034,10 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
 
 **Automated by**
 
-- `e2e: web/app-badges.spec.ts › APP-BADGES-01 to APP-BADGES-08` (pending)
-- `e2e: web/app-profile.spec.ts › APP-PROFILE-01 to APP-PROFILE-07` (pending)
-- `e2e: api/api-badges.spec.ts › API-BADGES-01 to API-BADGES-04` (pending)
-- `e2e: api/api-progress.spec.ts › API-PROGRESS-01 to API-PROGRESS-05 and API-PROGRESS-07` (pending)
+- `e2e: web/app-badges.spec.ts › APP-BADGES-01 to APP-BADGES-08` (pending on the launch catalogue)
+- `e2e: web/app-profile.spec.ts › APP-PROFILE-01 to APP-PROFILE-07` (pending on the launch catalogue)
+- `e2e: api/api-badges.spec.ts › API-BADGES-01 to API-BADGES-04` (pending: API-BADGES-01 earns the starter course)
+- `e2e: api/api-progress.spec.ts › API-PROGRESS-01 to API-PROGRESS-05 and API-PROGRESS-07`
 - `e2e: web/app-notfound.spec.ts › APP-NOTFOUND-04` (pending)
 
 **To automate**
@@ -1060,7 +1062,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Set the plan on a test account with `pnpm db:studio` until Checkout works.
 - **Production:** Not deployed yet. Once it is, throwaway accounts on each plan.
 
-**Not built yet:** all of it (M7). The `users` table has a plan column; nothing reads it.
+**Not built yet:** nothing in this ticket.
 
 **QA steps**
 
@@ -1083,12 +1085,12 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Automated by**
 
-- `e2e: web/bill-gate.spec.ts › BILL-GATE-01 to BILL-GATE-10` (pending)
-- `e2e: api/api-content.spec.ts › API-CONTENT-04` (pending)
+- `e2e: web/bill-gate.spec.ts › BILL-GATE-01 to BILL-GATE-10`
+- `e2e: api/api-content.spec.ts › API-CONTENT-04`
 
 **To automate**
 
-- Nothing beyond turning the journeys on.
+- Nothing.
 
 **Depends on:** Sign-in with email or Google, and signing out
 
@@ -1102,7 +1104,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`, with Stripe test keys in `.env` once M7 adds them and `stripe listen` forwarding to `/api/v1/billing/webhook`.
 - **Production:** Not deployed yet. Once it is, Stripe test mode on staging, then one real purchase on production that you refund.
 
-**Not built yet:** all of it (M7). `/api/v1/billing` answers "not implemented", there's no Stripe dependency in the API yet, and `/billing` renders a placeholder. Billing goes through GalleoApp, Inc.'s Stripe account under the `cellwise_` namespace.
+**Not built yet:** the live Stripe keys and products under GalleoApp, Inc.'s account (`cellwise_` namespace), which wait on Naib before M7 goes live. Checkout, the portal, the trial and the webhook are built and run against the Stripe stand-in.
 
 **QA steps**
 
@@ -1131,12 +1133,12 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Automated by**
 
-- `e2e: web/bill-trial.spec.ts › BILL-TRIAL-01 to BILL-TRIAL-06` (pending)
-- `e2e: web/bill-checkout.spec.ts › BILL-CHECKOUT-01 to BILL-CHECKOUT-06` (pending)
-- `e2e: web/bill-portal.spec.ts › BILL-PORTAL-01 and BILL-PORTAL-02` (pending)
-- `e2e: api/bill-webhook.spec.ts › BILL-WEBHOOK-01 to BILL-WEBHOOK-03, BILL-WEBHOOK-05 and BILL-WEBHOOK-06` (pending)
-- `e2e: api/api-billing.spec.ts › API-BILLING-01 to API-BILLING-04` (pending)
-- `e2e: api/api-content.spec.ts › API-CONTENT-05` (pending)
+- `e2e: web/bill-trial.spec.ts › BILL-TRIAL-01 to BILL-TRIAL-06`
+- `e2e: web/bill-checkout.spec.ts › BILL-CHECKOUT-01 to BILL-CHECKOUT-06`
+- `e2e: web/bill-portal.spec.ts › BILL-PORTAL-01 and BILL-PORTAL-02`
+- `e2e: api/bill-webhook.spec.ts › BILL-WEBHOOK-01 to BILL-WEBHOOK-03, BILL-WEBHOOK-05 and BILL-WEBHOOK-06`
+- `e2e: api/api-billing.spec.ts › API-BILLING-01 to API-BILLING-04`
+- `e2e: api/api-content.spec.ts › API-CONTENT-05`
 
 **To automate**
 
@@ -1154,7 +1156,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev` with Stripe test keys and `stripe listen`. Use a test clock to move the subscription past its period end.
 - **Production:** Not deployed yet. Once it is, the real purchase from "The trial, Checkout and Manage billing", cancelled and refunded.
 
-**Not built yet:** all of it (M7).
+**Not built yet:** nothing in this ticket; it runs against the Stripe stand-in until the live keys are in.
 
 **QA steps**
 
@@ -1181,9 +1183,9 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Automated by**
 
-- `e2e: web/bill-lapse.spec.ts › BILL-LAPSE-01 to BILL-LAPSE-04` (pending)
-- `e2e: web/bill-portal.spec.ts › BILL-PORTAL-03` (pending)
-- `e2e: api/bill-webhook.spec.ts › BILL-WEBHOOK-04` (pending)
+- `e2e: web/bill-lapse.spec.ts › BILL-LAPSE-01 to BILL-LAPSE-04`
+- `e2e: web/bill-portal.spec.ts › BILL-PORTAL-03`
+- `e2e: api/bill-webhook.spec.ts › BILL-WEBHOOK-04`
 
 **To automate**
 
@@ -1289,8 +1291,8 @@ A visitor understands what Cellwise is from the home page, tries a real exercise
 **Automated by**
 
 - `e2e: site/site-try.spec.ts › SITE-TRY-01 to SITE-TRY-11` (pending)
-- `e2e: cross/x-try-to-app.spec.ts › X-TRY-TO-APP-01` (pending)
-- `e2e: cross/x-site-to-app.spec.ts › X-SITE-TO-APP-01 to X-SITE-TO-APP-04` (pending)
+- `e2e: cross/x-try-to-app.spec.ts › X-TRY-TO-APP-01` (pending: Keep going opens Lock it with $, a five-step Pro exercise, so a signed-out visitor can't finish it; it needs a free one-step Formulas exercise that matches the try-it)
+- `e2e: cross/x-site-to-app.spec.ts › X-SITE-TO-APP-01 to X-SITE-TO-APP-04`
 
 **To automate**
 
@@ -1350,8 +1352,8 @@ A visitor understands what Cellwise is from the home page, tries a real exercise
 - `e2e: cross/site-seo.spec.ts › SITE-SEO-04` (pending)
 - `e2e: site/site-og.spec.ts › SITE-OG-01 to SITE-OG-03` (pending)
 - `e2e: site/site-404.spec.ts › SITE-404-01` (pending)
-- `e2e: cross/x-pricing-to-checkout.spec.ts › X-PRICING-TO-CHECKOUT-01 and X-PRICING-TO-CHECKOUT-02` (pending)
-- `e2e: cross/x-app-to-site.spec.ts › X-APP-TO-SITE-01 and X-APP-TO-SITE-02` (pending)
+- `e2e: cross/x-pricing-to-checkout.spec.ts › X-PRICING-TO-CHECKOUT-01 and X-PRICING-TO-CHECKOUT-02`
+- `e2e: cross/x-app-to-site.spec.ts › X-APP-TO-SITE-01 and X-APP-TO-SITE-02`
 - `e2e: visual/vis-site.spec.ts › VIS-SITE-02` (pending)
 
 **To automate**
@@ -1376,7 +1378,7 @@ Every launch exercise can be finished with its reference solution, refuses a typ
 - **Local:** `pnpm check` for the content checker; `pnpm dev`, then each Formulas exercise at http://localhost:8142/unit/formulas (or through the format harness before M4).
 - **Production:** Not deployed yet. Once it is, the Formulas unit in the production app.
 
-**Not built yet:** the unit page and the completion moment (M4). The schema, the checker in `pnpm check` and the Formulas unit are built, and each Formulas exercise plays through the format harness.
+**Not built yet:** nothing in this ticket. The unit page and the completion moment are built; CONTENT-FORMULAS-03 waits on APP-DONE.
 
 **QA steps**
 
@@ -1403,7 +1405,7 @@ Every launch exercise can be finished with its reference solution, refuses a typ
 
 **Automated by**
 
-- `e2e: web/content-formulas.spec.ts › CONTENT-FORMULAS-01 to CONTENT-FORMULAS-03`
+- `e2e: web/content-formulas.spec.ts › CONTENT-FORMULAS-01 to CONTENT-FORMULAS-03` (CONTENT-FORMULAS-03 pending on APP-DONE)
 - `check: pnpm check:content`, `unit: packages/content/src/checker.test.ts`, `unit: packages/content/src/schema.test.ts`
 
 **To automate**
@@ -1474,7 +1476,7 @@ The surfaces around the product: the API and how the app behaves when it's slow 
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, then `pnpm dev`. The API answers at http://localhost:8143. Stop the Postgres container to test the database going down.
 - **Production:** Not deployed yet. Once it is, the production API's `/health` and the app with requests blocked in the browser's developer tools.
 
-**Not built yet:** everything past the health check and error handling (M6). Built today: `/health` reporting the database as up, skipped or down (503 when down or slow), the stand-in test route that lists the migrations applied to the API's database, the error shapes for invalid bodies, unknown paths and unhandled errors, request ids, CORS for the web app's origin only, Sentry reporting when `SENTRY_DSN` is set, and graceful shutdown. The `/api/v1` routes answer "not implemented"; there are no rate limits, security headers, cookies or re-check yet, and the app has no loading or API-down states.
+**Not built yet:** the app's loading, slow and API-down states (APP-LOADING). The app ships the catalogue and exercises in its bundle and never fetches `/api/v1/catalog` or an exercise, so there's nothing to wait for or fail. The API side is built: content delivery gated by plan, accounts, progress, badges, billing, rate limits, security headers and cookies, the re-check (off by default), error shapes, request ids and Sentry reporting.
 
 **QA steps**
 
@@ -1510,16 +1512,16 @@ The surfaces around the product: the API and how the app behaves when it's slow 
 - `unit: apps/api/src/shutdown.test.ts › createShutdown`
 - `unit: apps/api/src/config.test.ts`, `unit: packages/contract/src/contract.test.ts`
 - `e2e: api/api-db.spec.ts › API-DB-01`
-- `e2e: api/api-content.spec.ts › API-CONTENT-01 to API-CONTENT-03, API-CONTENT-06 and API-CONTENT-07` (pending)
-- `e2e: api/api-errors.spec.ts › API-ERRORS-01 to API-ERRORS-04` (pending)
-- `e2e: api/api-security.spec.ts › API-SECURITY-01 to API-SECURITY-04` (pending)
-- `e2e: api/api-ratelimit.spec.ts › API-RATELIMIT-01 to API-RATELIMIT-04` (pending)
-- `e2e: api/api-recheck.spec.ts › API-RECHECK-01 to API-RECHECK-04` (pending)
-- `e2e: web/app-loading.spec.ts › APP-LOADING-01 to APP-LOADING-06` (pending)
+- `e2e: api/api-content.spec.ts › API-CONTENT-01 to API-CONTENT-03, API-CONTENT-06 and API-CONTENT-07`
+- `e2e: api/api-errors.spec.ts › API-ERRORS-01 to API-ERRORS-04`
+- `e2e: api/api-security.spec.ts › API-SECURITY-01 to API-SECURITY-04`
+- `e2e: api/api-ratelimit.spec.ts › API-RATELIMIT-01 to API-RATELIMIT-04`
+- `e2e: api/api-recheck.spec.ts › API-RECHECK-01 to API-RECHECK-04`
+- `e2e: web/app-loading.spec.ts › APP-LOADING-01 to APP-LOADING-06` (pending: not built)
 
 **To automate**
 
-- Turning on API-ERRORS: its error shapes are built and covered by unit tests, and only the surface flag is off.
+- Turning on APP-LOADING once the app loads its catalogue and exercises from the API.
 
 **Depends on:** Nothing
 

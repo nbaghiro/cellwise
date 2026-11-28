@@ -28,6 +28,7 @@ export function createAccountSync(hooks: AccountSyncHooks): AccountSync {
     const [status, setStatus] = createSignal<SyncStatus>("saved");
     let inFlight = 0;
     let unsent: MeChange = {};
+    let settingsSaves = 0;
 
     async function send<T>(write: () => Promise<T>, keep: () => void): Promise<T | null> {
         inFlight += 1;
@@ -74,13 +75,15 @@ export function createAccountSync(hooks: AccountSyncHooks): AccountSync {
                 ...(change.name ? { name: change.name } : {}),
             };
             unsent = {};
+            const save = ++settingsSaves;
             const user = await send(
                 () => api.me.update(body),
                 () => {
                     unsent = { ...body, ...unsent };
                 },
             );
-            if (user) hooks.updated(user);
+            // An older save's answer would undo a newer change shown already.
+            if (user && save === settingsSaves) hooks.updated(user);
         },
         async retrySettings() {
             if (Object.keys(unsent).length > 0) await this.saveSettings({});

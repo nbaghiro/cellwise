@@ -85,7 +85,7 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
 `API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
 `API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
-`BILL-LAPSE`, `X-APP-TO-SITE`, `X-SITE-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
+`BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -105,9 +105,9 @@ APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS) set `test.use({ pro: true })`, and sin
 elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`. Both do
 nothing until BILL-GATE or API-CONTENT is live, then sign the context in as Pro through the
 stand-in before the page opens; seeded browser progress reaches the account through the first
-sign-in merge (ACCT-MERGE). APP-PROGRESS stays signed out, since browser storage is what it tests:
-when BILL-GATE goes live, its journeys that play Lock it move to a free exercise with a scripted
-solution, such as `formulas/order-of-operations`.
+sign-in merge (ACCT-MERGE). APP-PROGRESS stays signed out, since browser storage is what it tests,
+so its journeys play the free `formulas/order-of-operations` from its scripted solution instead;
+only APP-PROGRESS-13 opens Lock it, read-only, for the step strip.
 
 ### Test ids and attributes
 

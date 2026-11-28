@@ -6,6 +6,7 @@ import {
     LIBRARY,
     PLAYER,
     SETTINGS,
+    SHELL,
     STEPSTRIP,
 } from "../../src/contract/testids";
 import {
@@ -20,12 +21,13 @@ import {
     doneWith,
     emptyProgress,
     expect,
-    finishLock,
     FIXED_NOW,
     item,
+    loadCatalog,
     LOCK,
     openExercise,
     pending,
+    playExercise,
     readProgress,
     readRaw,
     seedRaw,
@@ -43,6 +45,24 @@ import type { Page } from "@playwright/test";
 
 const OS: Os = "win";
 const NOTICE = /won.t be saved in this browser/i;
+
+// Signed out counts as Free, so these journeys play the first exercise of Formulas, which is free
+// and has a scripted solution in the exported catalogue.
+const FREE = {
+    id: "formulas/order-of-operations",
+    unit: "formulas",
+    title: "Order of operations",
+} as const;
+
+/** Plays the free exercise, already open, to the completion moment. */
+async function finishFree(page: Page): Promise<void> {
+    const exercise = loadCatalog()
+        .units.flatMap((u) => u.exercises)
+        .find((e) => e.id === FREE.id);
+    if (!exercise) throw new Error(`${FREE.id} is missing from the exported catalogue`);
+    await playExercise(page, exercise, OS);
+    await expect(done(page)).toBeVisible();
+}
 
 test.use({ locale: DATE_LOCALE });
 
@@ -65,17 +85,17 @@ surface("APP-PROGRESS", () => {
         seedProgress,
     }) => {
         await seedProgress(emptyProgress());
-        await openExercise(page, LOCK.id);
+        await openExercise(page, FREE.id);
         await tid(page, PLAYER.close).click();
         await page.reload();
         const stored = await readProgress(page);
         expect(stored?.version).toBe(1);
-        expect(Object.keys(stored?.started ?? {})).toEqual([LOCK.id]);
-        expect(new Date(stored?.started[LOCK.id] ?? "").getTime()).toBeGreaterThanOrEqual(
+        expect(Object.keys(stored?.started ?? {})).toEqual([FREE.id]);
+        expect(new Date(stored?.started[FREE.id] ?? "").getTime()).toBeGreaterThanOrEqual(
             FIXED_NOW.getTime(),
         );
         await page.goto(APP_ROUTES.library);
-        await expect(item(page, LIBRARY.continueItem, ATTR.exercise, LOCK.id)).toBeVisible();
+        await expect(item(page, LIBRARY.continueItem, ATTR.exercise, FREE.id)).toBeVisible();
     });
 
     test("APP-PROGRESS-02 a finished exercise keeps its badge and date after a reload", async ({
@@ -83,15 +103,15 @@ surface("APP-PROGRESS", () => {
         seedProgress,
     }) => {
         await seedProgress(emptyProgress());
-        await openExercise(page, LOCK.id);
-        await finishLock(page, OS);
-        await page.goto(APP_ROUTES.unit(LOCK.unit));
+        await openExercise(page, FREE.id);
+        await finishFree(page);
+        await page.goto(APP_ROUTES.unit(FREE.unit));
         await page.reload();
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        const row = item(page, EXTABLE.row, ATTR.exercise, LOCK.id);
+        const row = item(page, EXTABLE.row, ATTR.exercise, FREE.id);
         await expect(row).toHaveAttribute(ATTR.state, "complete");
         await expect(tid(row, BADGE.art)).toHaveAccessibleName(
-            `${LOCK.title} badge, earned ${badgeDate(FIXED_NOW)}`,
+            `${FREE.title} badge, earned ${badgeDate(FIXED_NOW)}`,
         );
     });
 
@@ -100,14 +120,14 @@ surface("APP-PROGRESS", () => {
         seedProgress,
     }) => {
         const first = "2026-11-03T10:00:00Z";
-        await seedProgress(doneWith([LOCK.id], first));
-        await openExercise(page, LOCK.id);
+        await seedProgress(doneWith([FREE.id], first));
+        await openExercise(page, FREE.id);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        await finishLock(page, OS);
+        await finishFree(page);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         const stored = await readProgress(page);
-        expect(stored?.done[LOCK.id]?.finishedAt).toBe(first);
-        expect(Object.keys(stored?.done ?? {})).toEqual([LOCK.id]);
+        expect(stored?.done[FREE.id]?.finishedAt).toBe(first);
+        expect(Object.keys(stored?.done ?? {})).toEqual([FREE.id]);
     });
 
     test("APP-PROGRESS-04 malformed progress opens as fresh and is replaced on the next save", async ({
@@ -119,25 +139,25 @@ surface("APP-PROGRESS", () => {
         await expect(tid(page, LIBRARY.continueCard).getByRole("heading")).toHaveText(
             "A good first one",
         );
-        await openExercise(page, LOCK.id);
+        await openExercise(page, FREE.id);
         await expect.poll(() => readRaw(page, STORAGE.progress)).not.toBe("{not json");
         const stored = await readProgress(page);
         expect(stored).toMatchObject({ version: 1, done: {} });
-        expect(Object.keys(stored?.started ?? {})).toEqual([LOCK.id]);
+        expect(Object.keys(stored?.started ?? {})).toEqual([FREE.id]);
     });
 
     test("APP-PROGRESS-05 an unknown exercise id is left out of counts but kept", async ({
         page,
         seedProgress,
     }) => {
-        const retired = `${LOCK.unit}/no-longer-here`;
+        const retired = `${FREE.unit}/no-longer-here`;
         await seedProgress(doneWith([retired], "2026-10-01T10:00:00Z"));
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
-        await openExercise(page, LOCK.id);
+        await openExercise(page, FREE.id);
         await expect
             .poll(async () => Object.keys((await readProgress(page))?.started ?? {}))
-            .toEqual([LOCK.id]);
+            .toEqual([FREE.id]);
         expect((await readProgress(page))?.done[retired]?.finishedAt).toBe("2026-10-01T10:00:00Z");
     });
 
@@ -149,8 +169,8 @@ surface("APP-PROGRESS", () => {
         await page.goto(APP_ROUTES.library);
         await expect(page.getByText(NOTICE)).toHaveCount(1);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
-        await openExercise(page, LOCK.id);
-        await finishLock(page, OS);
+        await openExercise(page, FREE.id);
+        await finishFree(page);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
     });
@@ -163,8 +183,8 @@ surface("APP-PROGRESS", () => {
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         const other = await page.context().newPage();
-        await other.goto(APP_ROUTES.exercise(LOCK.id));
-        await finishLock(other, OS);
+        await other.goto(APP_ROUTES.exercise(FREE.id));
+        await finishFree(other);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await other.close();
     });
@@ -174,11 +194,10 @@ surface("APP-PROGRESS", () => {
         seedProgress,
     }) => {
         await seedProgress(emptyProgress());
-        await openExercise(page, LOCK.id);
-        await tid(page, PLAYER.hint).click();
+        await openExercise(page, FREE.id);
         await page.clock.runFor(90_000);
-        await finishLock(page, OS);
-        const entry = (await readProgress(page))?.done[LOCK.id];
+        await finishFree(page);
+        const entry = (await readProgress(page))?.done[FREE.id];
         expect(Object.keys(entry ?? {})).toEqual(["finishedAt"]);
         expect(new Date(entry?.finishedAt ?? "").getTime()).toBeGreaterThanOrEqual(
             FIXED_NOW.getTime(),
@@ -190,8 +209,9 @@ surface("APP-PROGRESS", () => {
     }) => {
         await seedRaw(page, STORAGE.settings, "[[[");
         await page.goto(APP_ROUTES.profile);
-        const platform = await page.evaluate(() => navigator.platform);
-        const os: Os = platform.includes("Mac") ? "mac" : "win";
+        // The app reads the platform from the user agent, as the rest of the suite does.
+        const agent = await page.evaluate(() => navigator.userAgent);
+        const os: Os = agent.includes("Mac") ? "mac" : "win";
         const option = (value: Os) => item(page, SETTINGS.keyboardOption, ATTR.value, value);
         await expect(option(os)).toHaveAttribute(ATTR.state, "on");
         const other: Os = os === "mac" ? "win" : "mac";
@@ -205,13 +225,13 @@ surface("APP-PROGRESS", () => {
     });
 
     test("APP-PROGRESS-10 an unknown version is left untouched", async ({ page }) => {
-        const newer = JSON.stringify({ version: 2, things: { [LOCK.id]: "from a newer deploy" } });
+        const newer = JSON.stringify({ version: 2, things: { [FREE.id]: "from a newer deploy" } });
         await seedRaw(page, STORAGE.progress, newer);
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
-        await openExercise(page, LOCK.id);
-        await finishLock(page, OS);
+        await openExercise(page, FREE.id);
+        await finishFree(page);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         expect(await readRaw(page, STORAGE.progress)).toBe(newer);
     });
@@ -221,13 +241,15 @@ surface("APP-PROGRESS", () => {
     }) => {
         await fillQuota(page);
         await page.goto(APP_ROUTES.library);
-        await openExercise(page, LOCK.id);
-        await finishLock(page, OS);
+        await openExercise(page, FREE.id);
+        await finishFree(page);
         await expect(done(page)).toBeVisible();
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
-        await page.goto(APP_ROUTES.unit(LOCK.unit));
-        await expect(item(page, EXTABLE.row, ATTR.exercise, LOCK.id)).toHaveAttribute(
+        // Nothing reached storage, so stay in this session: move to the unit inside the app.
+        await tid(page, SHELL.brand).click();
+        await item(page, LIBRARY.unitCard, ATTR.unit, FREE.unit).click();
+        await expect(item(page, EXTABLE.row, ATTR.exercise, FREE.id)).toHaveAttribute(
             ATTR.state,
             "complete",
         );
@@ -238,9 +260,9 @@ surface("APP-PROGRESS", () => {
         page,
         seedProgress,
     }) => {
-        const other = "formulas/order-of-operations";
+        const other = "formulas/joining-text";
         await seedProgress(emptyProgress());
-        await openExercise(page, LOCK.id);
+        await openExercise(page, FREE.id);
         // The second tab writes its completion while the first is mid-exercise, the way the app
         // does: read the stored value and merge into it.
         const tab = await page.context().newPage();
@@ -257,10 +279,10 @@ surface("APP-PROGRESS", () => {
             [STORAGE.progress, other, completion("2026-11-20T10:00:30Z")] as const,
         );
         await tab.close();
-        await finishLock(page, OS);
+        await finishFree(page);
         await page.reload();
         const stored = await readProgress(page);
-        expect(Object.keys(stored?.done ?? {}).sort()).toEqual([LOCK.id, other].sort());
+        expect(Object.keys(stored?.done ?? {}).sort()).toEqual([FREE.id, other].sort());
     });
 
     test("APP-PROGRESS-13 the ui, runs and drill keys hold their shapes", async ({ page }) => {

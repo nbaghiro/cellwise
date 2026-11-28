@@ -97,7 +97,6 @@ export default function DrillView(props: FormatViewProps) {
             .filter((x) => !reserved(x))
             .map((x) => ({ id: x.id, name: x.name, ...tallyOf(x.id) }));
         const stats = drillStats(list);
-        drillStore.update((r) => ({ keys: nextHistory(r.keys, list, new Date()) }));
         const missed = list.some((t) => t.misses > 0);
         props.session.pass({
             lead: `Drill done: ${String(stats.reps)} reps, ${seconds(stats.average)} average.`,
@@ -105,6 +104,15 @@ export default function DrillView(props: FormatViewProps) {
                 ? "Missed shortcuts move up the queue next time."
                 : "No misses. These come round less often now.",
         });
+    };
+
+    // History is written on every answer, so leaving a drill partway still counts what was asked.
+    const record = (item: DrillItem, missed: boolean) => {
+        if (reserved(item)) return;
+        const tally = { times: missed ? [] : [0], misses: missed ? 1 : 0, seen: 1 };
+        drillStore.update((r) => ({
+            keys: nextHistory(r.keys, [{ id: item.id, name: item.name, ...tally }], new Date()),
+        }));
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -122,6 +130,7 @@ export default function DrillView(props: FormatViewProps) {
         if (matchesShortcut(chord, item.shortcut, os)) {
             t.times.push((performance.now() - shownAt) / 1000);
             t.seen++;
+            record(item, false);
             setWrongHere(0);
             setDone((d) => d + 1);
             setFlash(true);
@@ -134,6 +143,7 @@ export default function DrillView(props: FormatViewProps) {
         }
         t.misses++;
         t.seen++;
+        record(item, true);
         setWrongHere((w) => w + 1);
         const q = queue();
         if (!requeued.has(item.id)) {

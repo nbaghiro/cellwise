@@ -96,6 +96,45 @@ describe("the account sync", () => {
         expect(bodies).toEqual([{ keyboard: "mac" }, { keyboard: "mac", name: "Grace" }]);
         expect(h.updated).toHaveBeenCalledOnce();
     });
+
+    it("shows only the newest settings save when answers come back out of order", async () => {
+        const user = (name: string) => ({
+            id: "u1",
+            email: "a@example.test",
+            name,
+            handle: null,
+            keyboard: "mac",
+            plan: "free",
+            trialEndsAt: null,
+            proUntil: null,
+            createdAt: AT,
+        });
+        const releases: (() => void)[] = [];
+        const fetch = vi.fn((_: string, init: RequestInit) => {
+            const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+                name?: string;
+            };
+            return new Promise<Response>((resolve) => {
+                releases.push(() => {
+                    resolve(
+                        new Response(JSON.stringify(user(body.name ?? "Ada")), { status: 200 }),
+                    );
+                });
+            });
+        });
+        vi.stubGlobal("fetch", fetch);
+        const h = hooks();
+        const sync = createAccountSync(h);
+        const first = sync.saveSettings({ keyboard: "mac" });
+        const second = sync.saveSettings({ name: "Grace" });
+        releases[1]?.();
+        await second;
+        releases[0]?.();
+        await first;
+        expect(h.updated).toHaveBeenCalledOnce();
+        expect(h.updated).toHaveBeenCalledWith(expect.objectContaining({ name: "Grace" }));
+        expect(sync.status()).toBe("saved");
+    });
 });
 
 describe("the outbox", () => {

@@ -51,7 +51,12 @@ async function abortApi(page: Page): Promise<void> {
 }
 
 surface("APP-LOADING", () => {
-    test.use({ allowedErrors: [/Failed to load resource/, /net::ERR_FAILED/] });
+    // One pattern: a two-item array here would read as Playwright's [value, options] tuple.
+    test.use({
+        allowedErrors: [
+            /Failed to load resource|net::ERR_FAILED|Could not connect to the server|WebKit encountered an internal error/,
+        ],
+    });
 
     test("APP-LOADING-01 a slow catalogue shows the shell and a placeholder", async ({ page }) => {
         const catalog = await hold(page, CATALOG);

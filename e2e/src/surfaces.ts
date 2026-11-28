@@ -70,6 +70,7 @@ export const SURFACES = {
         "app",
         "M4",
         "Progress saved in the browser, and what happens without storage",
+        true,
     ),
     "APP-NOTFOUND": s("app", "M1", "Unknown routes, units and exercises inside the app", true),
     "APP-PHONE": s("app", "M1", "The app at phone width", true),

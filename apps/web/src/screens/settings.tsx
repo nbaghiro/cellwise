@@ -1,7 +1,7 @@
 import { Handle } from "@cellwise/contract";
 import type { Os } from "@cellwise/exercises";
 import { A, useNavigate } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
 import type { JSX } from "solid-js";
 import { PlanRow as BillingPlanRow } from "../billing";
 import { isApiError } from "../lib/api";
@@ -69,6 +69,11 @@ function NameRow() {
             field.value = name() ?? "";
         }
     };
+    // An account update that lands while the learner is typing must not replace what they typed.
+    createEffect(() => {
+        const next = name() ?? "";
+        if (field && document.activeElement !== field) field.value = next;
+    });
     return (
         <Row label="Name" help="Shown on your profile and to your teacher.">
             <input
@@ -79,7 +84,7 @@ function NameRow() {
                 autocomplete="name"
                 maxLength={80}
                 placeholder="Your name"
-                value={name() ?? ""}
+                value={untrack(name) ?? ""}
                 onChange={commit}
             />
         </Row>
