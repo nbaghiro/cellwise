@@ -1,14 +1,18 @@
 import type { DbStatus, Health } from "@cellwise/contract";
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { type Config, loadConfig } from "./config";
-import { ApiFailure, sendFailure, toFailure } from "./errors";
+import { billingRoutes, clock, standInStripeRoutes } from "./billing";
+import type { BillingStore, Session } from "./billing";
+import { ApiFailure, notImplemented, sendFailure, toFailure } from "./errors";
 import { type Log, writeLog } from "./log";
 import { badges } from "./routes/badges";
-import { billing } from "./routes/billing";
 import { catalog } from "./routes/catalog";
 import { progress } from "./routes/progress";
+import { isStandIn } from "./stripe";
+import type { StripeApi } from "./stripe";
 
 export interface ErrorContext {
     requestId: string;
@@ -28,6 +32,12 @@ export interface AppDeps {
     log: Log;
     /** How long /health waits for the database before calling it down. */
     healthTimeoutMs: number;
+    /** Stripe, the stand-in, or null when billing isn't configured. */
+    stripe: StripeApi | null;
+    /** The account columns billing reads and writes; null without a database. */
+    billingStore: BillingStore | null;
+    /** The signed-in account behind a request. */
+    session: (c: Context) => Promise<Session | null>;
 }
 
 export function createApp(overrides: Partial<AppDeps> = {}) {
@@ -37,6 +47,9 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         report: () => undefined,
         log: writeLog,
         healthTimeoutMs: 2000,
+        stripe: null,
+        billingStore: null,
+        session: () => Promise.resolve(null),
         ...overrides,
     };
 
@@ -76,7 +89,18 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     app.route("/api/v1/catalog", catalog);
     app.route("/api/v1/progress", progress);
     app.route("/api/v1/badges", badges);
-    app.route("/api/v1/billing", billing);
+    if (deps.billingStore) {
+        const billing = billingRoutes({
+            stripe: deps.stripe,
+            store: deps.billingStore,
+            session: deps.session,
+            now: clock(deps.config.standIns),
+            webOrigin: deps.config.webOrigin,
+        });
+        app.route("/api/v1/billing", billing);
+    } else {
+        app.all("/api/v1/billing/*", notImplemented);
+    }
     if (deps.config.standIns) app.route("/api/v1/test", testRoutes(deps));
 
     app.notFound((c) => sendFailure(c, new ApiFailure(404, "not_found")));
@@ -107,11 +131,13 @@ function faulted({ config }: AppDeps, fault: string | undefined): boolean {
 
 /** Routes the e2e suite reads, served only with stand-ins on. */
 function testRoutes(deps: AppDeps) {
-    return new Hono().get("/db", async (c) => {
+    const routes = new Hono().get("/db", async (c) => {
         const connected = (await checkDb(deps)) === "up";
         const applied = connected && deps.db?.applied ? await deps.db.applied() : [];
         return c.json({ connected, applied });
     });
+    if (isStandIn(deps.stripe)) routes.route("/stripe", standInStripeRoutes(deps.stripe));
+    return routes;
 }
 
 async function checkDb({ db, healthTimeoutMs }: AppDeps): Promise<DbStatus> {

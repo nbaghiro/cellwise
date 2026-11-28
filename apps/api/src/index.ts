@@ -1,23 +1,39 @@
 import { createDb } from "@cellwise/db";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
+import { drizzleBillingStore } from "./billing";
 import { ConfigError, loadConfig } from "./config";
 import { writeLog } from "./log";
 import { initSentry } from "./sentry";
 import { createShutdown } from "./shutdown";
+import { StripeConfigError, stripeFromEnv } from "./stripe";
 
 let config;
+let stripe;
 try {
     config = loadConfig(process.env);
+    stripe = stripeFromEnv({
+        env: process.env,
+        production: config.env === "production",
+        standIns: config.standIns,
+        webOrigin: config.webOrigin,
+    });
 } catch (err) {
-    if (!(err instanceof ConfigError)) throw err;
+    if (!(err instanceof ConfigError) && !(err instanceof StripeConfigError)) throw err;
     process.stderr.write(`${err.message}\n`);
     process.exit(1);
 }
 
 const reporter = initSentry(config);
 const db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
-const app = createApp({ config, db, report: reporter.report, log: writeLog });
+const app = createApp({
+    config,
+    db,
+    report: reporter.report,
+    log: writeLog,
+    stripe,
+    billingStore: db ? drizzleBillingStore(db.db) : null,
+});
 
 const { host, port } = config;
 const server = serve({ fetch: app.fetch, hostname: host, port }, () => {
