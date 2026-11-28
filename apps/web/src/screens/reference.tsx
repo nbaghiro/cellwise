@@ -264,7 +264,9 @@ function RefSheet(props: { fn: RefFunction }) {
             workbook: new EngineWorkbook({ sheets: [{ name: "Sheet1", cells }] }),
             rows: 5,
             cols: 3,
-            widths: { A: 150, B: 170, C: 120 },
+            widths: matchMedia("(max-width: 640px)").matches
+                ? { A: 100, B: 130, C: 70 }
+                : { A: 150, B: 170, C: 120 },
             start: f.cell,
             pad: false,
             fill: false,

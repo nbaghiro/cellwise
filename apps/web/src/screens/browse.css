@@ -190,9 +190,8 @@
 .crumbs a {
     color: var(--primary);
     font-weight: 600;
-}
-.crumbs a:hover {
     text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 /* ---------- Library ---------- */
@@ -611,9 +610,38 @@
     .cunit {
         flex-wrap: wrap;
     }
-    .ex-table .ex-level,
-    .ex-table .ex-art {
+    /* Each exercise becomes a small card: badge and title, then format, time, status and action. */
+    .ex-table,
+    .ex-table tbody,
+    .ex-table tr,
+    .ex-table td {
+        display: block;
+    }
+    .ex-table thead,
+    .ex-table .ex-level {
         display: none;
+    }
+    .ex-table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 12px;
+        border-bottom: 1px solid var(--grid);
+    }
+    .ex-table tr:last-child {
+        border-bottom: 0;
+    }
+    .ex-table td {
+        padding: 0;
+        border: 0;
+    }
+    .ex-table .ex-main {
+        flex: 1 1 calc(100% - 56px);
+        min-width: 0;
+    }
+    .ex-table td.r:last-child {
+        margin-left: auto;
     }
     .ex-fmt-l {
         position: absolute;
@@ -622,9 +650,5 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
-    }
-    .ex-table td,
-    .ex-table th {
-        padding: 8px 6px;
     }
 }

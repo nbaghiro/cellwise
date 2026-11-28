@@ -95,7 +95,8 @@ surface("APP-SEARCH", () => {
     });
 
     test("APP-SEARCH-07 / in a grid cell elsewhere doesn't move to search", async ({ page }) => {
-        await page.goto(APP_ROUTES.reference);
+        // A function's path, so its sheet shows at phone width too.
+        await page.goto(APP_ROUTES.referenceFn("SUM"));
         const grid = new SheetGrid(page);
         await grid.focus();
         await page.keyboard.press("/");

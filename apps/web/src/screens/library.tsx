@@ -54,7 +54,8 @@ export function Library() {
     const continueList = (): readonly ExerciseView[] => {
         const started = view().continueList;
         if (started.length) return started;
-        const first = view().firstPick;
+        // The first exercise not done yet, or the very first once everything is.
+        const first = view().exercises.find((e) => !e.earned) ?? view().firstPick;
         return first ? [first] : [];
     };
     const recent = () => view().recent.slice(0, 6);
