@@ -1,6 +1,14 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
+import {
+    API_ROUTES,
+    complete,
+    expect,
+    IDS,
+    signInAs,
+    surface,
+    test,
+    testEmail,
+} from "../../src/support";
 import type { APIRequestContext } from "@playwright/test";
-import { complete, IDS, signInAs, testEmail } from "./api-stand-ins";
 
 // Ids from .docs/e2e-surfaces.md, PERF-API. The budget holds locally against the test database;
 // it says nothing about a deployed API.

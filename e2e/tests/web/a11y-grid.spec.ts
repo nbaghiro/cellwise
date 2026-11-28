@@ -1,8 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ATTR, GRID, PLAYER } from "../../src/contract/testids";
-import { APP_ROUTES, expect, SheetGrid, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
+import { APP_ROUTES, expect, IDS, SheetGrid, signIn, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-GRID. The sheet is step 1 of Lock it with $
 // (.scratchpad/simple/lt-learn.js, LA_ORDER_SHEET): B2 is a locked price of $4.50, C2 a locked

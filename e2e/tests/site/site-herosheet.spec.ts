@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { SITE } from "../../src/contract/testids";
-import { expect, surface, test, tid } from "../../src/support";
-import { box, cellParts, openHome, STILL } from "./site";
+import { box, cellParts, expect, openHome, STILL, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-HEROSHEET. (desktop): hover and drag need a pointer.
 

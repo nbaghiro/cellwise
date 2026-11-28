@@ -1,5 +1,14 @@
-import { expect, surface, test } from "../../src/support";
-import { badges, complete, IDS, signInAs, TEST_HEADERS, testEmail } from "./api-stand-ins";
+import {
+    fetchBadges,
+    complete,
+    expect,
+    IDS,
+    signInAs,
+    surface,
+    test,
+    TEST_HEADERS,
+    testEmail,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-RECHECK. The sheets are the cells a learner fills in the
 // Lock it with $ exercise (.scratchpad/simple/lt-learn.js, LA_LOCK_STEPS): subtotals in D2:D6, tax
@@ -29,7 +38,7 @@ surface("API-RECHECK", () => {
         await signInAs(request, testEmail(test.info()), { plan: "pro" });
         const res = await complete(request, IDS.pro, { sheet: solved, headers: recheckOn });
         expect(res.status()).toBe(201);
-        expect((await badges(request)).exercises.map((b) => b.id)).toEqual([IDS.pro]);
+        expect((await fetchBadges(request)).exercises.map((b) => b.id)).toEqual([IDS.pro]);
     });
 
     test("API-RECHECK-03 with re-check on, a failing sheet answers 422 and earns nothing", async ({
@@ -39,7 +48,7 @@ surface("API-RECHECK", () => {
         const res = await complete(request, IDS.pro, { sheet: slid, headers: recheckOn });
         expect(res.status()).toBe(422);
         expect(await res.json()).toEqual({ error: "check_failed" });
-        expect((await badges(request)).exercises).toEqual([]);
+        expect((await fetchBadges(request)).exercises).toEqual([]);
     });
 
     test("API-RECHECK-04 with re-check on, a completion without a sheet answers 400", async ({
@@ -48,6 +57,6 @@ surface("API-RECHECK", () => {
         await signInAs(request, testEmail(test.info()), { plan: "pro" });
         const res = await complete(request, IDS.pro, { headers: recheckOn });
         expect(res.status()).toBe(400);
-        expect((await badges(request)).exercises).toEqual([]);
+        expect((await fetchBadges(request)).exercises).toEqual([]);
     });
 });

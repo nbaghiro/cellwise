@@ -1,6 +1,5 @@
 import { SITE } from "../../src/contract/testids";
-import { SITE_ROUTES, expect, selector, surface, test, tid } from "../../src/support";
-import { lowContrast } from "../web/a11y-helpers";
+import { expect, lowContrast, selector, SITE_ROUTES, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-CONTRAST, for the site. The app's checks are in tests/web.
 // Reduced motion shows every section at once instead of fading each in.

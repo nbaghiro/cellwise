@@ -10,16 +10,17 @@ import {
 import {
     API_ROUTES,
     APP_ROUTES,
+    catalog,
     expect,
+    IDS,
     item,
     SheetGrid,
+    signIn,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { catalog, IDS } from "../api/api-stand-ins";
-import type { Catalog } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
+import type { Catalog } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, BILL-GATE. The free tier is the Excel starter course plus the
 // first exercise of every unit.

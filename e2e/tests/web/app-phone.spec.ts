@@ -14,32 +14,30 @@ import {
 } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    DESKTOP_ONLY,
     emptyProgress,
     expect,
+    feedback,
+    findExercise,
+    finishLock,
     isPhone,
     item,
+    LOCK,
+    openExercise,
     pending,
+    primary,
     rail,
+    readRaw,
+    readUnitRows,
     screenHeading,
+    scrollsSideways,
+    seedPersona,
+    sheet,
     STORAGE,
     test,
     tid,
 } from "../../src/support";
 import type { Locator } from "@playwright/test";
-import {
-    DESKTOP_ONLY,
-    feedback,
-    findExercise,
-    finishLock,
-    LOCK,
-    openExercise,
-    primary,
-    readRaw,
-    readUnitRows,
-    scrollsSideways,
-    seedPersona,
-    sheet,
-} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-PHONE. Every journey is tagged (phone).
 

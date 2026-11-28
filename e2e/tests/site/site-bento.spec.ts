@@ -1,7 +1,17 @@
 import type { Page } from "@playwright/test";
 import { ATTR, GRID, SITE } from "../../src/contract/testids";
-import { expect, item, selector, surface, test, tid } from "../../src/support";
-import { onMac, openHome, STILL, texts } from "./site";
+import {
+    expect,
+    item,
+    onMac,
+    openHome,
+    selector,
+    STILL,
+    surface,
+    test,
+    texts,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-BENTO.
 

@@ -1,18 +1,24 @@
 import type { Page } from "@playwright/test";
 import { SETTINGS, SHELL } from "../../src/contract/testids";
-import { API_ROUTES, APP_ROUTES, expect, pending, surface, test, tid } from "../../src/support";
 import {
+    API_ROUTES,
+    APP_ROUTES,
     complete,
     customerOf,
+    expect,
     freshContext,
     IDS,
+    pending,
     progress,
+    signIn,
     signInAs,
     stripeRecord,
     subscriptionOf,
+    surface,
+    test,
     testEmail,
-} from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-DELETE.
 

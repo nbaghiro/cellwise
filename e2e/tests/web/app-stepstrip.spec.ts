@@ -1,8 +1,8 @@
 import { ATTR, PLAYER, STEPSTRIP } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, STORAGE, surface, test, tid } from "../../src/support";
-import type { Os } from "../../src/support";
-import type { Page } from "@playwright/test";
 import {
+    APP_ROUTES,
+    expect,
+    item,
     LOCK,
     openExercise,
     passLockStep,
@@ -10,7 +10,13 @@ import {
     readOutline,
     readRaw,
     stepLabel,
-} from "./app-support";
+    STORAGE,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { Os } from "../../src/support";
+import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-STEPSTRIP. Reference: simple/exvars.js initExC (the
 // checklist), shown collapsible in layout B. "Lock it with $" has five steps.

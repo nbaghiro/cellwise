@@ -21,7 +21,7 @@ they're tagged.
 | ------------- | ------------------------------ | ------------------------------ | ------------------------------------------------------ |
 | `site`        | Desktop Chrome, 1280x720       | `astro dev`                    | `tests/site`                                           |
 | `site-mobile` | Pixel 7                        | `astro dev`                    | `tests/site`                                           |
-| `site-build`  | Desktop Chrome, 1280x720       | `astro build`, `astro preview` | `tests/site/site-{skeleton,404,seo}.spec.ts`, `tests/site-build` |
+| `site-build`  | Desktop Chrome, 1280x720       | `astro build`, `astro preview` | `tests/site/site-{skeleton,404,seo,og,unitpage}.spec.ts`, `tests/site-build` |
 | `web`         | Desktop Chrome, 1280x720       | `vite` dev server              | `tests/web`                                            |
 | `web-webkit`  | Desktop Safari                 | `vite` dev server              | `tests/web`                                            |
 | `web-firefox` | Desktop Firefox                | `vite` dev server              | `tests/web/{app-shell,grid-keys,fmt-*}.spec.ts`        |
@@ -30,7 +30,7 @@ they're tagged.
 | `web-build`   | Desktop Chrome, 1280x720       | `vite build`, `vite preview`   | `tests/web/app-{routes,notfound}.spec.ts`, `tests/web-build` |
 | `api`         | No browser                     | `tsx watch`                    | `tests/api`                                            |
 | `cross`       | Desktop Chrome, 1280x720       | the dev servers                | `tests/cross`: journeys that span the site, app and API |
-| `visual`      | Chromium, 1440x900, reduced motion | `vite` dev server          | `tests/visual`                                         |
+| `visual`      | Chromium, 1440x900, reduced motion | `vite` and `astro` dev servers | `tests/visual`                                         |
 
 Journeys that only build output can check run in the build projects: the SPA fallback on deep
 links and reloads (APP-ROUTES-01 and -03), the not-found screen on any path (APP-NOTFOUND), the
@@ -477,7 +477,7 @@ Reference: `app/demo.js` (every screen change is a history entry, document title
 | APP-ROUTES-06 | Open `/exercise/formulas/lock-it-with-dollar` in a new tab    | The exercise opens straight away, with its close button going to its unit        |
 | APP-ROUTES-07 | Open a path with a trailing slash or upper-case slug          | It resolves to the canonical path                                                |
 | APP-ROUTES-08 | (after APP-EXERCISE) Open an exercise                         | Title is "<Exercise title> · Cellwise", not the generic "Exercise · Cellwise"    |
-| APP-ROUTES-09 | `GET /health` on the web app's own origin                     | 200 `{ ok: true }`: the dev server and `vite preview` proxy `/health` and `/api` to the API |
+| APP-ROUTES-09 | `GET /health` on the web app's own origin                     | 200 `{ ok: true, db }`: the dev server and `vite preview` proxy `/health` and `/api` to the API |
 
 ### APP-LIBRARY
 
@@ -1530,7 +1530,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 
 | Id            | Steps              | Expected                                           |
 | ------------- | ------------------ | -------------------------------------------------- |
-| API-HEALTH-01 | `GET /health`      | 200 `{ ok: true }`                                 |
+| API-HEALTH-01 | `GET /health`      | 200 `{ ok: true, db }`                             |
 | API-HEALTH-02 | (after API-DB) Database down | 503 `{ ok: false }` so Render restarts or alerts |
 
 ### API-DB

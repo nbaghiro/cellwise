@@ -1,6 +1,5 @@
 import { SITE } from "../../src/contract/testids";
-import { expect, isPhone, surface, test, tid } from "../../src/support";
-import { box, openHome, STILL } from "./site";
+import { box, expect, isPhone, openHome, STILL, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-PHONE. (phone): site-mobile only.
 

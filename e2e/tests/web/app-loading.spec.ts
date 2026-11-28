@@ -8,9 +8,20 @@ import {
     SHELL,
     UNIT,
 } from "../../src/contract/testids";
-import { API_ROUTES, APP_ROUTES, expect, pending, surface, test, tid } from "../../src/support";
+import {
+    API_ROUTES,
+    APP_ROUTES,
+    badgeLabel,
+    doneWith,
+    expect,
+    LOCK,
+    pending,
+    signInWithCode,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 import type { Page, Route } from "@playwright/test";
-import { badges, doneWith, LOCK, signIn } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-LOADING. Not designed; the journeys hold, abort or release
 // requests with page.route instead of waiting on timers.
@@ -86,12 +97,12 @@ surface("APP-LOADING", () => {
         const error = tid(page, ERROR.root);
         await expect(error).toContainText(/couldn.t be loaded/i);
         await expect(tid(error, ERROR.retry)).toHaveText("Try again");
-        await expect(tid(page, SHELL.badgeCount)).toHaveText(badges(1));
+        await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(1));
     });
 
     test("APP-LOADING-04 signed in with the API down, cached data shows", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signIn(page);
+        await signInWithCode(page);
         await page.goto(APP_ROUTES.unit(LOCK.unit));
         const rows = await tid(page, EXTABLE.row).count();
         expect(rows).toBeGreaterThan(0);

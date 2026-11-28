@@ -1,6 +1,15 @@
 import { SITE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { expectAppLink, expectClearOfNav, openHome, STILL } from "./site";
+import {
+    APP_ROUTES,
+    expect,
+    expectAppLink,
+    expectClearOfNav,
+    openHome,
+    STILL,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-CLOSE.
 

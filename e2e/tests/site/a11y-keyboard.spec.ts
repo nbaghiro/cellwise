@@ -1,6 +1,14 @@
 import { GRID, SITE } from "../../src/contract/testids";
-import { SITE_ROUTES, expect, isPhone, surface, test, tid } from "../../src/support";
-import { expectFocusVisible, tabTo } from "../web/a11y-helpers";
+import {
+    expect,
+    expectFocusVisible,
+    isPhone,
+    SITE_ROUTES,
+    surface,
+    tabTo,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-KEYBOARD, for the site. The try-it is the Subtotal
 // exercise from .scratchpad/site/kit.js: D2 should hold =B2*C2, which shows $54.00.

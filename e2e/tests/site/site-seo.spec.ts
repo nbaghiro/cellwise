@@ -1,6 +1,5 @@
 import { URLS } from "../../urls";
-import { expect, SITE_ROUTES, surface, test } from "../../src/support";
-import { openHome, unitSlugs } from "./site";
+import { expect, openHome, SITE_ROUTES, surface, test, unitSlugs } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-SEO. Runs in the site projects and site-build; the
 // journeys tagged (build) skip on the dev server. SITE-SEO-04 is about the app's pages, so it

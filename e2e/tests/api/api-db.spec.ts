@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { API_ROUTES, expect, surface, test } from "../../src/support";
-import { json, TEST_ROUTES } from "./api-stand-ins";
+import { API_ROUTES, expect, json, surface, test, TEST_ROUTES } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-DB.
 
@@ -28,6 +27,6 @@ surface("API-DB", () => {
 
         const health = await request.get(API_ROUTES.health);
         expect(health.status()).toBe(200);
-        expect(await health.json()).toEqual({ ok: true });
+        expect(await health.json()).toEqual({ ok: true, db: "up" });
     });
 });

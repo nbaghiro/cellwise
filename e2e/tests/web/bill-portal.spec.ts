@@ -1,14 +1,19 @@
 import { BILLING, SETTINGS } from "../../src/contract/testids";
-import { APP_ROUTES, expect, FIXED_NOW, surface, test, tid } from "../../src/support";
 import {
+    APP_ROUTES,
     customerOf,
     daysAfter,
+    expect,
+    expectPlanChip,
+    FIXED_NOW,
     postWebhook,
+    signIn,
     stripeRecord,
     subscriptionUpdated,
-} from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { expectPlanChip } from "./bill-helpers";
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, BILL-PORTAL. Runs with the Stripe stand-in.
 

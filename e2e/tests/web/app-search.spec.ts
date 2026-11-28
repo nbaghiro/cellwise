@@ -1,15 +1,17 @@
 import { ATTR, EXTABLE, LIBRARY, PLAYER, SEARCH } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    attrs,
     expect,
     pending,
+    readOutline,
     SheetGrid,
     shellScreen,
     surface,
     test,
     tid,
+    unitOf,
 } from "../../src/support";
-import { attrs, readOutline, unitOf } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-SEARCH. Reference: simple/simple.js #sp-q, onSlash, exTable.
 

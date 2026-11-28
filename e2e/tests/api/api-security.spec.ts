@@ -1,6 +1,14 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
+import {
+    API_ROUTES,
+    expect,
+    IDS,
+    signInAs,
+    signUpWithEmail,
+    surface,
+    test,
+    testEmail,
+} from "../../src/support";
 import { URLS } from "../../urls";
-import { IDS, signInAs, signUpWithEmail, testEmail } from "./api-stand-ins";
 
 // Ids from .docs/e2e-surfaces.md, API-SECURITY.
 

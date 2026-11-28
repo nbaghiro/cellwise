@@ -1,9 +1,20 @@
 import { BILLING, DONE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { catalog, doneState, IDS, merge, me } from "../api/api-stand-ins";
-import { playLockIt, signIn } from "./acct-helpers";
-import { openUpgrade } from "./bill-helpers";
-import { catchAnalytics } from "./obs-helpers";
+import {
+    APP_ROUTES,
+    catalog,
+    catchAnalytics,
+    doneState,
+    expect,
+    IDS,
+    me,
+    merge,
+    openUpgrade,
+    playLockIt,
+    signIn,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, OBS-ANALYTICS. The site journeys (-02, -03) are in tests/site.
 

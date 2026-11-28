@@ -30,6 +30,7 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 | ------------------ | -------------------------------------------------------------- |
 | `pnpm services:up` | Starts Postgres in Docker                                      |
 | `pnpm db:migrate`  | Applies migrations                                             |
+| `pnpm db:seed`     | Adds the demo account (handle `demo`); safe to run again       |
 | `pnpm dev`         | Runs the web app, the API and the site                         |
 | `pnpm scratchpad`  | Serves the design references in `.scratchpad`                  |
 | `pnpm e2e`         | Runs the Playwright suite, starting the servers it needs       |

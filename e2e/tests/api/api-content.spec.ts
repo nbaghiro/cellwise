@@ -1,15 +1,19 @@
-import { API_ROUTES, expect, pending, surface, test } from "../../src/support";
 import {
+    API_ROUTES,
     BILLING_ROUTES,
     catalog,
     complete,
+    expect,
     IDS,
     json,
+    pending,
     progress,
     signInAs,
+    surface,
+    test,
     testEmail,
-} from "./api-stand-ins";
-import type { Catalog, ExerciseBody } from "./api-stand-ins";
+} from "../../src/support";
+import type { Catalog, ExerciseBody } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-CONTENT.
 

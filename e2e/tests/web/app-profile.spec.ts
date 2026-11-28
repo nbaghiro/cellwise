@@ -7,12 +7,15 @@ import {
     pending,
     personaProgress,
     railTab,
+    readOutline,
+    seedPersona,
     shellScreen,
+    signInWithCode,
     surface,
     test,
     tid,
+    UNIT_TOTAL,
 } from "../../src/support";
-import { readOutline, seedPersona, signIn, UNIT_TOTAL } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-PROFILE. Reference: simple/more.js initProfile.
 
@@ -101,7 +104,7 @@ surface("APP-PROFILE", () => {
 
     test("APP-PROFILE-06 signed in, the handle and joined date show", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signIn(page);
+        await signInWithCode(page);
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, PROFILE.handle)).toHaveText(
             /^@[a-z0-9_-]+\. Joined \d{1,2} [A-Z][a-z]+ \d{4}\.$/,

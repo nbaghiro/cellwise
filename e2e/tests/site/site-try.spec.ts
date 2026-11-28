@@ -1,7 +1,17 @@
 import type { Page } from "@playwright/test";
 import { GRID, SITE } from "../../src/contract/testids";
-import { expect, isPhone, SheetGrid, STORAGE, surface, test, tid } from "../../src/support";
-import { cellParts, openHome, STILL } from "./site";
+import {
+    cellParts,
+    expect,
+    isPhone,
+    openHome,
+    SheetGrid,
+    STILL,
+    STORAGE,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-TRY. Copy and values from site/kit.js KIT.subtotal.
 

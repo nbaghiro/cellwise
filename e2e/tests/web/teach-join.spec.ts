@@ -1,7 +1,14 @@
 import { TEACH } from "../../src/contract/testids";
-import { expect, surface, test, tid } from "../../src/support";
-import { signIn } from "./acct-helpers";
-import { joinCode, learnerPage, TEACH_ROUTES } from "./teach-helpers";
+import {
+    expect,
+    joinCode,
+    learnerPage,
+    signIn,
+    surface,
+    TEACH_ROUTES,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, TEACH-JOIN. Built after launch.
 

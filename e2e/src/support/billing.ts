@@ -1,8 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
-import { ATTR, BILLING, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, tid } from "../../src/support";
-import { checkoutCompleted, postWebhook, stripeRecord } from "../api/api-stand-ins";
-import type { Me } from "../api/api-stand-ins";
+import { ATTR, BILLING, SHELL } from "../contract/testids";
+import { expect } from "./fixtures";
+import { APP_ROUTES } from "./routes";
+import { checkoutCompleted, postWebhook, stripeRecord } from "./stand-ins";
+import type { Me } from "./stand-ins";
+import { item, tid } from "./testid";
 
 // Billing helpers for the web project. The Stripe stand-in serves a Checkout page with Pay and
 // Cancel buttons and a portal page with "Cancel plan" and "Return to Cellwise"; each redirects

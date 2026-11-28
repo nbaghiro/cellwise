@@ -1,6 +1,5 @@
 import { SITE } from "../../src/contract/testids";
-import { expect, SITE_ROUTES, surface, test, tid } from "../../src/support";
-import { openHome, STILL } from "./site";
+import { expect, openHome, SITE_ROUTES, STILL, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-LEGAL.
 

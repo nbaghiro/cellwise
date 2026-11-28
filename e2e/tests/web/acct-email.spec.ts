@@ -1,7 +1,20 @@
 import { SHELL } from "../../src/contract/testids";
-import { API_ROUTES, APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { AUTH_ROUTES, freshContext, signInAs, testEmail } from "../api/api-stand-ins";
-import { forgetAccount, signInForm, signInInForm, signUpInForm } from "./acct-helpers";
+import {
+    API_ROUTES,
+    APP_ROUTES,
+    AUTH_ROUTES,
+    expect,
+    forgetAccount,
+    freshContext,
+    signInAs,
+    signInForm,
+    signInInForm,
+    signUpInForm,
+    surface,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-EMAIL. Runs with the auth stand-in, which accepts the code
 // 000000 for every email.

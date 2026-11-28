@@ -1,7 +1,19 @@
 import { ATTR, PLAYER, PROFILE, SETTINGS, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, pending, STORAGE, surface, test, tid } from "../../src/support";
+import {
+    APP_ROUTES,
+    expect,
+    item,
+    LOCK,
+    openExercise,
+    pending,
+    readRaw,
+    signInWithCode,
+    STORAGE,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 import type { Page } from "@playwright/test";
-import { LOCK, openExercise, readRaw, signIn } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-SETTINGS. Reference: simple/more.js .mo-settings.
 
@@ -90,7 +102,7 @@ surface("APP-SETTINGS", () => {
 
     test("APP-SETTINGS-07 signed in, the plan row shows the plan", async ({ page }) => {
         pending("ACCT-EMAIL", "BILL-TRIAL");
-        await signIn(page);
+        await signInWithCode(page);
         await page.goto(APP_ROUTES.profile);
         // A new account starts on Free; Trial and Pro are covered by BILL-TRIAL and BILL-PORTAL.
         await expect(tid(page, SETTINGS.plan)).toContainText("Free");
@@ -98,7 +110,7 @@ surface("APP-SETTINGS", () => {
 
     test("APP-SETTINGS-08 signed in, Sign out and Delete account are there", async ({ page }) => {
         pending("ACCT-EMAIL");
-        await signIn(page);
+        await signInWithCode(page);
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, SETTINGS.signOut)).toBeVisible();
         await expect(tid(page, SETTINGS.deleteAccount)).toBeVisible();

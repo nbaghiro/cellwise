@@ -10,12 +10,25 @@ import {
 } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    badgeCount,
+    badgeDate,
+    badgeLabel,
     chord,
+    completion,
+    DATE_LOCALE,
+    done,
+    doneWith,
     emptyProgress,
     expect,
+    finishLock,
     FIXED_NOW,
     item,
+    LOCK,
+    openExercise,
     pending,
+    readProgress,
+    readRaw,
+    seedRaw,
     SheetGrid,
     STORAGE,
     surface,
@@ -24,21 +37,6 @@ import {
 } from "../../src/support";
 import type { LocalProgress, Os, ShortcutId } from "../../src/support";
 import type { Page } from "@playwright/test";
-import {
-    badgeCount,
-    badgeDate,
-    badges,
-    completion,
-    DATE_LOCALE,
-    done,
-    doneWith,
-    finishLock,
-    LOCK,
-    openExercise,
-    readProgress,
-    readRaw,
-    seedRaw,
-} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-PROGRESS, and "Signed-out progress" for the storage shapes.
 // Reference: app/demo.js DEMO.save and the SP.complete wrapper.
@@ -89,7 +87,7 @@ surface("APP-PROGRESS", () => {
         await finishLock(page, OS);
         await page.goto(APP_ROUTES.unit(LOCK.unit));
         await page.reload();
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         const row = item(page, EXTABLE.row, ATTR.exercise, LOCK.id);
         await expect(row).toHaveAttribute(ATTR.state, "complete");
         await expect(tid(row, BADGE.art)).toHaveAccessibleName(
@@ -104,9 +102,9 @@ surface("APP-PROGRESS", () => {
         const first = "2026-11-03T10:00:00Z";
         await seedProgress(doneWith([LOCK.id], first));
         await openExercise(page, LOCK.id);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await finishLock(page, OS);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         const stored = await readProgress(page);
         expect(stored?.done[LOCK.id]?.finishedAt).toBe(first);
         expect(Object.keys(stored?.done ?? {})).toEqual([LOCK.id]);
@@ -117,7 +115,7 @@ surface("APP-PROGRESS", () => {
     }) => {
         await seedRaw(page, STORAGE.progress, "{not json");
         await page.goto(APP_ROUTES.library);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await expect(tid(page, LIBRARY.continueCard).getByRole("heading")).toHaveText(
             "A good first one",
         );
@@ -135,7 +133,7 @@ surface("APP-PROGRESS", () => {
         const retired = `${LOCK.unit}/no-longer-here`;
         await seedProgress(doneWith([retired], "2026-10-01T10:00:00Z"));
         await page.goto(APP_ROUTES.library);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await openExercise(page, LOCK.id);
         await expect
             .poll(async () => Object.keys((await readProgress(page))?.started ?? {}))
@@ -150,10 +148,10 @@ surface("APP-PROGRESS", () => {
         await blockStorage();
         await page.goto(APP_ROUTES.library);
         await expect(page.getByText(NOTICE)).toHaveCount(1);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await openExercise(page, LOCK.id);
         await finishLock(page, OS);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
     });
 
@@ -163,11 +161,11 @@ surface("APP-PROGRESS", () => {
     }) => {
         await seedProgress(emptyProgress());
         await page.goto(APP_ROUTES.library);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         const other = await page.context().newPage();
         await other.goto(APP_ROUTES.exercise(LOCK.id));
         await finishLock(other, OS);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await other.close();
     });
 
@@ -216,11 +214,11 @@ surface("APP-PROGRESS", () => {
         const newer = JSON.stringify({ version: 2, things: { [LOCK.id]: "from a newer deploy" } });
         await seedRaw(page, STORAGE.progress, newer);
         await page.goto(APP_ROUTES.library);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
         await openExercise(page, LOCK.id);
         await finishLock(page, OS);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         expect(await readRaw(page, STORAGE.progress)).toBe(newer);
     });
 
@@ -232,7 +230,7 @@ surface("APP-PROGRESS", () => {
         await openExercise(page, LOCK.id);
         await finishLock(page, OS);
         await expect(done(page)).toBeVisible();
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await expect(page.getByText(NOTICE)).toHaveCount(1);
         await page.goto(APP_ROUTES.unit(LOCK.unit));
         await expect(item(page, EXTABLE.row, ATTR.exercise, LOCK.id)).toHaveAttribute(

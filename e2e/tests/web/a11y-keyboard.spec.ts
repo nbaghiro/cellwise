@@ -11,10 +11,20 @@ import {
     REFERENCE,
     SHELL,
 } from "../../src/contract/testids";
-import { APP_ROUTES, expect, isPhone, item, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { expectFocusVisible, tabStops, tabTo } from "./a11y-helpers";
+import {
+    APP_ROUTES,
+    expect,
+    expectFocusVisible,
+    IDS,
+    isPhone,
+    item,
+    signIn,
+    surface,
+    tabStops,
+    tabTo,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-KEYBOARD. A11Y-KEYBOARD-07 (the site) is in tests/site.
 

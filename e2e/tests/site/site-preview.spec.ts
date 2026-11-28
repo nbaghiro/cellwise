@@ -1,7 +1,6 @@
 import type { Frame, Page } from "@playwright/test";
 import { SITE } from "../../src/contract/testids";
-import { expect, STORAGE, surface, test, tid } from "../../src/support";
-import { box, openHome } from "./site";
+import { box, expect, openHome, STORAGE, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-PREVIEW. The tour posts { cwTour: stage } to the page
 // at each stage (0 library, 1 unit, 2 exercise, 3 badges), as simple/tour.js does.

@@ -13,18 +13,23 @@ import {
     APP_ROUTES,
     expect,
     expectNoAxeViolations,
+    IDS,
     item,
+    openAccountMenu,
+    openUpgrade,
+    outline,
     personaProgress,
+    signIn,
+    signInForm,
     STORAGE,
     surface,
     test,
+    THROW_MESSAGE,
+    throwInScreen,
     tid,
+    toCheckout,
 } from "../../src/support";
 import type { Persona } from "../../src/support";
-import { IDS, outline } from "../api/api-stand-ins";
-import { openAccountMenu, signIn, signInForm } from "./acct-helpers";
-import { openUpgrade, toCheckout } from "./bill-helpers";
-import { THROW_MESSAGE, throwInScreen } from "./obs-helpers";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-AXE. A11Y-AXE-04 (the site) is in tests/site.
 

@@ -7,12 +7,12 @@ import {
     SheetGrid,
     shellScreen,
     SITE_ROUTES,
+    STILL,
     STORAGE,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { STILL } from "../site/site";
 
 // Ids from .docs/e2e-surfaces.md, X-TRY-TO-APP.
 

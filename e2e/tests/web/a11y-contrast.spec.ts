@@ -1,18 +1,20 @@
 import { ATTR, BADGE, GRID, PLAYER, SETTINGS, SHELL } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    edgeContrast,
     emptyProgress,
     expect,
+    IDS,
     isPhone,
+    lowContrast,
+    outline,
     personaProgress,
     selector,
+    signInForm,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { IDS, outline } from "../api/api-stand-ins";
-import { signInForm } from "./acct-helpers";
-import { edgeContrast, lowContrast } from "./a11y-helpers";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-CONTRAST. The site's green band and nav (-02, -05) are in
 // tests/site. Badge art carries its own unit colours, so its text is measured as shapes in -04.

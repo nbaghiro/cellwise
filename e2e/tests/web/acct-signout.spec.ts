@@ -2,15 +2,19 @@ import { SHELL } from "../../src/contract/testids";
 import {
     API_ROUTES,
     APP_ROUTES,
+    complete,
     emptyProgress,
     expect,
+    expectBadgeCount,
+    IDS,
+    openAccountMenu,
     railTab,
+    signIn,
+    signOutFromMenu,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { complete, IDS } from "../api/api-stand-ins";
-import { expectBadgeCount, openAccountMenu, signIn, signOutFromMenu } from "./acct-helpers";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-SIGNOUT.
 

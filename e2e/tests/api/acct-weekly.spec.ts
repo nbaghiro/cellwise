@@ -1,18 +1,22 @@
-import { API_ROUTES, expect, FIXED_NOW, surface, test } from "../../src/support";
-import type { APIRequestContext } from "@playwright/test";
 import {
+    API_ROUTES,
     catalog,
     complete,
     daysAfter,
+    expect,
+    FIXED_NOW,
     freshContext,
     IDS,
     me,
     outbox,
     signInAs,
+    surface,
+    test,
     TEST_HEADERS,
     TEST_ROUTES,
     testEmail,
-} from "./api-stand-ins";
+} from "../../src/support";
+import type { APIRequestContext } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-WEEKLY. The fixed clock is Friday 20 November 2026, so the
 // job runs on Sunday 22 November.

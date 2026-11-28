@@ -1,16 +1,23 @@
 import { ATTR, FMT, PLAYER, SETTINGS, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, label, pending, surface, test, tid } from "../../src/support";
-import type { Os } from "../../src/support";
-import type { Page } from "@playwright/test";
 import {
+    APP_ROUTES,
+    expect,
     findExercise,
+    item,
+    label,
     LOCK,
     openExercise,
     passLockStep,
+    pending,
     primary,
     sheet,
     stepLabel,
-} from "./app-support";
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { Os } from "../../src/support";
+import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-KEYBOARD. Reference: simple/app.js isMac, K, keyStr, MOD.
 

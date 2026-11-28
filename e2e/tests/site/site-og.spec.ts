@@ -1,6 +1,13 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, SITE_ROUTES, surface, test } from "../../src/support";
-import { openHome, pngSize, unitSlugs } from "./site";
+import {
+    expect,
+    openHome,
+    pngSize,
+    SITE_ROUTES,
+    surface,
+    test,
+    unitSlugs,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-OG.
 

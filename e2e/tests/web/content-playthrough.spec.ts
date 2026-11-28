@@ -1,22 +1,26 @@
 import type { Page } from "@playwright/test";
 import { ATTR, DONE, PLAYER } from "../../src/contract/testids";
-import type { Os } from "../../src/support";
 import {
+    act,
     APP_ROUTES,
+    atStep,
     expect,
     label,
+    loadCatalog,
+    osOf,
     pending,
+    playExercise,
     settings,
+    solveStep,
     STORAGE,
     surface,
     test,
     tid,
 } from "../../src/support";
-import type { ExportedExercise } from "./content-support";
-import { act, atStep, loadCatalog, osOf, playExercise, solveStep } from "./content-support";
+import type { ExportedExercise, Os } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, CONTENT-PLAYTHROUGH. Every launch exercise, played through the
-// exercise page from its reference solution in the exported catalogue (see content-support.ts).
+// exercise page from its reference solution in the exported catalogue (see src/support/content.ts).
 
 const exercises = (): ExportedExercise[] => loadCatalog().units.flatMap((u) => u.exercises);
 

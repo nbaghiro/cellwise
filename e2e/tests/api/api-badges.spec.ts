@@ -1,17 +1,21 @@
-import { API_ROUTES, expect, FIXED_NOW, surface, test } from "../../src/support";
 import {
-    badges,
+    API_ROUTES,
+    fetchBadges,
     catalog,
     doneState,
+    expect,
+    FIXED_NOW,
     freshContext,
     IDS,
     json,
     merge,
     signInAs,
+    surface,
+    test,
     TEST_HEADERS,
     testEmail,
-} from "./api-stand-ins";
-import type { Catalog, ServerBadges } from "./api-stand-ins";
+} from "../../src/support";
+import type { Catalog, ServerBadges } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-BADGES.
 
@@ -31,7 +35,7 @@ surface("API-BADGES", () => {
         const ids = [...courseIds, IDS.firstOfUnit];
         expect((await merge(request, doneState(ids))).status()).toBe(200);
 
-        const earned = await badges(request);
+        const earned = await fetchBadges(request);
         expect(earned.exercises.map((b) => b.id).sort()).toEqual([...ids].sort());
         for (const badge of earned.exercises) expect(Date.parse(badge.earnedAt)).not.toBeNaN();
         expect(earned.units.map((u) => u.slug).sort()).toEqual([...(starter?.units ?? [])].sort());
@@ -48,7 +52,7 @@ surface("API-BADGES", () => {
         const cat = await catalog(request);
         const unit = exercisesIn(cat, IDS.unit);
         expect((await merge(request, doneState(unit))).status()).toBe(200);
-        expect((await badges(request)).units.map((u) => u.slug)).toContain(IDS.unit);
+        expect((await fetchBadges(request)).units.map((u) => u.slug)).toContain(IDS.unit);
 
         const added = `${IDS.unit}/added-in-a-release`;
         const headers = { [TEST_HEADERS.content]: `add=${added}` };

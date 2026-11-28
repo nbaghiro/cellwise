@@ -1,17 +1,26 @@
 import { ATTR, BADGES, BILLING, PLAYER, SETTINGS, SHELL } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    BILLING_ROUTES,
+    complete,
+    confirmPayment,
+    daysAfter,
     expect,
+    expectPlanChip,
     FIXED_NOW,
+    IDS,
     item,
+    me,
+    moveClocks,
+    openUpgrade,
+    pay,
     SheetGrid,
+    signIn,
     surface,
     test,
     tid,
+    toCheckout,
 } from "../../src/support";
-import { BILLING_ROUTES, complete, daysAfter, IDS, me } from "../api/api-stand-ins";
-import { moveClocks, signIn } from "./acct-helpers";
-import { confirmPayment, expectPlanChip, openUpgrade, pay, toCheckout } from "./bill-helpers";
 
 // Ids from .docs/e2e-surfaces.md, BILL-TRIAL. Runs with the Stripe stand-in. The trial starts on
 // the fixed clock; the API's clock moves with it through the test-time header.

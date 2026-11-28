@@ -1,29 +1,27 @@
 import { ATTR, SHELL } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    badgeLabel,
+    earnedBadges,
     emptyProgress,
     expect,
+    finishLock,
     isPhone,
     literal,
+    LOCK,
+    openExercise,
     pending,
     personaProgress,
     rail,
     railTab,
+    readCourseMap,
+    readOutline,
     screenHeading,
     shellScreen,
     showsFormula,
     test,
     tid,
 } from "../../src/support";
-import {
-    badges,
-    earnedBadges,
-    finishLock,
-    LOCK,
-    openExercise,
-    readCourseMap,
-    readOutline,
-} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-SHELL.
 
@@ -175,12 +173,12 @@ test.describe("APP-SHELL Top bar, location box, badge count, account menu, icon 
         await setKeyboard("win");
         await seedProgress(progress);
         await openExercise(page, LOCK.id);
-        await expect(tid(page, SHELL.badgeCount)).toHaveText(badges(seeded));
+        await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(seeded));
         await page.evaluate(() => {
             document.documentElement.dataset["e2eMarker"] = "same page";
         });
         await finishLock(page, "win");
-        await expect(tid(page, SHELL.badgeCount)).toHaveText(badges(seeded + 1));
+        await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(seeded + 1));
         await expect(page.locator("html")).toHaveAttribute("data-e2e-marker", "same page");
     });
 

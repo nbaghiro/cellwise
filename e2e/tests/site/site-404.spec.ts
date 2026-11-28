@@ -1,7 +1,15 @@
 import { SITE } from "../../src/contract/testids";
 import { URLS } from "../../urls";
-import { APP_ROUTES, expect, isPhone, surface, test, tid } from "../../src/support";
-import { APP_ORIGIN, linkUrl } from "./site";
+import {
+    APP_ORIGIN,
+    APP_ROUTES,
+    expect,
+    isPhone,
+    linkUrl,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-404. (build): runs in site-build.
 

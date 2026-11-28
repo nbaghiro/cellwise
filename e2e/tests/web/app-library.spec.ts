@@ -1,28 +1,26 @@
 import { ATTR, BADGE, LIBRARY, PLAYER } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    attrs,
+    badgeCount,
+    doneWith,
     emptyProgress,
     expect,
     item,
     literal,
+    LOCK,
     personaProgress,
+    readOutline,
     screenHeading,
+    seedPersona,
     shellScreen,
+    STARTER,
     surface,
     test,
     tid,
+    UNIT_TOTAL,
 } from "../../src/support";
 import type { Page } from "@playwright/test";
-import {
-    attrs,
-    badgeCount,
-    doneWith,
-    LOCK,
-    readOutline,
-    seedPersona,
-    STARTER,
-    UNIT_TOTAL,
-} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-LIBRARY. Reference: simple/simple.js initExplore.
 

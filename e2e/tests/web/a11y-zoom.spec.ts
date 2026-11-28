@@ -1,7 +1,5 @@
 import { GRID, PLAYER, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { scrollsSideways } from "./a11y-helpers";
+import { APP_ROUTES, expect, IDS, scrollsSideways, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-ZOOM. 200% zoom on a 1280x900 window leaves 640x450 CSS
 // pixels, so the journey sets that viewport. The site's half of A11Y-ZOOM-02 can't run here: the

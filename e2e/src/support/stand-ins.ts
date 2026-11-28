@@ -1,8 +1,10 @@
 import { createHmac } from "node:crypto";
 import { expect } from "@playwright/test";
 import type { APIRequest, APIRequestContext, APIResponse, TestInfo } from "@playwright/test";
-import { API_ROUTES, FIXED_NOW } from "../../src/support";
-import type { CatalogOutline, Completion, LocalProgress, Os } from "../../src/support";
+import type { Os } from "./keys";
+import { FIXED_NOW } from "./progress";
+import type { CatalogOutline, Completion, LocalProgress } from "./progress";
+import { API_ROUTES } from "./routes";
 
 // The API side of the stand-ins in .docs/e2e-surfaces.md ("Stand-ins for third parties"): the
 // auth and test routes the API serves when CELLWISE_STAND_INS=1, the headers it reads, the Stripe
@@ -246,7 +248,7 @@ export async function outline(request: APIRequestContext): Promise<CatalogOutlin
 }
 
 /** Exercise, unit and course badges a progress state earns, counted as the app counts them. */
-export function earnedBadges(progress: LocalProgress, cat: Catalog): number {
+export function earnedFromCatalog(progress: LocalProgress, cat: Catalog): number {
     const unitDone = (slug: string) =>
         cat.units.find((u) => u.slug === slug)?.exercises.every((e) => e.id in progress.done) ??
         false;
@@ -263,7 +265,7 @@ export async function progress(request: APIRequestContext): Promise<ServerProgre
     return json<ServerProgress>(res);
 }
 
-export async function badges(request: APIRequestContext): Promise<ServerBadges> {
+export async function fetchBadges(request: APIRequestContext): Promise<ServerBadges> {
     const res = await request.get(API_ROUTES.badges);
     expect(res.status(), "GET /api/v1/badges").toBe(200);
     return json<ServerBadges>(res);

@@ -1,9 +1,11 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
-import { TEACH } from "../../src/contract/testids";
-import { expect, FIXED_NOW, test, tid } from "../../src/support";
-import { signInAs, testEmail } from "../api/api-stand-ins";
-import type { Me } from "../api/api-stand-ins";
-import { setServerTime } from "./acct-helpers";
+import { TEACH } from "../contract/testids";
+import { setServerTime } from "./account";
+import { expect, test } from "./fixtures";
+import { FIXED_NOW } from "./progress";
+import { signInAs, testEmail } from "./stand-ins";
+import type { Me } from "./stand-ins";
+import { tid } from "./testid";
 
 // The teacher side, built after launch. Its routes aren't in support/routes.ts yet.
 

@@ -1,20 +1,25 @@
 import type { Page } from "@playwright/test";
 import { ATTR, DONE, PLAYER } from "../../src/contract/testids";
-import type { LocalProgress } from "../../src/support";
-import { APP_ROUTES, expect, pending, STORAGE, surface, test, tid } from "../../src/support";
-import type { ExportedExercise } from "./content-support";
 import {
     act,
+    APP_ROUTES,
     atStep,
+    expect,
     harnessExercise,
     loadCatalog,
     osOf,
+    pending,
     playExercise,
     solveStep,
-} from "./content-support";
+    STORAGE,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { ExportedExercise, LocalProgress } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, CONTENT-FORMULAS. Every exercise in the Formulas unit, played from
-// its reference solution in the exported catalogue (see content-support.ts).
+// its reference solution in the exported catalogue (see src/support/content.ts).
 
 function formulas(): ExportedExercise[] {
     const unit = loadCatalog().units.find((u) => u.slug === "formulas");

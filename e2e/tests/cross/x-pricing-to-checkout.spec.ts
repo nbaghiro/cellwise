@@ -8,11 +8,11 @@ import {
     item,
     pending,
     SITE_ROUTES,
+    STILL,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { STILL } from "../site/site";
 
 // Ids from .docs/e2e-surfaces.md, X-PRICING-TO-CHECKOUT. Needs the auth and Stripe stand-ins
 // (CELLWISE_STAND_INS=1 on the API), which accept any email and the code 000000.

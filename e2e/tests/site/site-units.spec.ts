@@ -2,14 +2,18 @@ import { ATTR, SITE } from "../../src/contract/testids";
 import {
     APP_ROUTES,
     expect,
+    expectAppLink,
+    homeCounts,
     item,
+    openHome,
     pending,
     SITE_ROUTES,
+    STILL,
     surface,
     test,
     tid,
+    unitSlugs,
 } from "../../src/support";
-import { expectAppLink, homeCounts, openHome, STILL, unitSlugs } from "./site";
 
 // Ids from .docs/e2e-surfaces.md, SITE-UNITS.
 

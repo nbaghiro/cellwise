@@ -15,26 +15,15 @@ import {
     REFERENCE,
     SHELL,
     UNIT,
-} from "../../src/contract/testids";
-import {
-    APP_ROUTES,
-    emptyProgress,
-    expect,
-    FIXED_NOW,
-    item,
-    personaProgress,
-    SheetGrid,
-    STORAGE,
-    tid,
-} from "../../src/support";
-import type {
-    CatalogOutline,
-    Completion,
-    Fixtures,
-    LocalProgress,
-    Os,
-    Persona,
-} from "../../src/support";
+} from "../contract/testids";
+import { expect } from "./fixtures";
+import type { Fixtures } from "./fixtures";
+import { SheetGrid } from "./grid";
+import type { Os } from "./keys";
+import { emptyProgress, FIXED_NOW, personaProgress, STORAGE } from "./progress";
+import type { CatalogOutline, Completion, LocalProgress, Persona } from "./progress";
+import { APP_ROUTES } from "./routes";
+import { item, tid } from "./testid";
 
 /** The model exercise: Formulas, exercise 5, five steps (reference lesson "lock-it"). */
 export const LOCK = {
@@ -282,7 +271,7 @@ export const badgeCount = (page: Page): Locator => tid(page, SHELL.badgeCount);
 export const sheet = (page: Page): SheetGrid => new SheetGrid(tid(page, PLAYER.stage));
 
 /** "1 badge", "3 badges". */
-export const badges = (n: number): RegExp => new RegExp(`^${String(n)} badges?$`);
+export const badgeLabel = (n: number): RegExp => new RegExp(`^${String(n)} badges?$`);
 
 export async function openExercise(page: Page, id: string): Promise<void> {
     await page.goto(APP_ROUTES.exercise(id));
@@ -333,7 +322,7 @@ export async function finishLock(page: Page, os: Os): Promise<void> {
 }
 
 /** Signs in through the auth stand-in's email flow, which accepts the code 000000. */
-export async function signIn(page: Page, email = "ada@example.com"): Promise<void> {
+export async function signInWithCode(page: Page, email = "ada@example.com"): Promise<void> {
     await page.goto(APP_ROUTES.signIn);
     await tid(page, ACCOUNT.email).fill(email);
     await tid(page, ACCOUNT.submit).click();
@@ -347,9 +336,4 @@ export async function animations(locator: Locator): Promise<number> {
     return locator.evaluate(
         (el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
     );
-}
-
-/** True when the page scrolls sideways. */
-export async function scrollsSideways(page: Page): Promise<boolean> {
-    return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 }

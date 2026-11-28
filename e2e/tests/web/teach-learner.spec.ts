@@ -1,8 +1,17 @@
 import { BILLING, PLAYER, TEACH } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { joinCode, learnerPage, TEACH_API, TEACH_ROUTES } from "./teach-helpers";
+import {
+    APP_ROUTES,
+    expect,
+    IDS,
+    joinCode,
+    learnerPage,
+    signIn,
+    surface,
+    TEACH_API,
+    TEACH_ROUTES,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, TEACH-LEARNER. Built after launch. The fixed clock is Friday
 // 20 November 2026, so a due date of 4 December reads "Due Fri 4 Dec".

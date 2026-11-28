@@ -1,9 +1,10 @@
-import { API_ROUTES, expect, FIXED_NOW, surface, test } from "../../src/support";
-import type { APIRequestContext } from "@playwright/test";
 import {
+    API_ROUTES,
     checkoutCompleted,
     customerOf,
     daysAfter,
+    expect,
+    FIXED_NOW,
     foreignEvent,
     json,
     me,
@@ -11,10 +12,13 @@ import {
     signInAs,
     stripeSignature,
     subscriptionUpdated,
+    surface,
+    test,
     TEST_HEADERS,
     testEmail,
-} from "./api-stand-ins";
-import type { Me } from "./api-stand-ins";
+} from "../../src/support";
+import type { Me } from "../../src/support";
+import type { APIRequestContext } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, BILL-WEBHOOK. Event ids are built from the account id, which a
 // reset changes, so reruns never collide with the API's record of events already handled.

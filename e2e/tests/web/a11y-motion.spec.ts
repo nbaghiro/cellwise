@@ -1,7 +1,15 @@
 import { ATTR, BADGE, DONE, PLAYER } from "../../src/contract/testids";
-import { APP_ROUTES, expect, SheetGrid, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { playLockIt, signIn } from "./acct-helpers";
+import {
+    APP_ROUTES,
+    expect,
+    IDS,
+    playLockIt,
+    SheetGrid,
+    signIn,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, A11Y-MOTION. A11Y-MOTION-01 (the site) is in tests/site.
 

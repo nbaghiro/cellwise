@@ -1,8 +1,17 @@
 import type { Browser, Page } from "@playwright/test";
 import { ACCOUNT, ATTR, BADGE, NOTFOUND, PROFILE, SETTINGS } from "../../src/contract/testids";
-import { APP_ROUTES, expect, FIXED_NOW, selector, surface, test, tid } from "../../src/support";
-import { complete, IDS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
+import {
+    APP_ROUTES,
+    complete,
+    expect,
+    FIXED_NOW,
+    IDS,
+    selector,
+    signIn,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-PUBLIC. Public pages are checked from a second, signed-out
 // browser context.

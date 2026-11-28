@@ -1,8 +1,18 @@
 import type { Page } from "@playwright/test";
 import { SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { freshContext, me, signInAs, testEmail } from "../api/api-stand-ins";
-import { openAccountMenu, signInForm } from "./acct-helpers";
+import {
+    APP_ROUTES,
+    expect,
+    freshContext,
+    me,
+    openAccountMenu,
+    signInAs,
+    signInForm,
+    surface,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-GOOGLE. The Google stand-in is a page the API serves in
 // place of Google's consent screen: an Email and a Name field, then Approve or Cancel.

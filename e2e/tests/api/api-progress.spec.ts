@@ -1,18 +1,23 @@
-import { API_ROUTES, expect, FIXED_NOW, pending, surface, test } from "../../src/support";
 import {
-    badges,
+    API_ROUTES,
+    fetchBadges,
     complete,
     daysAfter,
     doneState,
+    expect,
+    FIXED_NOW,
     IDS,
     json,
     merge,
+    pending,
     progress,
     signInAs,
+    surface,
+    test,
     TEST_HEADERS,
     testEmail,
-} from "./api-stand-ins";
-import type { ServerProgress } from "./api-stand-ins";
+} from "../../src/support";
+import type { ServerProgress } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-PROGRESS.
 
@@ -49,7 +54,7 @@ surface("API-PROGRESS", () => {
             seconds: 95,
             firstTry: false,
         });
-        const earned = await badges(request);
+        const earned = await fetchBadges(request);
         expect(earned.exercises).toEqual([
             { id: IDS.firstOfUnit, earnedAt: FIXED_NOW.toISOString() },
         ]);
@@ -69,7 +74,7 @@ surface("API-PROGRESS", () => {
         expect(state.completions.filter((c) => c.exercise === IDS.firstOfUnit)).toHaveLength(2);
         expect(state.done[IDS.firstOfUnit]?.finishedAt).toBe(FIXED_NOW.toISOString());
         expect(state.done[IDS.firstOfUnit]?.seconds).toBe(200);
-        const earned = await badges(request);
+        const earned = await fetchBadges(request);
         expect(earned.exercises.find((b) => b.id === IDS.firstOfUnit)?.earnedAt).toBe(
             FIXED_NOW.toISOString(),
         );

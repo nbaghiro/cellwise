@@ -1,9 +1,17 @@
 import type { Page } from "@playwright/test";
 import { SHELL, TEACH } from "../../src/contract/testids";
-import { expect, surface, test, tid } from "../../src/support";
-import { freshContext, testEmail } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { joinAs, joinCode, TEACH_ROUTES } from "./teach-helpers";
+import {
+    expect,
+    freshContext,
+    joinAs,
+    joinCode,
+    signIn,
+    surface,
+    TEACH_ROUTES,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, TEACH-SETS. Built after launch; reference
 // .scratchpad/simple/more.js, initAssign. The fixed clock is Friday 20 November 2026, so a due date

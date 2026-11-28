@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { ATTR, PLAYER } from "../../src/contract/testids";
-import type { Os, ShortcutId } from "../../src/support";
-import { APP_ROUTES, chord, expect, item, SheetGrid, tid } from "../../src/support";
+import { ATTR, PLAYER } from "../contract/testids";
+import { expect } from "./fixtures";
+import { SheetGrid } from "./grid";
+import { chord } from "./keys";
+import type { Os, ShortcutId } from "./keys";
+import { APP_ROUTES } from "./routes";
+import { item, tid } from "./testid";
 
 // The content journeys play every exercise from its reference solution. The e2e workspace can't
 // import @cellwise/content, so a script exports the catalogue, with each step's solution written

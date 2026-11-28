@@ -1,8 +1,17 @@
 import { ERROR, PLAYER, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, SheetGrid, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { catchSentry, THROW_MESSAGE, throwInScreen } from "./obs-helpers";
+import {
+    APP_ROUTES,
+    catchSentry,
+    expect,
+    IDS,
+    SheetGrid,
+    signIn,
+    surface,
+    test,
+    THROW_MESSAGE,
+    throwInScreen,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, OBS-ERRORS. Errors are thrown on purpose through the dev and test
 // hook, and a format's chunk is blocked to stand in for a deploy mid-session.

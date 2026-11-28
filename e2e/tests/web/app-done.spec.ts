@@ -1,25 +1,18 @@
 import { ATTR, BADGE, DONE, LIBRARY, PLAYER } from "../../src/contract/testids";
 import {
     APP_ROUTES,
-    emptyProgress,
-    expect,
-    FIXED_NOW,
-    item,
-    surface,
-    test,
-    tid,
-} from "../../src/support";
-import type { Os } from "../../src/support";
-import type { Page } from "@playwright/test";
-import {
     badgeCount,
     badgeDate,
-    badges,
+    badgeLabel,
     DATE_LOCALE,
     done,
     doneWith,
+    emptyProgress,
+    expect,
     feedback,
     finishLock,
+    FIXED_NOW,
+    item,
     LOCK,
     openExercise,
     primary,
@@ -27,8 +20,13 @@ import {
     readOutline,
     readUnitCourses,
     readUnitRows,
+    surface,
+    test,
+    tid,
     unitOf,
-} from "./app-support";
+} from "../../src/support";
+import type { Os } from "../../src/support";
+import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-DONE. Reference: simple/simple.js initExercise onDone.
 
@@ -190,9 +188,9 @@ surface("APP-DONE", () => {
     }) => {
         await seedProgress(emptyProgress());
         await openExercise(page, LOCK.id);
-        await expect(badgeCount(page)).toHaveText(badges(0));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await finishLock(page, OS);
-        await expect(badgeCount(page)).toHaveText(badges(1));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await page.goto(APP_ROUTES.library);
         await expect(item(page, LIBRARY.continueItem, ATTR.exercise, LOCK.id)).toHaveCount(0);
         await expect(tid(page, LIBRARY.continueCard).getByRole("heading")).toHaveText(

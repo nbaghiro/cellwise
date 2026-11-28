@@ -1,5 +1,15 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
-import { complete, IDS, sentryEvents, signInAs, TEST_HEADERS, testEmail } from "./api-stand-ins";
+import {
+    API_ROUTES,
+    complete,
+    expect,
+    IDS,
+    sentryEvents,
+    signInAs,
+    surface,
+    test,
+    TEST_HEADERS,
+    testEmail,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, OBS-API.
 

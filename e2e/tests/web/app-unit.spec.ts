@@ -1,27 +1,25 @@
 import { ATTR, BADGE, EXTABLE, NOTFOUND, UNIT } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    attrs,
     emptyProgress,
     expect,
     isPhone,
     item,
+    LOCK,
+    readCourseMap,
+    readOutline,
     screenHeading,
+    scrollsSideways,
+    seedPersona,
     shellScreen,
     surface,
     test,
     tid,
-} from "../../src/support";
-import type { Page } from "@playwright/test";
-import {
-    attrs,
-    LOCK,
-    readCourseMap,
-    readOutline,
-    scrollsSideways,
-    seedPersona,
     UNIT_TOTAL,
     unitOf,
-} from "./app-support";
+} from "../../src/support";
+import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-UNIT. Reference: simple/simple.js initUnit and exTable.
 

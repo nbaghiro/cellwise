@@ -1,8 +1,17 @@
 import { TEACH } from "../../src/contract/testids";
-import { expect, surface, test, tid } from "../../src/support";
-import { catalog, freshContext, testEmail } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { joinAs, joinCode, TEACH_ROUTES } from "./teach-helpers";
+import {
+    catalog,
+    expect,
+    freshContext,
+    joinAs,
+    joinCode,
+    signIn,
+    surface,
+    TEACH_ROUTES,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, TEACH-CLASS. Built after launch; reference
 // .scratchpad/simple/more.js, initClass.

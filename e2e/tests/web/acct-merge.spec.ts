@@ -1,38 +1,34 @@
 import { ACCOUNT } from "../../src/contract/testids";
 import {
+    accountWithPassword,
     API_ROUTES,
     APP_ROUTES,
-    expect,
-    FIXED_NOW,
-    personaProgress,
-    STORAGE,
-    surface,
-    test,
-    tid,
-} from "../../src/support";
-import type { Completion, LocalProgress } from "../../src/support";
-import {
     catalog,
     complete,
     daysAfter,
-    earnedBadges,
+    earnedFromCatalog,
+    expect,
+    expectBadgeCount,
+    FIXED_NOW,
+    forgetAccount,
     freshContext,
     IDS,
+    localProgress,
     me,
     outline,
+    personaProgress,
     progress,
     signInAs,
-    testEmail,
-} from "../api/api-stand-ins";
-import {
-    accountWithPassword,
-    expectBadgeCount,
-    forgetAccount,
-    localProgress,
     signInInForm,
     signOutFromMenu,
     signUpInForm,
-} from "./acct-helpers";
+    STORAGE,
+    surface,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
+import type { Completion, LocalProgress } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-MERGE. Runs with the auth stand-in.
 
@@ -64,7 +60,7 @@ surface("ACCT-MERGE", () => {
 
         await page.goto(APP_ROUTES.signIn);
         await signUpInForm(page, email, password);
-        const kept = earnedBadges(local, cat);
+        const kept = earnedFromCatalog(local, cat);
         await expect(tid(page, ACCOUNT.mergeNotice)).toContainText(`${String(kept)} badges`);
 
         const server = await progress(page.request);

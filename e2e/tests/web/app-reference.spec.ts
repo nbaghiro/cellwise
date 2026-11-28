@@ -1,8 +1,11 @@
 import { ATTR, GRID, PLAYER, REFERENCE } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    attrs,
+    doneWith,
     expect,
     item,
+    readPractise,
     screenHeading,
     settings,
     SheetGrid,
@@ -12,7 +15,6 @@ import {
     tid,
 } from "../../src/support";
 import type { Page } from "@playwright/test";
-import { attrs, doneWith, readPractise } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-REFERENCE. Reference: simple/more.js initReference. SUM is
 // the first function: B1:B3 hold 420, 385 and 510, and B4 holds =SUM(B1:B3).

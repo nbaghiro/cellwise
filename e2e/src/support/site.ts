@@ -1,6 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
-import { ATTR, SITE } from "../../src/contract/testids";
-import { expect, SITE_ROUTES, tid } from "../../src/support";
+import { ATTR, SITE } from "../contract/testids";
+import { expect } from "./fixtures";
+import { SITE_ROUTES } from "./routes";
+import { tid } from "./testid";
 import { URLS } from "../../urls";
 
 // Helpers shared by the site and cross-app specs.

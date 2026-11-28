@@ -1,7 +1,19 @@
 import type { Page } from "@playwright/test";
 import { ATTR, SITE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, SITE_ROUTES, surface, test, tid } from "../../src/support";
-import { APP_ORIGIN, expectAppLink, linkUrl, openHome, STILL } from "./site";
+import {
+    APP_ORIGIN,
+    APP_ROUTES,
+    expect,
+    expectAppLink,
+    item,
+    linkUrl,
+    openHome,
+    SITE_ROUTES,
+    STILL,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-FOOTER.
 

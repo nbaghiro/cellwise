@@ -1,18 +1,22 @@
 import { ATTR, BADGE, BADGES, PLAYER } from "../../src/contract/testids";
 import {
     APP_ROUTES,
+    attrs,
     emptyProgress,
     expect,
     item,
     personaProgress,
+    readCourses,
+    readOutline,
     screenHeading,
+    seedPersona,
     shellScreen,
     surface,
     test,
     tid,
+    UNIT_TOTAL,
 } from "../../src/support";
 import type { Page } from "@playwright/test";
-import { attrs, readCourses, readOutline, seedPersona, UNIT_TOTAL } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-BADGES. Reference: simple/simple.js initBadges.
 

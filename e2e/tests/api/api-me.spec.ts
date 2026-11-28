@@ -1,15 +1,18 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
 import {
+    API_ROUTES,
     complete,
+    expect,
     freshContext,
     IDS,
     json,
     me,
     progress,
     signInAs,
+    surface,
+    test,
     testEmail,
-} from "./api-stand-ins";
-import type { Me } from "./api-stand-ins";
+} from "../../src/support";
+import type { Me } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-ME.
 

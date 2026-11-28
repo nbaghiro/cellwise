@@ -9,11 +9,11 @@ import {
     screenHeading,
     shellScreen,
     SITE_ROUTES,
+    STILL,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { STILL } from "../site/site";
 
 // Ids from .docs/e2e-surfaces.md, X-SITE-TO-APP. Runs in the cross project: the site, the app
 // and the API on their dev servers.

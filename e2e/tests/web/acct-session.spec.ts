@@ -1,15 +1,23 @@
 import { LIBRARY, PLAYER, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, railTab, surface, test, tid } from "../../src/support";
-import { badges, IDS, TEST_ROUTES, testEmail } from "../api/api-stand-ins";
 import {
+    APP_ROUTES,
+    fetchBadges,
     blockApi,
+    expect,
     expectBadgeCount,
     finishLockIt,
+    IDS,
     localProgress,
     playLockIt,
+    railTab,
     signIn,
     signInInForm,
-} from "./acct-helpers";
+    surface,
+    test,
+    TEST_ROUTES,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-SESSION. Lock it with $ is Pro, so the account is on Pro.
 
@@ -34,7 +42,7 @@ surface("ACCT-SESSION", () => {
         await prompt.getByRole("link", { name: /Sign in/ }).click();
         await signInInForm(page, testEmail(test.info()), password);
         await expect
-            .poll(async () => (await badges(page.request)).exercises.map((b) => b.id))
+            .poll(async () => (await fetchBadges(page.request)).exercises.map((b) => b.id))
             .toEqual([IDS.pro]);
     });
 
@@ -49,11 +57,11 @@ surface("ACCT-SESSION", () => {
         await context.setOffline(true);
         await playLockIt(page);
         await expectBadgeCount(page, 1);
-        expect((await badges(page.request)).exercises).toEqual([]);
+        expect((await fetchBadges(page.request)).exercises).toEqual([]);
 
         await context.setOffline(false);
         await expect
-            .poll(async () => (await badges(page.request)).exercises.map((b) => b.id))
+            .poll(async () => (await fetchBadges(page.request)).exercises.map((b) => b.id))
             .toEqual([IDS.pro]);
     });
 

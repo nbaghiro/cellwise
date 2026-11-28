@@ -3,17 +3,19 @@ import { ACCOUNT, ATTR, BADGE, BADGES, LIBRARY, PLAYER, PROFILE } from "../../sr
 import {
     API_ROUTES,
     APP_ROUTES,
+    complete,
     expect,
     FIXED_NOW,
+    IDS,
     item,
-    SheetGrid,
     selector,
+    SheetGrid,
+    signIn,
     surface,
     test,
+    TEST_HEADERS,
     tid,
 } from "../../src/support";
-import { complete, IDS, TEST_HEADERS } from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
 
 // Ids from .docs/e2e-surfaces.md, BILL-LAPSE. A Pro account earns a Pro badge, then the stand-in
 // ends the plan.

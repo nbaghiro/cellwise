@@ -1,14 +1,17 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
 import {
+    API_ROUTES,
     BILLING_ROUTES,
     checkoutCompleted,
+    expect,
     freshContext,
     json,
     me,
     postWebhook,
     signInAs,
+    surface,
+    test,
     testEmail,
-} from "./api-stand-ins";
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-BILLING.
 

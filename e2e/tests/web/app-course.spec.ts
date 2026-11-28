@@ -4,14 +4,16 @@ import {
     emptyProgress,
     expect,
     item,
+    readOutline,
     screenHeading,
+    seedPersona,
     shellScreen,
+    STARTER,
     surface,
     test,
     tid,
 } from "../../src/support";
 import type { Locator } from "@playwright/test";
-import { readOutline, seedPersona, STARTER } from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-COURSE. Reference: simple/simple.js initCourse.
 

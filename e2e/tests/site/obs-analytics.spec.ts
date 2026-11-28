@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test";
 import { SITE } from "../../src/contract/testids";
-import { SITE_ROUTES, SheetGrid, expect, surface, test, tid } from "../../src/support";
-import { catchAnalytics } from "../web/obs-helpers";
+import {
+    catchAnalytics,
+    expect,
+    SheetGrid,
+    SITE_ROUTES,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, OBS-ANALYTICS, for the site. The app's events are in tests/web.
 // The try-it is the Subtotal exercise from .scratchpad/site/kit.js: =B2*C2 in D2.

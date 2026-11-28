@@ -23,7 +23,10 @@ const projects: Project[] = [
     {
         name: "site-build",
         testDir: "tests",
-        testMatch: [/site\/site-(skeleton|404|seo)\.spec\.ts$/, /site-build\/.*\.spec\.ts$/],
+        testMatch: [
+            /site\/site-(skeleton|404|seo|og|unitpage)\.spec\.ts$/,
+            /site-build\/.*\.spec\.ts$/,
+        ],
         use: { ...desktop, baseURL: URLS.sitePreview },
     },
     { name: "web", testDir: "tests/web", use: { ...desktop, baseURL: URLS.web } },
@@ -83,7 +86,7 @@ const runs = (...names: string[]) =>
 const needs = {
     web: runs("web", "web-webkit", "web-firefox", "web-tablet", "web-mobile", "cross", "visual"),
     webPreview: runs("web-build"),
-    site: runs("site", "site-mobile", "cross"),
+    site: runs("site", "site-mobile", "cross", "visual"),
     sitePreview: runs("site-build"),
 };
 const needsApi = runs("api") || needs.web || needs.webPreview;
@@ -98,21 +101,28 @@ const at = (port: number) => `http://127.0.0.1:${String(port)}`;
 // The web app's servers proxy /api and /health to API_TARGET, so a local API starts whenever a web
 // project runs, unless CELLWISE_API_URL names one already running.
 if (startsLocally.api && needsApi) {
+    // WEB_URL is the one origin the API sends CORS headers to.
     server(`${at(PORTS.api)}/health`, "pnpm --filter @cellwise/api dev", {
         PORT: String(PORTS.api),
+        WEB_URL: URLS.web,
     });
 }
 if (startsLocally.web && needs.web) {
     server(at(PORTS.web), "pnpm --filter @cellwise/web dev", {
         CELLWISE_WEB_PORT: String(PORTS.web),
         CELLWISE_WEB_API_PROXY: API_TARGET,
+        VITE_CELLWISE_SITE_URL: URLS.site,
     });
 }
 if (startsLocally.webPreview && needs.webPreview) {
     server(
         at(PORTS.webPreview),
         "pnpm --filter @cellwise/web build && pnpm --filter @cellwise/web preview",
-        { CELLWISE_WEB_PORT: String(PORTS.webPreview), CELLWISE_WEB_API_PROXY: API_TARGET },
+        {
+            CELLWISE_WEB_PORT: String(PORTS.webPreview),
+            CELLWISE_WEB_API_PROXY: API_TARGET,
+            VITE_CELLWISE_SITE_URL: URLS.site,
+        },
         180_000,
     );
 }
@@ -122,7 +132,7 @@ if (startsLocally.site && needs.site) {
     server(
         at(PORTS.site),
         "pnpm --filter @cellwise/site dev --ignore-lock",
-        { CELLWISE_SITE_PORT: String(PORTS.site) },
+        { CELLWISE_SITE_PORT: String(PORTS.site), WEB_URL: URLS.web },
         90_000,
     );
 }
@@ -130,7 +140,11 @@ if (startsLocally.sitePreview && needs.sitePreview) {
     server(
         at(PORTS.sitePreview),
         "pnpm --filter @cellwise/site build && pnpm --filter @cellwise/site preview --ignore-lock",
-        { CELLWISE_SITE_PORT: String(PORTS.sitePreview), SITE_URL: URLS.sitePreview },
+        {
+            CELLWISE_SITE_PORT: String(PORTS.sitePreview),
+            SITE_URL: URLS.sitePreview,
+            WEB_URL: URLS.web,
+        },
         180_000,
     );
 }

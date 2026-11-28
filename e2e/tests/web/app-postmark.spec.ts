@@ -8,18 +8,24 @@ import {
     LIBRARY,
     UNIT,
 } from "../../src/contract/testids";
-import { APP_ROUTES, emptyProgress, expect, item, surface, test, tid } from "../../src/support";
-import type { Locator } from "@playwright/test";
 import {
+    APP_ROUTES,
     badgeDate,
     DATE_LOCALE,
     doneWith,
+    emptyProgress,
+    expect,
     finishLock,
+    item,
     LOCK,
     openExercise,
     seedPersona,
     STARTER,
-} from "./app-support";
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { Locator } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-POSTMARK. Reference: data.js badge() and .scratchpad/badges.
 

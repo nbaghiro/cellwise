@@ -1,8 +1,7 @@
-import { expect, surface, test } from "../../src/support";
-import { loadCatalog } from "./content-support";
+import { expect, loadCatalog, surface, test } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, CONTENT-CATALOG: the launch catalogue from catalog-review.md
-// section 5, read from the exported catalogue (see content-support.ts). These check data, not a
+// section 5, read from the exported catalogue (see src/support/content.ts). These check data, not a
 // screen, so they run once, in the desktop web project.
 
 const UNITS: [string, number][] = [

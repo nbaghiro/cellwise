@@ -1,15 +1,25 @@
 import { ATTR, BILLING, PLAYER } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, SheetGrid, surface, test, tid } from "../../src/support";
-import { IDS, me, testEmail } from "../api/api-stand-ins";
-import { forgetAccount, signIn, signUpInForm } from "./acct-helpers";
 import {
+    APP_ROUTES,
     confirmPayment,
+    expect,
     expectPlanChip,
+    forgetAccount,
+    IDS,
+    item,
     lastCheckout,
+    me,
     openUpgrade,
     pay,
+    SheetGrid,
+    signIn,
+    signUpInForm,
+    surface,
+    test,
+    testEmail,
+    tid,
     toCheckout,
-} from "./bill-helpers";
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, BILL-CHECKOUT. Runs with the Stripe stand-in. Pro is $9 a month
 // billed yearly ($108) or $12 monthly.

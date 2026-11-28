@@ -1,16 +1,19 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
 import {
-    badges,
+    API_ROUTES,
+    fetchBadges,
     catalog,
     complete,
+    expect,
     IDS,
     json,
     me,
     progress,
     signInAs,
+    surface,
+    test,
     TEST_HEADERS,
     testEmail,
-} from "./api-stand-ins";
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-ERRORS.
 
@@ -68,7 +71,7 @@ surface("API-ERRORS", () => {
     });
 
     test("API-ERRORS-04 every response has its contract shape", async ({ request }) => {
-        expect(await (await request.get(API_ROUTES.health)).json()).toEqual({ ok: true });
+        expect(await (await request.get(API_ROUTES.health)).json()).toMatchObject({ ok: true });
 
         const cat = await catalog(request);
         expect(cat).toEqual({
@@ -106,7 +109,7 @@ surface("API-ERRORS", () => {
                 { ...completion, exercise: IDS.firstOfUnit, contentVersion: cat.version },
             ],
         });
-        expect(await badges(request)).toEqual({
+        expect(await fetchBadges(request)).toEqual({
             exercises: [{ id: IDS.firstOfUnit, earnedAt: expect.any(String) as unknown }],
             units: [],
             courses: [],

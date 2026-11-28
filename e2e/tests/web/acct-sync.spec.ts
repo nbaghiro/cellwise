@@ -1,8 +1,24 @@
 import type { Browser, Page } from "@playwright/test";
 import { ATTR, LIBRARY, SETTINGS, SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, FIXED_NOW, item, surface, test, tid } from "../../src/support";
-import { badges, IDS, progress, signInAs, testEmail } from "../api/api-stand-ins";
-import { expectBadgeCount, finishLockIt, playLockIt, setServerTime, signIn } from "./acct-helpers";
+import {
+    APP_ROUTES,
+    fetchBadges,
+    expect,
+    expectBadgeCount,
+    finishLockIt,
+    FIXED_NOW,
+    IDS,
+    item,
+    playLockIt,
+    progress,
+    setServerTime,
+    signIn,
+    signInAs,
+    surface,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-SYNC. Two browser contexts stand for two devices signed in
 // to one account. Lock it with $ is a Pro exercise, so the account is on Pro.
@@ -68,7 +84,7 @@ surface("ACCT-SYNC", () => {
         await expect.poll(async () => (await progress(page.request)).completions.length).toBe(2);
         const { completions } = await progress(page.request);
         const earliest = completions.map((c) => c.finishedAt).sort()[0];
-        const earned = await badges(page.request);
+        const earned = await fetchBadges(page.request);
         expect(earned.exercises).toEqual([{ id: IDS.pro, earnedAt: earliest }]);
         await other.context().close();
     });

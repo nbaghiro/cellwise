@@ -1,18 +1,24 @@
 import { BILLING, TEACH } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
 import {
+    APP_ROUTES,
     checkoutCompleted,
     complete,
+    expect,
     freshContext,
     IDS,
+    joinAs,
+    joinCode,
     me,
+    pay,
     postWebhook,
     progress,
+    signIn,
+    surface,
+    TEACH_ROUTES,
+    test,
     testEmail,
-} from "../api/api-stand-ins";
-import { signIn } from "./acct-helpers";
-import { pay } from "./bill-helpers";
-import { joinAs, joinCode, TEACH_ROUTES } from "./teach-helpers";
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, BILL-TEAMS. Built after launch. Teams is $12 a person a month
 // billed yearly, and free for verified schools (.scratchpad/simple/more.js, initPricing).

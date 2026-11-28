@@ -1,7 +1,19 @@
 import type { Page } from "@playwright/test";
 import { ATTR, SITE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, item, surface, test, tid } from "../../src/support";
-import { APP_ORIGIN, expectAppLink, homeCounts, linkUrl, openHome, STILL } from "./site";
+import {
+    APP_ORIGIN,
+    APP_ROUTES,
+    expect,
+    expectAppLink,
+    homeCounts,
+    item,
+    linkUrl,
+    openHome,
+    STILL,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-PRICING. Plans from site/kit.js KIT.plans.
 

@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { HARNESS } from "../../src/contract/testids";
-import { APP_ROUTES, expect, isPhone, SheetGrid, surface, test, tid } from "../../src/support";
-import { IDS } from "../api/api-stand-ins";
+import { APP_ROUTES, expect, IDS, isPhone, SheetGrid, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, PERF-SHEET. Budgets are measured on desktop Chrome and a
 // throttled Pixel 7 profile, and say nothing about other devices. Timings need the real clock.

@@ -1,18 +1,24 @@
 import { ATTR, DONE, SETTINGS } from "../../src/contract/testids";
-import { APP_ROUTES, emptyProgress, expect, item, surface, test, tid } from "../../src/support";
-import type { Os } from "../../src/support";
-import type { Page } from "@playwright/test";
 import {
+    APP_ROUTES,
+    emptyProgress,
+    expect,
     feedback,
     finishLock,
     hintButton,
+    item,
     LOCK,
     openExercise,
     passLockStep,
     passLockSteps,
     primary,
     stepLabel,
-} from "./app-support";
+    surface,
+    test,
+    tid,
+} from "../../src/support";
+import type { Os } from "../../src/support";
+import type { Page } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-HINTS. Reference: simple/player.js (hint button), lt-learn.js
 // LA.hint and the hints on the "lock-it" steps.

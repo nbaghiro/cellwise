@@ -1,7 +1,19 @@
 import { SHELL } from "../../src/contract/testids";
-import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
-import { freshContext, IDS, signInAs, testEmail } from "../api/api-stand-ins";
-import { openAccountMenu, signIn, signInForm, signInInForm } from "./acct-helpers";
+import {
+    APP_ROUTES,
+    expect,
+    freshContext,
+    IDS,
+    openAccountMenu,
+    signIn,
+    signInAs,
+    signInForm,
+    signInInForm,
+    surface,
+    test,
+    testEmail,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-SIGNIN. Runs with the auth stand-in.
 

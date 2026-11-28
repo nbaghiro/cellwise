@@ -1,6 +1,16 @@
 import { ATTR, SITE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, SITE_ROUTES, surface, test, tid } from "../../src/support";
-import { expectAppLink, openHome, STILL, unitSlugs } from "./site";
+import {
+    APP_ROUTES,
+    expect,
+    expectAppLink,
+    openHome,
+    SITE_ROUTES,
+    STILL,
+    surface,
+    test,
+    tid,
+    unitSlugs,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-UNITPAGE. Formulas is the model unit.
 

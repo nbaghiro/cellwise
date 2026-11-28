@@ -2,16 +2,21 @@ import { DONE, PLAYER, SHELL, STEPSTRIP } from "../../src/contract/testids";
 import {
     APP_ROUTES,
     attachReference,
+    catalog,
+    doneState,
     emptyProgress,
     expect,
+    IDS,
+    merge,
+    outline,
+    playLockIt,
     REFERENCES,
+    signIn,
     snapshot,
     surface,
     test,
     tid,
 } from "../../src/support";
-import { catalog, doneState, IDS, merge, outline } from "../api/api-stand-ins";
-import { playLockIt, signIn } from "../web/acct-helpers";
 
 // Ids from .docs/e2e-surfaces.md, VIS-APP. Snapshots use the midway persona, the fixed clock and
 // seed 7; baselines come from CI and are approved against .scratchpad/app.

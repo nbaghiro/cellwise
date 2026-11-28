@@ -1,6 +1,15 @@
 import { ATTR, SITE } from "../../src/contract/testids";
-import { expect, isPhone, item, surface, test, tid } from "../../src/support";
-import { expectClearOfNav, openHome, STILL } from "./site";
+import {
+    expect,
+    expectClearOfNav,
+    isPhone,
+    item,
+    openHome,
+    STILL,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-FAQ. Questions from site/kit.js KIT.faq.
 

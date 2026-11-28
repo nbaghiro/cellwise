@@ -1,18 +1,13 @@
 import type { APIRequest, BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
-import { ACCOUNT, ATTR, DONE, FMT, PLAYER, SHELL } from "../../src/contract/testids";
-import {
-    API_ROUTES,
-    APP_ROUTES,
-    expect,
-    FIXED_NOW,
-    item,
-    SheetGrid,
-    STORAGE,
-    tid,
-} from "../../src/support";
-import type { LocalProgress } from "../../src/support";
-import { freshContext, signInAs, TEST_HEADERS, testEmail } from "../api/api-stand-ins";
-import type { AccountOptions, Me } from "../api/api-stand-ins";
+import { ACCOUNT, ATTR, DONE, FMT, PLAYER, SHELL } from "../contract/testids";
+import { expect } from "./fixtures";
+import { SheetGrid } from "./grid";
+import { FIXED_NOW, STORAGE } from "./progress";
+import type { LocalProgress } from "./progress";
+import { API_ROUTES, APP_ROUTES } from "./routes";
+import { freshContext, signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
+import type { AccountOptions, Me } from "./stand-ins";
+import { item, tid } from "./testid";
 
 // Page-side helpers for the account, billing and platform journeys in the web project.
 
@@ -93,7 +88,7 @@ export async function localProgress(page: Page): Promise<LocalProgress | null> {
 }
 
 /** The badge count in the top bar as a number. */
-export async function badgeCount(page: Page): Promise<number> {
+export async function badgeTotal(page: Page): Promise<number> {
     const text = await tid(page, SHELL.badgeCount).innerText();
     return Number(/(\d+)/.exec(text)?.[1] ?? Number.NaN);
 }

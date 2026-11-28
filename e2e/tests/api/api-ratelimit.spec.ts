@@ -1,15 +1,18 @@
-import { API_ROUTES, expect, surface, test } from "../../src/support";
-import type { APIResponse } from "@playwright/test";
 import {
+    API_ROUTES,
     AUTH_ROUTES,
     catalog,
     complete,
+    expect,
     foreignEvent,
     IDS,
     postWebhook,
     signInAs,
+    surface,
+    test,
     testEmail,
-} from "./api-stand-ins";
+} from "../../src/support";
+import type { APIResponse } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, API-RATELIMIT. Each burst comes from its own documentation
 // address (RFC 5737), so it can't limit the other journeys running beside it.

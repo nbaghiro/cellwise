@@ -1,6 +1,18 @@
 import { ATTR, SITE } from "../../src/contract/testids";
-import { APP_ROUTES, expect, isPhone, item, surface, test, tid } from "../../src/support";
-import { box, expectAppLink, expectClearOfNav, openHome, STILL } from "./site";
+import {
+    APP_ROUTES,
+    box,
+    expect,
+    expectAppLink,
+    expectClearOfNav,
+    isPhone,
+    item,
+    openHome,
+    STILL,
+    surface,
+    test,
+    tid,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-NAV.
 

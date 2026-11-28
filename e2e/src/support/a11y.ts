@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "../../src/support";
+import { expect } from "./fixtures";
 
 // Accessibility measurements shared by the app and site specs. Contrast follows Tondo's contrast
 // spec: each visible text node against the first solid background behind it, WCAG luminance.
