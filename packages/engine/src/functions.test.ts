@@ -734,6 +734,37 @@ describe("dynamic arrays", () => {
     });
 });
 
+describe("empty arguments", () => {
+    it.each<[string, Scalar]>([
+        ["=ROUND(2.5,)", 3],
+        ["=ROUND(,)", 0],
+        ['=LEFT("abc",)', ""],
+        ["=SUM(1,,2)", 3],
+        ["=COUNTA(1,)", 2],
+        ['=FIND("a","abc",)', ERR.VALUE],
+        ["=INDEX(A1:B3,2,)", 2],
+        ["=IF(FALSE,1,)", 0],
+        ["=IF(TRUE,,1)", 0],
+        ["=VLOOKUP(2,A1:B3,2,)", "b"],
+        ["=MATCH(2,A1:A3,)", 2],
+        ["=SORT(A1:A3,,-1)", 3],
+        ["=TRUNC(2.7,)", 2],
+    ])("%s is %s", (f, v) => {
+        const cells = { A1: 3, A2: 2, A3: 1, B1: "c", B2: "b", B3: "a" };
+        expect(calc(f, cells)).toBe(v);
+    });
+
+    it("leaves an empty optional argument at its default in the newer functions", () => {
+        expect(spill("=SEQUENCE(3,,10)", "AA1:AB3")).toEqual([
+            [10, null],
+            [11, null],
+            [12, null],
+        ]);
+        expect(calc("=XLOOKUP(9,A1:A3,B1:B3,,-1)", { A1: 1, A2: 5, A3: 10, B2: "x" })).toBe("x");
+        expect(calc("=PV(0.1,2,-100,,0)")).toBeCloseTo(173.553719, 6);
+    });
+});
+
 describe("operators and errors", () => {
     it.each<[string, Scalar]>([
         ["=1+2*3", 7],

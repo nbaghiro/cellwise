@@ -5,7 +5,6 @@ import { cases, runCase } from "./index";
 import { createRunner } from "./runner";
 
 const KNOWN_FAILURES: Record<string, string> = {
-    "round-30": "An empty argument as 0",
     "ref-operators-01": "Intersection operator",
     "ref-operators-02": "Intersection operator",
     "ref-operators-03": "Union operator",

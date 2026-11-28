@@ -420,7 +420,10 @@ function isMulti(v: Value): boolean {
 function callSpec(spec: FnSpec, asts: Ast[], ctx: EvalContext): Value {
     if (asts.length < spec.min || asts.length > spec.max) throw ERR.VALUE;
     if (spec.volatile) ctx.host.markVolatile();
-    const args: Arg[] = asts.map((a) => (a.t === "missing" ? undefined : evaluate(a, ctx)));
+    const args: Arg[] = asts.map((a, i) => {
+        if (a.t !== "missing") return evaluate(a, ctx);
+        return spec.emptyIsBlank(i) ? null : undefined;
+    });
     const lifted: (Operand | undefined)[] = [];
     let lift = false;
     for (let i = 0; i < args.length; i++) {

@@ -13,11 +13,20 @@ export interface FnSpec {
     min: number;
     max: number;
     kindAt(i: number): ArgKind;
+    /**
+     * Whether an empty argument, as in `ROUND(2.5,)`, is a blank value (0, "" or FALSE) or counts
+     * as omitted so the function uses its default. Excel's older functions read it as blank (so
+     * `VLOOKUP(x,t,2,)` is an exact match); the dynamic array functions read an empty optional
+     * argument as omitted (so `SEQUENCE(3,,10)` has one column).
+     */
+    emptyIsBlank(i: number): boolean;
     volatile: boolean;
     call(args: Arg[], ctx: Context): Value;
 }
 
 export type FnTable = Record<string, FnSpec>;
+
+export const MANY = 255;
 
 /** One kind per argument with the last repeating; a trailing "+" repeats the last two as a pair. */
 function kindsFrom(spec: string): (i: number) => ArgKind {
@@ -38,7 +47,22 @@ export function def(
     kinds = "s",
     volatile = false,
 ): FnSpec {
-    return { min, max, call, kindAt: kindsFrom(kinds), volatile };
+    return {
+        min,
+        max,
+        call,
+        kindAt: kindsFrom(kinds),
+        emptyIsBlank: () => true,
+        volatile,
+    };
 }
 
-export const MANY = 255;
+/** The same functions, reading an empty optional argument as omitted. */
+export function omittedWhenEmpty(fns: FnTable, only?: readonly string[]): FnTable {
+    const out: FnTable = {};
+    for (const [name, spec] of Object.entries(fns)) {
+        if (only && !only.includes(name)) continue;
+        out[name] = { ...spec, emptyIsBlank: (i) => i < spec.min };
+    }
+    return out;
+}

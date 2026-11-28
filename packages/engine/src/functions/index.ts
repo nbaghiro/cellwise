@@ -5,11 +5,25 @@ import { FINANCIAL } from "./financial";
 import { INFO_FNS } from "./info";
 import { LOOKUP_FNS } from "./lookup";
 import { MATH } from "./math";
-import type { FnTable } from "./registry";
+import { type FnTable, omittedWhenEmpty } from "./registry";
 import { STATS } from "./stats";
 import { TEXT_FNS } from "./text";
 
-export const FUNCTIONS: FnTable = {
+/** Newer functions outside the dynamic array set that take an empty argument as omitted. */
+const OMITTED_WHEN_EMPTY = [
+    "XLOOKUP",
+    "XMATCH",
+    "OFFSET",
+    "ADDRESS",
+    "TEXTBEFORE",
+    "TEXTAFTER",
+    "TEXTSPLIT",
+    "REGEXTEST",
+    "REGEXEXTRACT",
+    "REGEXREPLACE",
+];
+
+const ALL: FnTable = {
     ...MATH,
     ...STATS,
     ...CONDITIONAL,
@@ -18,7 +32,12 @@ export const FUNCTIONS: FnTable = {
     ...DATE_FNS,
     ...FINANCIAL,
     ...LOOKUP_FNS,
-    ...ARRAY_FNS,
+};
+
+export const FUNCTIONS: FnTable = {
+    ...ALL,
+    ...omittedWhenEmpty(ALL, OMITTED_WHEN_EMPTY),
+    ...omittedWhenEmpty(ARRAY_FNS),
 };
 
 /** Functions the evaluator handles itself because they choose which arguments to calculate. */
