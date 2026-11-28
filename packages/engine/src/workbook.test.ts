@@ -599,3 +599,71 @@ describe("cut and paste", () => {
         expect(wb.getValue(S, "B1")).toBe(6);
     });
 });
+
+describe("precedents and dependents", () => {
+    it("lists what a formula names, keeping ranges whole and in order", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Prices"] });
+        wb.setInputs(S, { A1: 1, B2: 2, C1: "=SUM(B2:B9)*A1+Prices!B2+A1+SUM(D:D)+SUM(3:3)" });
+        expect(wb.precedents(S, "C1")).toEqual([
+            { sheet: S, address: "B2:B9" },
+            { sheet: S, address: "A1" },
+            { sheet: "Prices", address: "B2" },
+            { sheet: S, address: "D:D" },
+            { sheet: S, address: "3:3" },
+        ]);
+        expect(wb.precedents(S, "A1")).toEqual([]);
+        expect(wb.precedents(S, "Z99")).toEqual([]);
+    });
+
+    it("gives names, tables, spills and 3-D references as the ranges they cover", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Jan", "Feb"] });
+        wb.setInputs(S, { A1: "Qty", A2: 1, A3: 2, E1: "=SEQUENCE(3)" });
+        wb.defineName("Sales", "=Sheet1!$B$2:$B$5");
+        wb.addTable("Orders", S, "A1:A3");
+        wb.setInputs(S, {
+            G1: "=SUM(Sales)",
+            G2: "=SUM(Orders[Qty])",
+            G3: "=SUM(E1#)",
+            G4: "=SUM(Jan:Feb!B2)",
+        });
+        expect(wb.precedents(S, "G1")).toEqual([{ sheet: S, address: "B2:B5" }]);
+        expect(wb.precedents(S, "G2")).toEqual([{ sheet: S, address: "A1:A3" }]);
+        expect(wb.precedents(S, "G3")).toEqual([{ sheet: S, address: "E1:E3" }]);
+        expect(wb.precedents(S, "G4")).toEqual([
+            { sheet: "Jan", address: "B2" },
+            { sheet: "Feb", address: "B2" },
+        ]);
+    });
+
+    it("lists the formulas that name a cell directly", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Summary"] });
+        wb.defineName("Rate", "=Sheet1!$B$1");
+        wb.setInputs(S, {
+            A1: 5,
+            B1: 0.1,
+            C1: "=A1*2",
+            C2: "=SUM(A1:A9)",
+            C3: "=C1+1",
+            C4: "=A1*Rate",
+            C5: "=SUM(1:1)",
+        });
+        wb.setInput("Summary", "A1", "=Sheet1!A1");
+        expect(wb.dependents(S, "A1")).toEqual([
+            { sheet: S, address: "C1" },
+            { sheet: S, address: "C2" },
+            { sheet: S, address: "C4" },
+            { sheet: S, address: "C5" },
+            { sheet: "Summary", address: "A1" },
+        ]);
+        expect(wb.dependents(S, "B1")).toEqual([
+            { sheet: S, address: "C4" },
+            { sheet: S, address: "C5" },
+        ]);
+        expect(wb.dependents(S, "C1")).toEqual([
+            { sheet: S, address: "C3" },
+            { sheet: S, address: "C5" },
+        ]);
+        wb.setInput(S, "C1", null);
+        expect(wb.dependents(S, "A1").map((r) => r.address)).toEqual(["C2", "C4", "C5", "A1"]);
+    });
+});

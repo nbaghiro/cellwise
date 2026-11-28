@@ -1,4 +1,5 @@
 import {
+    colName,
     formatAddress,
     formatRange,
     MAX_COLS,
@@ -63,6 +64,10 @@ export interface NameInfo {
     scope: string | null;
 }
 
+/**
+ * A cell or, from `precedents`, possibly a range: `address` is "B2", "B2:B9", "B:B" or "2:2",
+ * without `$` signs, on the sheet named by `sheet`.
+ */
 export interface CellRef {
     sheet: string;
     address: string;
@@ -91,6 +96,8 @@ interface Formula {
     parseError: string | null;
     cells: number[];
     ranges: Area[];
+    /** What the formula's text names, in order, for `precedents`. */
+    reads: { area: Area; spill: boolean }[];
     state: number;
     volatile: boolean;
     result: ArrayValue | null;
@@ -597,6 +604,53 @@ export class Workbook {
         this.calculate();
     }
 
+    /**
+     * The cells and ranges a formula names directly, in the order its text names them, for hints
+     * such as "this formula reads B2:B9". A range stays one entry ("B2:B9", or "B:B" for a whole
+     * column); a defined name or table contributes the range it covers; `E1#` gives the spilled
+     * range. References built while calculating, by INDIRECT or OFFSET, aren't included. A cell
+     * without a formula has none.
+     */
+    precedents(sheet: string, address: string): CellRef[] {
+        const s = this.sheet(sheet);
+        const a = this.address(address);
+        const f = s.cells.get(key(s.id, a.row, a.col))?.formula;
+        if (!f) return [];
+        const out: CellRef[] = [];
+        const seen = new Set<string>();
+        for (const read of f.reads) {
+            const area = read.spill ? this.spillOf(read.area) : read.area;
+            const ref = this.areaRef(area);
+            const id = `${ref.sheet}!${ref.address}`;
+            if (seen.has(id)) continue;
+            seen.add(id);
+            out.push(ref);
+        }
+        return out;
+    }
+
+    /**
+     * The formulas that name a cell directly, through a reference, a range, a defined name or a
+     * table, in sheet order and then row by row. Formulas that only reach it through another
+     * formula aren't included; call again on each result to follow the chain.
+     */
+    dependents(sheet: string, address: string): CellRef[] {
+        const s = this.sheet(sheet);
+        const a = this.address(address);
+        const k = key(s.id, a.row, a.col);
+        const found = new Set<number>(this.cellDeps.get(k));
+        for (const e of this.rangeIndex.get(s.id * MAX_COLS + a.col) ?? []) {
+            if (a.row >= e.area.r1 && a.row <= e.area.r2) found.add(e.formula);
+        }
+        for (const e of this.wideRanges)
+            if (inArea(e.area, s.id, a.row, a.col)) found.add(e.formula);
+        const order = new Map(this.sheetList.map((sh, i) => [sh.id, i]));
+        return [...found]
+            .filter((f) => this.formulaAt(f))
+            .sort((x, y) => (order.get(sheetOf(x)) ?? 0) - (order.get(sheetOf(y)) ?? 0) || x - y)
+            .map((f) => this.refOf(f));
+    }
+
     circularReferences(): CellRef[] {
         return [...this.circular].map((k) => this.refOf(k));
     }
@@ -627,6 +681,23 @@ export class Workbook {
 
     private nameKey(name: string, scope: number | null) {
         return `${scope ?? ""}!${name.toUpperCase()}`;
+    }
+
+    private areaRef(a: Area): CellRef {
+        const sheet = this.byId.get(a.sheet)?.name ?? "";
+        const rows = a.r1 === 0 && a.r2 === MAX_ROWS - 1;
+        const cols = a.c1 === 0 && a.c2 === MAX_COLS - 1;
+        let address: string;
+        if (rows && !cols) address = `${colName(a.c1)}:${colName(a.c2)}`;
+        else if (cols && !rows) address = `${a.r1 + 1}:${a.r2 + 1}`;
+        else if (a.r1 === a.r2 && a.c1 === a.c2) address = formatAddress(a.r1, a.c1);
+        else address = formatRange(a);
+        return { sheet, address };
+    }
+
+    /** The range a spill reference covers now, or just its anchor. */
+    private spillOf(a: Area): Area {
+        return this.byId.get(a.sheet)?.cells.get(key(a.sheet, a.r1, a.c1))?.formula?.spill ?? a;
     }
 
     private refOf(k: number): CellRef {
@@ -668,6 +739,7 @@ export class Workbook {
                 parseError: parsed.error,
                 cells: [],
                 ranges: [],
+                reads: [],
                 state: STALE,
                 volatile: false,
                 result: null,
@@ -703,6 +775,7 @@ export class Workbook {
     private register(k: number, f: Formula, sheet: number): void {
         f.cells = [];
         f.ranges = [];
+        f.reads = [];
         if (f.ast) this.collect(f.ast, sheet, f, new Set());
         for (const c of f.cells) {
             let set = this.cellDeps.get(c);
@@ -755,8 +828,10 @@ export class Workbook {
             case "spill":
                 for (const s of this.sheetsFor(ast.ref, sheet)) {
                     const r = ast.ref;
+                    const area = { sheet: s, r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 };
                     if (r.r1 === r.r2 && r.c1 === r.c2) f.cells.push(key(s, r.r1, r.c1));
-                    else f.ranges.push({ sheet: s, r1: r.r1, c1: r.c1, r2: r.r2, c2: r.c2 });
+                    else f.ranges.push(area);
+                    f.reads.push({ area, spill: ast.t === "spill" });
                 }
                 return;
             case "name": {
@@ -769,7 +844,7 @@ export class Workbook {
                     this.collect(n.ast, n.sheet, f, seen);
                 }
                 const t = n || ast.sheet !== undefined ? undefined : this.tableDefs.get(ast.name);
-                if (t) f.ranges.push({ sheet: t.sheet, r1: t.r1, c1: t.c1, r2: t.r2, c2: t.c2 });
+                if (t) this.readTable(f, t.sheet, t);
                 return;
             }
             case "struct": {
@@ -777,11 +852,10 @@ export class Workbook {
                     ast.table === null
                         ? this.tableAt(sheet, -1, -1, true)
                         : this.tableDefs.get(ast.table.toUpperCase());
-                if (t) f.ranges.push({ sheet: t.sheet, r1: t.r1, c1: t.c1, r2: t.r2, c2: t.c2 });
+                if (t) this.readTable(f, t.sheet, t);
                 else if (ast.table === null) {
                     for (const tt of this.tableDefs.values()) {
-                        if (tt.sheet === sheet)
-                            f.ranges.push({ sheet, r1: tt.r1, c1: tt.c1, r2: tt.r2, c2: tt.c2 });
+                        if (tt.sheet === sheet) this.readTable(f, sheet, tt);
                     }
                 }
                 return;
@@ -828,6 +902,12 @@ export class Workbook {
         }
     }
 
+    private readTable(f: Formula, sheet: number, t: TableDef): void {
+        const area = { sheet, r1: t.r1, c1: t.c1, r2: t.r2, c2: t.c2 };
+        f.ranges.push(area);
+        f.reads.push({ area, spill: false });
+    }
+
     private lookupName(name: string, sheet: number): Name | undefined {
         return (
             this.names.get(this.nameKey(name, sheet)) ?? this.names.get(this.nameKey(name, null))
@@ -846,7 +926,7 @@ export class Workbook {
     }
 
     /** Formulas that read a cell, including spills and blocked spills that cover it. */
-    private dependents(k: number, out: (f: number) => void): void {
+    private eachDependent(k: number, out: (f: number) => void): void {
         for (const f of this.cellDeps.get(k) ?? []) out(f);
         const s = sheetOf(k);
         const r = rowOf(k);
@@ -1000,7 +1080,7 @@ export class Workbook {
             if (k === undefined) break;
             if (seen.has(k)) continue;
             seen.add(k);
-            this.dependents(k, mark);
+            this.eachDependent(k, mark);
             const f = this.formulaAt(k);
             if (f?.spill) this.eachCell(f.spill, (c) => queue.push(c));
         }
@@ -1027,7 +1107,7 @@ export class Workbook {
             while (q2.length) {
                 const k = q2.pop();
                 if (k === undefined) break;
-                this.dependents(k, mark2);
+                this.eachDependent(k, mark2);
             }
             for (const k of again) {
                 const f = this.formulaAt(k);
@@ -1052,7 +1132,7 @@ export class Workbook {
             while (stack.length) {
                 const top = stack[stack.length - 1];
                 if (!top) break;
-                top.deps ??= this.precedents(top.k, dirty);
+                top.deps ??= this.dirtyPrecedents(top.k, dirty);
                 if (top.i < top.deps.length) {
                     const d = top.deps[top.i++];
                     if (d !== undefined && !done.has(d) && !active.has(d)) {
@@ -1070,7 +1150,7 @@ export class Workbook {
         return out;
     }
 
-    private precedents(k: number, dirty: Set<number>): number[] {
+    private dirtyPrecedents(k: number, dirty: Set<number>): number[] {
         const f = this.formulaAt(k);
         if (!f) return [];
         const out: number[] = [];
