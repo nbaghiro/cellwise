@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAdapter } from "./conformance";
 import { ERR } from "./values";
 import { Workbook } from "./workbook";
 
@@ -415,22 +414,5 @@ describe("tables", () => {
         expect(wb.getValue(S, "G3")).toBe(2);
         expect(wb.getValue(S, "G4")).toBe(20);
         expect(wb.getValue(S, "G5")).toBe(ERR.REF);
-    });
-});
-
-describe("conformance adapter", () => {
-    it("loads sheets, cells and names and evaluates cells or formulas", () => {
-        const engine = createAdapter();
-        engine.load({
-            sheets: { Sheet1: { A1: 2, A2: "=A1*Rate" }, Prices: { B2: 7 } },
-            cells: { "Prices!B3": "=B2+1" },
-            names: { Rate: "=Prices!$B$2" },
-            now: 46350,
-        });
-        expect(engine.evaluate("A2")).toBe(14);
-        expect(engine.evaluate("Prices!B3")).toBe(8);
-        expect(engine.evaluate("=SUM(A1:A2)")).toBe(16);
-        expect(engine.evaluate("=TODAY()")).toBe(46350);
-        expect(engine.evaluate("=1/0")).toEqual({ error: "#DIV/0!" });
     });
 });

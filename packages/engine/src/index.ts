@@ -11,12 +11,6 @@ export {
     type RangeAddress,
 } from "./address";
 export { compareScalars, numberToText, parseNumberText } from "./coerce";
-export {
-    createAdapter,
-    type ConformanceSetup,
-    type ConformanceValue,
-    type EngineAdapter,
-} from "./conformance";
 export { parseDateText, serialFromYmd, ymdFromSerial } from "./dates";
 export { formatValue } from "./format";
 export {
