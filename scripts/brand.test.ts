@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ICONS, icon, isIconName, mark, tokens } from "@cellwise/brand";
+import { ICONS, icon, isIconName, mark, markFixed, tokens } from "@cellwise/brand";
 import { describe, expect, it } from "vitest";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,4 +50,13 @@ describe("brand mark", () => {
         expect(svg.match(/<rect /g)).toHaveLength(5);
         expect(svg).toContain('fill="var(--primary)"');
     });
+});
+
+describe("favicons", () => {
+    it.each(["apps/web/public/favicon.svg", "apps/site/public/favicon.svg"])(
+        "%s is the fixed-colour mark",
+        (file) => {
+            expect(readFileSync(join(REPO, file), "utf8").trim()).toBe(markFixed("32px"));
+        },
+    );
 });
