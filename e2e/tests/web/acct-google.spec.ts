@@ -1,0 +1,61 @@
+import type { Page } from "@playwright/test";
+import { SHELL } from "../../src/contract/testids";
+import { APP_ROUTES, expect, surface, test, tid } from "../../src/support";
+import { freshContext, me, signInAs, testEmail } from "../api/api-stand-ins";
+import { openAccountMenu, signInForm } from "./acct-helpers";
+
+// Ids from .docs/e2e-surfaces.md, ACCT-GOOGLE. The Google stand-in is a page the API serves in
+// place of Google's consent screen: an Email and a Name field, then Approve or Cancel.
+
+async function throughGoogle(
+    page: Page,
+    email: string,
+    name: string,
+    choice: "Approve" | "Cancel",
+) {
+    await page.goto(APP_ROUTES.signIn);
+    await signInForm(page).google.click();
+    await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Name").fill(name);
+    await page.getByRole("button", { name: choice }).click();
+}
+
+surface("ACCT-GOOGLE", () => {
+    test("ACCT-GOOGLE-01 approving at Google signs in with the Google name", async ({ page }) => {
+        await throughGoogle(page, testEmail(test.info()), "Grace Hopper", "Approve");
+        await expect(page).toHaveURL(/\/$/);
+        await expect(tid(page, SHELL.accountButton)).toContainText("GH");
+        const menu = await openAccountMenu(page);
+        await expect(menu).toContainText("Grace Hopper");
+        expect((await me(page.request)).name).toBe("Grace Hopper");
+    });
+
+    test("ACCT-GOOGLE-02 cancelling at Google returns to sign-in with a message", async ({
+        page,
+    }) => {
+        await throughGoogle(page, testEmail(test.info()), "Grace Hopper", "Cancel");
+        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}(\\?.*)?$`));
+        await expect(signInForm(page).root).toContainText("Google sign-in was cancelled.");
+        await expect(tid(page, SHELL.accountButton)).not.toContainText("GH");
+    });
+
+    test("ACCT-GOOGLE-03 a Google email that matches an email account signs into it", async ({
+        page,
+        playwright,
+    }) => {
+        const email = testEmail(test.info());
+        const setup = await freshContext(playwright, test.info());
+        const account = await signInAs(setup, email, {
+            password: "correct horse 9",
+            name: "Ada Lovelace",
+        });
+        await setup.dispose();
+
+        await throughGoogle(page, email, "Ada L", "Approve");
+        await expect(tid(page, SHELL.accountButton)).toBeVisible();
+        const signedIn = await me(page.request);
+        expect(signedIn.id).toBe(account.id);
+        expect(signedIn.email).toBe(email);
+    });
+});
