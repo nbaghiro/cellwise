@@ -1,20 +1,25 @@
 ---
 import "@cellwise/grid/grid.css";
+import "./home/embed.css";
 import { icon } from "@cellwise/brand";
 import { getUnit } from "../content";
 import { APP } from "../links";
 import { SITE } from "../testids";
 
 // The try-it exercise: a real sheet on our grid and engine, checked here in the page. It saves
-// nothing, so a reload starts it fresh.
+// nothing, so a reload starts it fresh. It's the first step of "Lock it with $", which Keep going
+// opens in the app.
 
-const next = APP.exercise("formulas/subtotal-for-one-row");
-const color = getUnit("formulas").color;
+const formulas = getUnit("formulas");
+const lesson = formulas.exercises.find((e) => e.id === "formulas/lock-it-with-dollar");
+if (!lesson) throw new Error("The try-it's exercise, formulas/lock-it-with-dollar, is missing");
+const next = APP.exercise(lesson.id);
+const color = formulas.color;
 ---
 
 <div class="try">
     <div class="try-sheet" data-testid={SITE.tryGrid}>
-        <div id="trygrid"></div>
+        <div id="trygrid" tabindex="0" role="group" aria-label="Practice sheet"></div>
     </div>
     <div class="try-side">
         <span class="k">Formulas, exercise 1</span>
@@ -40,12 +45,10 @@ const color = getUnit("formulas").color;
 
 <script>
     import { icon } from "@cellwise/brand";
-    import { parse } from "@cellwise/engine";
-    import { Grid } from "@cellwise/grid";
-    import { EngineWorkbook, isError } from "@cellwise/grid/model";
     import type { CellFormat, MemoryWorkbookInit } from "@cellwise/grid/model";
     import { SITE } from "../testids";
     import { postmark } from "./home/badge";
+    import { embed, loadSheet, whenNear } from "./home/embed";
 
     const host = document.getElementById("trygrid");
     const status = document.querySelector<HTMLElement>(`[data-testid="${SITE.tryStatus}"]`);
@@ -92,7 +95,16 @@ const color = getUnit("formulas").color;
         }
     }
 
-    if (host && status) {
+    let started = false;
+    async function start(host: HTMLElement, status: HTMLElement): Promise<void> {
+        if (started) return;
+        started = true;
+        const [{ Grid }, { EngineWorkbook, isError }] = await loadSheet();
+        const { parse } = await import("@cellwise/engine");
+        const focused = document.activeElement === host;
+        host.removeAttribute("tabindex");
+        host.removeAttribute("aria-label");
+        host.removeAttribute("role");
         const book = new EngineWorkbook(init());
         const grid = new Grid(host, {
             workbook: book,
@@ -104,8 +116,10 @@ const color = getUnit("formulas").color;
             widths: { A: 140, B: 110, C: 80, D: 130, E: 90 },
             start: "D2",
         });
+        embed(host, grid);
         // Tab lands on the sheet itself, so arrows and typing work from the keyboard alone.
         host.querySelector(`[data-testid="grid-name-box"]`)?.setAttribute("tabindex", "-1");
+        if (focused) grid.focus();
         grid.mark("D2", "target");
         const next = status.dataset["next"] ?? "";
         let done = false;
@@ -159,7 +173,7 @@ const color = getUnit("formulas").color;
             status.classList.toggle("ok", ok);
             if (ok) {
                 const badge = postmark({
-                    icon: "parentheses",
+                    icon: "lock",
                     color: status.dataset["color"] ?? "",
                     size: 54,
                 });
@@ -185,6 +199,16 @@ const color = getUnit("formulas").color;
             }
             show(result);
         });
+    }
+
+    if (host && status) {
+        const go = () => {
+            start(host, status).catch(() => {
+                started = false;
+            });
+        };
+        whenNear(host, go);
+        host.addEventListener("focus", go, { once: true });
     }
 </script>
 
@@ -267,6 +291,12 @@ const color = getUnit("formulas").color;
             transform: scale(1.8) rotate(-12deg);
             opacity: 0;
         }
+    }
+    #trygrid:not(.cw-grid) {
+        height: 300px;
+        border: 1px solid var(--rule);
+        border-radius: var(--r);
+        background: var(--panel);
     }
     #trygrid :global([data-addr="D2"][data-state="target"]) {
         outline: 2px dashed var(--cursor);

@@ -133,7 +133,7 @@ function pricingImage(f: Fonts): string {
     const plans: [string, string, string][] = [
         ["Free", "$0", "Excel starter course"],
         ["Pro", "$9", "a month, billed yearly"],
-        ["Teams", "$12", "a person a month"],
+        ["Teams", "$12", "a person a month, billed yearly"],
     ];
     const top = 410;
     const card = 336;
@@ -147,7 +147,23 @@ function pricingImage(f: Fonts): string {
                 tracking: -0.04,
             });
             const width = measure(f.heavy, price, { size: 48, tracking: -0.04 });
-            const note = textPath(f.medium, per, x + 40 + width, top + 102, { size: 17 });
+            // A note too long for the card breaks after its comma onto a second line.
+            const room = card - 40 - width - 20;
+            const lines =
+                measure(f.medium, per, { size: 17 }) > room ? per.split(/(?<=,) /) : [per];
+            const note = lines
+                .map((line, k) =>
+                    textPath(
+                        f.medium,
+                        line,
+                        x + 40 + width,
+                        top + 102 + (k + 1 - lines.length) * 22,
+                        {
+                            size: 17,
+                        },
+                    ),
+                )
+                .join(" ");
             return [
                 `<rect x="${String(x)}" y="${String(top)}" width="${String(card)}" height="136" rx="4"`,
                 ` fill="${tokens.panel}" stroke="${hi ? tokens.hi : tokens.grid}"`,

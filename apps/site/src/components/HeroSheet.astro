@@ -56,15 +56,19 @@ import { SITE } from "../testids";
         // The partial column left of the first full line is A.
         const name = (c: number, r: number) => `${colName(c + (gx > 0 ? 1 : 0))}${String(r + 1)}`;
 
+        // Reads every rect before writing, and writes --gx on the hero only when it moves, so a
+        // relayout costs one style pass for the band rather than the whole page.
         const layout = () => {
             const box = canvas.getBoundingClientRect();
-            const first = texts[0];
+            const rects = texts.map((el) => el.getBoundingClientRect());
+            const first = rects[0];
             if (!first) return;
-            const left0 = first.getBoundingClientRect().left - box.left;
-            gx = (((left0 - 14) % CW) + CW) % CW;
-            document.body.style.setProperty("--gx", `${String(gx)}px`);
-            merges = texts.map((el) => {
-                const r = el.getBoundingClientRect();
+            const next = (((first.left - box.left - 14) % CW) + CW) % CW;
+            if (next !== gx || !hero.style.getPropertyValue("--gx")) {
+                gx = next;
+                hero.style.setProperty("--gx", `${String(gx)}px`);
+            }
+            merges = rects.map((r) => {
                 const left = r.left - box.left;
                 const right = r.right - box.left;
                 const top = r.top - box.top;
@@ -160,12 +164,12 @@ import { SITE } from "../testids";
             h: (a.r2 - a.r1 + 1) * RH,
         });
 
+        const style = getComputedStyle(document.body);
+        const band = style.getPropertyValue("--primary").trim();
+        const ink = style.getPropertyValue("--ink").trim();
         const draw = () => {
             queued = false;
             if (!visible) return;
-            const style = getComputedStyle(document.body);
-            const band = style.getPropertyValue("--primary").trim();
-            const ink = style.getPropertyValue("--ink").trim();
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, width, height);
             ctx.font = "500 11px 'Roboto Mono', monospace";
@@ -255,7 +259,7 @@ import { SITE } from "../testids";
         addEventListener(
             "pointermove",
             (e) => {
-                if (e.pointerType === "touch") return;
+                if (e.pointerType === "touch" || (!visible && !dragging)) return;
                 const box = canvas.getBoundingClientRect();
                 const x = e.clientX - box.left;
                 const y = e.clientY - box.top;

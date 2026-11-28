@@ -11,8 +11,8 @@ export interface BadgeOptions {
     size: number;
     /** Unit name along the top of a postmark of 96px or more. */
     unit?: string;
-    /** Date along the bottom of a postmark of 96px or more. */
-    date?: string;
+    /** Days ago it was earned, dated along the bottom of a postmark of 96px or more. */
+    ago?: number;
 }
 
 let uid = 0;
@@ -60,7 +60,7 @@ const frame = (size: number, inner: string) =>
     `<svg class="bdg" width="${String(size)}" height="${String(size)}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">${inner}</svg>`;
 
 /** An earned exercise postmark. */
-export function postmark({ icon, color, size, unit, date }: BadgeOptions): string {
+export function postmark({ icon, color, size, unit, ago }: BadgeOptions): string {
     const waves = size >= 40;
     const words = size >= 96 && unit !== undefined;
     const cx = waves ? 41 : 50;
@@ -86,7 +86,7 @@ export function postmark({ icon, color, size, unit, date }: BadgeOptions): strin
             `<defs><path id="${id}t" d="M${String(cx - rt)} 50 A${String(rt)} ${String(rt)} 0 0 1 ${String(cx + rt)} 50"/>` +
             `<path id="${id}b" d="M${String(cx - rb)} 50 A${String(rb)} ${String(rb)} 0 0 0 ${String(cx + rb)} 50"/></defs>` +
             `<text ${ts}><textPath href="#${id}t" startOffset="50%">${esc(unit)}</textPath></text>` +
-            `<text ${ts}><textPath href="#${id}b" startOffset="50%">${esc(date ?? "")}</textPath></text>`;
+            `<text ${ts}><textPath href="#${id}b" startOffset="50%"${ago === undefined ? "" : ` data-ago="${String(ago)}"`}></textPath></text>`;
     }
     const frac = waves ? (words ? 0.24 : 0.3) : 0.36;
     svg += glyph(icon, cx, 50, frac * 100, color);

@@ -41,12 +41,10 @@ const jsonLd = {
         courseMode: "online",
         courseWorkload: `PT${String(unit.minutes)}M`,
     },
-    offers: {
-        "@type": "Offer",
-        category: allFree ? "Free" : "Partially free",
-        price: 0,
-        priceCurrency: "USD",
-    },
+    // Only a unit that's free throughout is offered at $0; the rest need Pro after the first.
+    offers: allFree
+        ? { "@type": "Offer", category: "Free", price: 0, priceCurrency: "USD" }
+        : { "@type": "Offer", category: "Partially free" },
 };
 const arrow = icon("arrow-left");
 ---
@@ -114,22 +112,24 @@ const arrow = icon("arrow-left");
             </ol>
         </section>
 
-        <section class="block" aria-labelledby="courses">
-            <h2 id="courses">In these courses</h2>
-            <p class="lead">
-                Courses are suggested groups of units. Every unit is open on its own.
-            </p>
-            <div class="courses">
-                {courses.map((course) => (
-                    <a class="course" href={APP.course(course.id)}>
-                        <b>{course.name}</b>
-                        <small>
-                            {`${String(course.units.length)} units${course.free ? ", free" : ""}`}
-                        </small>
-                    </a>
-                ))}
-            </div>
-        </section>
+        {courses.length > 0 && (
+            <section class="block" aria-labelledby="courses">
+                <h2 id="courses">In these courses</h2>
+                <p class="lead">
+                    Courses are suggested groups of units. Every unit is open on its own.
+                </p>
+                <div class="courses">
+                    {courses.map((course) => (
+                        <a class="course" href={APP.course(course.id)}>
+                            <b>{course.name}</b>
+                            <small>
+                                {`${String(course.units.length)} units${course.free ? ", free" : ""}`}
+                            </small>
+                        </a>
+                    ))}
+                </div>
+            </section>
+        )}
     </main>
     <Footer />
 </Base>

@@ -1,6 +1,7 @@
 ---
 import "@cellwise/brand/fonts.css";
 import "@cellwise/brand/tokens.css";
+import { SITE_INDEXABLE } from "astro:env/server";
 
 interface Props {
     title: string;
@@ -28,11 +29,8 @@ const imageUrl = new URL(image, Astro.site).href;
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <title>{title}</title>
         <meta name="description" content={description} />
-        {noindex ? (
-            <meta name="robots" content="noindex" />
-        ) : (
-            <link rel="canonical" href={canonical} />
-        )}
+        {(noindex || !SITE_INDEXABLE) && <meta name="robots" content="noindex" />}
+        {!noindex && <link rel="canonical" href={canonical} />}
         <meta name="theme-color" content="#1f4d3a" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Cellwise" />
@@ -73,6 +71,15 @@ const imageUrl = new URL(image, Astro.site).href;
     a {
         color: inherit;
         text-decoration: none;
+    }
+    :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+    /* On the green band and the closing section a white ring reads where green wouldn't. */
+    body.band nav.top:not(.scrolled) :focus-visible,
+    .end :focus-visible {
+        outline-color: #fff;
     }
     .wrap {
         max-width: 1200px;

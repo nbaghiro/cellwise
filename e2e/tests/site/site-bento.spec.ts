@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ATTR, GRID, SITE } from "../../src/contract/testids";
 import {
     expect,
@@ -28,6 +28,13 @@ const CARDS = [
 type Card = (typeof CARDS)[number][0];
 
 const card = (page: Page, value: Card) => item(page, SITE.featureCard, ATTR.value, value);
+
+/** The cycling cards run only on screen, so a clock journey scrolls to its card first. */
+async function onScreen(target: Locator): Promise<void> {
+    await target.scrollIntoViewIfNeeded();
+    // The IntersectionObserver reports on the next real frame, which the fake clock doesn't hold.
+    await target.page().waitForTimeout(200);
+}
 
 const KEY_ROWS = ["Fill down", "Lock a reference", "AutoSum"];
 const BAD_CELLS = ["B2", "C2", "D3", "B4", "C4", "D4", "A5"];
@@ -152,6 +159,7 @@ surface("SITE-BENTO", () => {
         await seedRandom(7);
         await openHome(page);
         const checked = card(page, "checked");
+        await onScreen(checked);
         await expect(checked).toContainText("$4.50");
         await expect(checked).toContainText("Both show $54.00 with the original inputs");
         await expect(checked.locator('[data-state="ok"], [data-state="bad"]')).toHaveCount(0);
@@ -174,6 +182,7 @@ surface("SITE-BENTO", () => {
         page,
     }) => {
         await openHome(page);
+        await onScreen(card(page, "keys"));
         const on = card(page, "keys").locator('[data-state="on"]');
         await expect(on).toHaveCount(1);
         await expect(on).toContainText(KEY_ROWS[0] ?? "");

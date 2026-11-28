@@ -132,7 +132,7 @@ if (startsLocally.site && needs.site) {
     server(
         at(PORTS.site),
         "pnpm --filter @cellwise/site dev --ignore-lock",
-        { CELLWISE_SITE_PORT: String(PORTS.site), WEB_URL: URLS.web },
+        { CELLWISE_SITE_PORT: String(PORTS.site), WEB_URL: URLS.web, SITE_INDEXABLE: "true" },
         90_000,
     );
 }
@@ -143,6 +143,7 @@ if (startsLocally.sitePreview && needs.sitePreview) {
         {
             CELLWISE_SITE_PORT: String(PORTS.sitePreview),
             SITE_URL: URLS.sitePreview,
+            SITE_INDEXABLE: "true",
             WEB_URL: URLS.web,
         },
         180_000,

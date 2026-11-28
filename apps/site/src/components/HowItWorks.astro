@@ -1,16 +1,16 @@
 ---
 import "@cellwise/grid/grid.css";
+import "./home/embed.css";
 import { icon } from "@cellwise/brand";
 import { ATTR, SITE } from "../testids";
 import { postmark } from "./home/badge";
 import { getUnit, UNITS } from "../content";
-import { EARNED, stampDate } from "./home/earned";
+import { EARNED } from "./home/earned";
 import { combo, hintSteps, keyRows, osRows } from "./home/keys";
 
 // The bento under "How it works". Cards that cycle stop on their final state with reduced motion;
-// keys follow the visitor's platform once the script has read it.
+// keys follow the visitor's platform once the script has read it. Cards cycle only on screen.
 
-const today = new Date();
 const stack = [
     [2, 70, 104, -10],
     [30, 0, 136, 4],
@@ -29,7 +29,7 @@ const badges = stack.map(([x, y, size, turn], i) => {
             color: unit.color,
             size,
             unit: unit.name,
-            date: stampDate(today, earned.ago),
+            ago: earned.ago,
         }),
     };
 });
@@ -160,9 +160,12 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
 
 <script>
     import { icon } from "@cellwise/brand";
-    import { Grid } from "@cellwise/grid";
-    import { EngineWorkbook } from "@cellwise/grid/model";
+    import { fillDates } from "./home/earned";
+    import { embed, everyWhileShown, loadSheet, whenNear } from "./home/embed";
     import { combo, hintSteps, isMac, keyRows, osRows } from "./home/keys";
+
+    const bstack = document.getElementById("bstack");
+    if (bstack) fillDates(bstack);
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mac = isMac();
@@ -188,13 +191,13 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
             <div class="chk-note">${first ? "Both show $54.00 with the original inputs" : "Inputs changed: the formula follows, the typed number doesn't"}</div>`;
     };
     if (still) drawChk(1);
-    else {
+    else if (chk) {
         let si = 0;
         drawChk(si);
-        setInterval(() => {
+        everyWhileShown(chk, 2200, () => {
             si = (si + 1) % sets.length;
             drawChk(si);
-        }, 2200);
+        });
     }
 
     // The same keys as Excel: one row lights at a time.
@@ -209,13 +212,13 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
             .join("");
         if (!still) {
             let ki = 0;
-            setInterval(() => {
+            everyWhileShown(keyseq, 1400, () => {
                 ki = (ki + 1) % rows.length;
                 keyseq.querySelectorAll<HTMLElement>(".row").forEach((row, i) => {
                     if (i === ki) row.dataset["state"] = "on";
                     else delete row.dataset["state"];
                 });
-            }, 1400);
+            });
         }
     }
 
@@ -245,8 +248,8 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
     if (hints) hints.innerHTML = hintSteps(mac);
 
     // Cases: a small messy export with the problem cells marked.
-    const casegrid = document.getElementById("casegrid");
-    if (casegrid) {
+    const drawCase = async (casegrid: HTMLElement) => {
+        const [{ Grid }, { EngineWorkbook }] = await loadSheet();
         const cells: Record<string, string> = {
             A1: "Order",
             B1: "Region",
@@ -266,7 +269,7 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
             A4: "'#1044",
             B4: "SOUTH",
             C4: "n/a",
-            D4: "4 Nov",
+            D4: "'4 Nov",
             E4: "Priya",
             A5: "'#1044",
             B5: "South",
@@ -285,8 +288,16 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
             headers: ["A1:E1"],
             widths: { A: 120, B: 100, C: 90, D: 90, E: 90 },
         });
+        embed(casegrid, grid);
         for (const addr of ["B2", "C2", "D3", "B4", "C4", "D4", "A5"]) grid.mark(addr, "wrong");
-    }
+    };
+    const casegrid = document.getElementById("casegrid");
+    if (casegrid)
+        whenNear(casegrid, () => {
+            drawCase(casegrid).catch(() => {
+                // The card keeps its empty frame if the sheet can't load.
+            });
+        });
 </script>
 
 <style>
@@ -436,15 +447,7 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
         background: var(--panel);
         font-size: 13px;
         font-weight: 600;
-        line-height: 1.3;
         color: var(--ink);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .uchip span {
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     .uchip :global(svg) {
         color: var(--uc);
@@ -631,6 +634,12 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
         max-width: 560px;
         min-width: 0;
     }
+    .casegrid:not(.cw-grid) {
+        height: 170px;
+        border: 1px solid var(--rule);
+        border-radius: var(--r);
+        background: var(--panel);
+    }
 
     @media (max-width: 1000px) {
         .bento {
@@ -652,9 +661,6 @@ const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]
         }
         .chk :global(.chk-row > span) {
             padding: 10px 8px;
-        }
-        .casegrid {
-            overflow-x: auto;
         }
     }
     @media (prefers-reduced-motion: reduce) {

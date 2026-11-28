@@ -21,6 +21,13 @@ export default defineConfig({
                 url: true,
                 default: "http://localhost:8142",
             }),
+            // Only the production build sets this. Every other build, previews and staging among
+            // them, serves robots.txt as Disallow and marks each page noindex.
+            SITE_INDEXABLE: envField.boolean({
+                context: "server",
+                access: "public",
+                default: false,
+            }),
         },
     },
     server: { host: "127.0.0.1", port },

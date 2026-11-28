@@ -116,19 +116,10 @@ surface("SITE-PREVIEW", () => {
         await expect.poll(fits).toBe(true);
     });
 
-    test("SITE-PREVIEW-05 four earned badges float at the edges, hidden from readers", async ({
-        page,
-    }) => {
+    test("SITE-PREVIEW-05 no badges float beside the preview", async ({ page }) => {
         await openHome(page);
-        const floats = tid(page, SITE.floats);
-        await expect(floats).toHaveAttribute("aria-hidden", "true");
-        await expect(floats.locator(":scope > *")).toHaveCount(4);
-        if ((page.viewportSize()?.width ?? 0) > 1000) {
-            await expect(floats).toBeVisible();
-            await expect(floats.locator("svg")).toHaveCount(4);
-        } else {
-            await expect(floats).toBeHidden();
-        }
+        await expect(tid(page, SITE.preview)).toBeVisible();
+        await expect(tid(page, SITE.floats)).toHaveCount(0);
     });
 
     test("SITE-PREVIEW-06 with reduced motion the tour shows a still library", async ({ page }) => {

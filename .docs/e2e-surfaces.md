@@ -1409,7 +1409,7 @@ section at once, or wait for the animation to finish before checking visibility.
 | SITE-PREVIEW-02 | Wait                                          | The tour runs library, a unit, an exercise solved with `=SUMIF(A2:A8,"North",C2:C8)`, then badges, and loops |
 | SITE-PREVIEW-03 | Tab through the page                          | Nothing inside the preview takes focus                                                   |
 | SITE-PREVIEW-04 | Resize                                        | The preview scales to the frame width                                                    |
-| SITE-PREVIEW-05 | Read the floats                               | Four earned badges drift at the edges of the preview, decorative (`aria-hidden`)         |
+| SITE-PREVIEW-05 | Look beside the preview                       | No badges float at its edges: the Green reference hides them                             |
 | SITE-PREVIEW-06 | Reduced motion                                | The tour shows a still library screen                                                    |
 | SITE-PREVIEW-07 | The tour's progress                           | It never writes to the visitor's app progress (it stores nothing)                         |
 
@@ -1418,13 +1418,13 @@ section at once, or wait for the animation to finish before checking visibility.
 | Id            | Steps                                         | Expected                                                                                  |
 | ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | SITE-BENTO-01 | Read `#features`                              | "How it works", "Built like the tool you're learning", seven cards: Checked on the result, Every unit is open, The same keys as Excel, A badge for each exercise, Mac or Windows, Hints in three steps, Cases at the end of a unit |
-| SITE-BENTO-02 | (seed) Move the clock on through "Checked on the result" | Inputs change every few seconds; the formula row passes with a check and the typed 54 fails with an x |
+| SITE-BENTO-02 | (seed) Scroll to "Checked on the result" and move the clock on | Inputs change every few seconds while the card is on screen; the formula row passes with a check and the typed 54 fails with an x |
 | SITE-BENTO-03 | "Every unit is open"                          | A chip per unit in its colour and icon, then "Start anywhere"                             |
 | SITE-BENTO-04 | Click Mac, then Windows in "Mac or Windows"   | Combos switch between Cmd and Ctrl                                                        |
 | SITE-BENTO-05 | "Hints in three steps"                        | Nudge, More specific, The answer, with the visitor's platform keys                        |
 | SITE-BENTO-06 | "Cases at the end of a unit"                  | A small messy sheet with seven cells marked bad                                           |
 | SITE-BENTO-07 | Reduced motion                                | Cycling cards stop on their final state                                                   |
-| SITE-BENTO-08 | "The same keys as Excel": move the clock on 1.4 s at a time (`page.clock.runFor`) | `#keyseq` steps through its key sequence one key per tick and loops |
+| SITE-BENTO-08 | Scroll to "The same keys as Excel" and move the clock on 1.4 s at a time (`page.clock.runFor`) | `#keyseq` steps through its key sequence one key per tick and loops; off screen it holds still |
 | SITE-BENTO-09 | "A badge for each exercise"                   | `#bstack` shows a stack of earned postmarks with their names; decorative art is `aria-hidden` |
 
 ### SITE-TRY
@@ -1454,7 +1454,7 @@ section at once, or wait for the animation to finish before checking visibility.
 
 | Id              | Steps                         | Expected                                                                                   |
 | --------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| SITE-PRICING-01 | Read `#pricing`               | "Start free, upgrade when you want more"; three plans Free $0, Pro $9 "a month, billed yearly" highlighted, Teams $12 "a person a month" |
+| SITE-PRICING-01 | Read `#pricing`               | "Start free, upgrade when you want more"; three plans Free $0, Pro $9 "a month, billed yearly" highlighted, Teams $12 "a person a month, billed yearly" |
 | SITE-PRICING-02 | Read plan features            | Counts come from content (15 units, launch course count), not hard-coded                   |
 | SITE-PRICING-03 | Click each plan's button      | Free: app library. Pro: start trial (X-PRICING-TO-CHECKOUT). Teams: a contact or waitlist page until the teacher side exists |
 

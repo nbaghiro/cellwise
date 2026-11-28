@@ -75,7 +75,7 @@ export const HOME_PLANS: Plan[] = [
         highlight: false,
         price: {
             monthly: { amount: "$15", per: "a person a month" },
-            yearly: { amount: "$12", per: "a person a month" },
+            yearly: { amount: "$12", per: "a person a month, billed yearly" },
         },
         href: same(teamsHref),
     },
