@@ -1,0 +1,25 @@
+# Cellwise's local services. Host ports use 8142 to 8149, listed in scripts/ports.ts. They are bound
+# to loopback because the local password is in this file. Container ports stay conventional.
+name: cellwise
+
+services:
+    postgres:
+        image: postgres:18
+        container_name: cellwise-pg
+        ports:
+            - "127.0.0.1:8145:5432"
+        environment:
+            POSTGRES_USER: cellwise
+            POSTGRES_PASSWORD: cellwise
+            POSTGRES_DB: cellwise
+        volumes:
+            # The 18 image keeps a major-version subdirectory under this mount.
+            - cellwise-pgdata:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U cellwise -d cellwise"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    cellwise-pgdata:

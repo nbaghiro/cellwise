@@ -1,0 +1,17 @@
+{
+    "name": "@cellwise/content",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@cellwise/engine": "workspace:*",
+        "@cellwise/exercises": "workspace:*",
+        "zod": "catalog:"
+    }
+}

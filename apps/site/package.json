@@ -1,0 +1,25 @@
+{
+    "name": "@cellwise/site",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "typecheck": "astro check --minimumSeverity warning"
+    },
+    "dependencies": {
+        "@astrojs/sitemap": "^3.7.6",
+        "@cellwise/badges": "workspace:*",
+        "@cellwise/brand": "workspace:*",
+        "@cellwise/content": "workspace:*",
+        "@cellwise/engine": "workspace:*",
+        "@cellwise/grid": "workspace:*",
+        "astro": "^7.4.4"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "typescript": "catalog:"
+    }
+}

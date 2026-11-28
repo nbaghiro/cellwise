@@ -1,0 +1,12 @@
+---
+import { mark } from "@cellwise/brand";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Cellwise" description="Short Excel exercises in a real sheet.">
+    <main>
+        <h1>
+            <Fragment set:html={mark()} /> Cellwise
+        </h1>
+    </main>
+</Base>

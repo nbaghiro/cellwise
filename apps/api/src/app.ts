@@ -1,0 +1,8 @@
+import type { Health } from "@cellwise/contract";
+import { Hono } from "hono";
+
+export function createApp() {
+    const app = new Hono();
+    app.get("/health", (c) => c.json<Health>({ ok: true }));
+    return app;
+}

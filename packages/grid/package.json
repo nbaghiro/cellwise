@@ -1,0 +1,16 @@
+{
+    "name": "@cellwise/grid",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./model": "./src/model.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@cellwise/engine": "workspace:*"
+    }
+}

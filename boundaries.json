@@ -1,0 +1,62 @@
+{
+    "packages/engine": { "internal": [], "external": [], "node": false },
+    "packages/grid": { "internal": ["@cellwise/engine"], "external": [], "node": false },
+    "packages/exercises": {
+        "internal": ["@cellwise/engine", "@cellwise/grid"],
+        "external": [],
+        "node": false
+    },
+    "packages/content": {
+        "internal": ["@cellwise/exercises", "@cellwise/engine"],
+        "external": ["zod"],
+        "node": false
+    },
+    "packages/brand": {
+        "internal": [],
+        "external": ["@fontsource/manrope", "@fontsource/roboto-mono", "lucide"],
+        "node": false
+    },
+    "packages/badges": { "internal": ["@cellwise/brand"], "external": [], "node": false },
+    "packages/contract": { "internal": [], "external": ["zod"], "node": false },
+    "packages/db": {
+        "internal": ["@cellwise/contract"],
+        "external": ["drizzle-orm", "postgres"],
+        "node": true
+    },
+    "apps/web": {
+        "internal": [
+            "@cellwise/engine",
+            "@cellwise/grid",
+            "@cellwise/exercises",
+            "@cellwise/content",
+            "@cellwise/badges",
+            "@cellwise/brand",
+            "@cellwise/contract"
+        ],
+        "external": ["solid-js", "@solidjs/router", "@tanstack/solid-query"],
+        "node": false
+    },
+    "apps/api": {
+        "internal": [
+            "@cellwise/contract",
+            "@cellwise/db",
+            "@cellwise/content",
+            "@cellwise/exercises",
+            "@cellwise/engine",
+            "@cellwise/badges"
+        ],
+        "external": ["hono", "@hono/node-server", "zod", "drizzle-orm", "postgres", "@sentry/node"],
+        "node": true
+    },
+    "apps/site": {
+        "internal": [
+            "@cellwise/brand",
+            "@cellwise/badges",
+            "@cellwise/content",
+            "@cellwise/grid",
+            "@cellwise/engine"
+        ],
+        "external": ["astro", "@astrojs/sitemap"],
+        "node": false
+    }
+}

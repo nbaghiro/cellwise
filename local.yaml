@@ -1,0 +1,8 @@
+# Local hostnames for this repo, served at http://<name>.localhost by ~/Documents/code/dev-proxy.
+# After changing this file, run: node ~/Documents/code/dev-proxy/sync.mjs
+name: cellwise
+hosts:
+    cellwise: 8144 # marketing site (pnpm dev)
+    app.cellwise: 8142 # learner app (pnpm dev)
+    api.cellwise: 8143 # API (pnpm dev)
+    drafts.cellwise: 8146 # design references (pnpm scratchpad)

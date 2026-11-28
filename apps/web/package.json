@@ -1,0 +1,28 @@
+{
+    "name": "@cellwise/web",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@cellwise/badges": "workspace:*",
+        "@cellwise/brand": "workspace:*",
+        "@cellwise/content": "workspace:*",
+        "@cellwise/contract": "workspace:*",
+        "@cellwise/engine": "workspace:*",
+        "@cellwise/exercises": "workspace:*",
+        "@cellwise/grid": "workspace:*",
+        "@solidjs/router": "^0.16.3",
+        "@tanstack/solid-query": "^5.108.4",
+        "solid-js": "^1.9.18"
+    },
+    "devDependencies": {
+        "vite": "^8.3.5",
+        "vite-plugin-solid": "^2.11.15"
+    }
+}
