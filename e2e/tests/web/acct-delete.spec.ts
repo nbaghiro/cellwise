@@ -9,6 +9,7 @@ import {
     freshContext,
     IDS,
     pending,
+    doneOf,
     progress,
     signIn,
     signInAs,
@@ -53,7 +54,7 @@ surface("ACCT-DELETE", () => {
         const res = await page.request.get(API_ROUTES.me);
         expect(res.status()).toBe(200);
         expect((await res.json()) as unknown).toMatchObject({ id: user.id });
-        expect(Object.keys((await progress(page.request)).done)).toEqual([IDS.firstOfUnit]);
+        expect(Object.keys(doneOf(await progress(page.request)))).toEqual([IDS.firstOfUnit]);
     });
 
     test("ACCT-DELETE-02 typing the phrase deletes the account and signs out", async ({
@@ -73,7 +74,7 @@ surface("ACCT-DELETE", () => {
         const again = await freshContext(playwright, test.info());
         const fresh = await signInAs(again, email, { reset: false });
         expect(fresh.id).not.toBe(user.id);
-        expect(await progress(again)).toEqual({ started: {}, done: {}, completions: [] });
+        expect(await progress(again)).toEqual([]);
         await again.dispose();
     });
 

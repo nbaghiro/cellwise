@@ -20,7 +20,7 @@ import {
 // Ids from .docs/e2e-surfaces.md, BILL-LAPSE. A Pro account earns a Pro badge, then the stand-in
 // ends the plan.
 
-async function lapse(page: Page, extra: { publicProfile?: boolean; handle?: string } = {}) {
+async function lapse(page: Page, extra: { handle?: string } = {}) {
     await signIn(page, test.info(), { plan: "pro", ...extra });
     expect((await complete(page.request, IDS.pro)).status()).toBe(201);
     await signIn(page, test.info(), { plan: "free", reset: false });
@@ -41,7 +41,7 @@ surface("BILL-LAPSE", () => {
         page,
     }) => {
         const handle = `lapse-${test.info().project.name}`;
-        await lapse(page, { publicProfile: true, handle });
+        await lapse(page, { handle });
 
         await page.goto(APP_ROUTES.badges);
         await expect(item(page, BADGES.wallItem, ATTR.exercise, IDS.pro)).toHaveAttribute(

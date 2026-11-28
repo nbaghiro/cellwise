@@ -214,9 +214,8 @@ export async function seedPersona(
 }
 
 /** A first completion on the given date. */
-export function completion(at: Date | string = FIXED_NOW, hints = 0): Completion {
-    const finishedAt = typeof at === "string" ? at : at.toISOString();
-    return { finishedAt, hints, seconds: 200, firstTry: hints === 0 };
+export function completion(at: Date | string = FIXED_NOW): Completion {
+    return { finishedAt: typeof at === "string" ? at : at.toISOString() };
 }
 
 /** Progress with these exercises done, each on the given date. */

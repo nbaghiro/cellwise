@@ -11,6 +11,7 @@ import {
     me,
     pay,
     postWebhook,
+    doneOf,
     progress,
     signIn,
     surface,
@@ -86,7 +87,7 @@ surface("BILL-TEAMS", () => {
         await expect(row).toHaveCount(0);
 
         expect((await me(learner)).plan).toBe("free");
-        expect(Object.keys((await progress(learner)).done)).toEqual([IDS.pro]);
+        expect(Object.keys(doneOf(await progress(learner)))).toEqual([IDS.pro]);
         await learner.dispose();
     });
 });

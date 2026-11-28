@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { runChecks } from "../core/runner";
-import { createSheet } from "../core/sheet";
-import type { SheetSpec } from "../core/sheet";
-import type { FormatDefinition } from "../core/format";
-import type { StepBase } from "../core/types";
-import challenge from "./challenge";
-import chart, { judgeChart, judgePick, seriesFrom } from "./chart";
-import type { ChartStep } from "./chart";
-import clean, { acceptFlashFill, cleanOutcome, flashFillSuggestions } from "./clean";
-import type { CleanStep } from "./clean";
-import fix, { fixHint, fixOutcome } from "./fix";
-import type { FixStep } from "./fix";
-import format, { differingCells, diffMessage, formatDiffs, targetSheet } from "./format";
-import type { FormatStep } from "./format";
-import pivot, { EMPTY_LAYOUT, judgePivot, pivotTable, place, tickZone } from "./pivot";
-import type { PivotStep } from "./pivot";
+import { runChecks } from "../../core/runner";
+import { createSheet } from "../../core/sheet";
+import type { SheetSpec } from "../../core/sheet";
+import type { FormatDefinition } from "../../core/format";
+import type { StepBase } from "../../core/types";
+import challenge from "../challenge";
+import chart, { judgeChart, judgePick, seriesFrom } from "../chart";
+import type { ChartStep } from "../chart";
+import clean, { acceptFlashFill, cleanOutcome, flashFillSuggestions } from "../clean";
+import type { CleanStep } from "../clean";
+import fix, { fixHint, fixOutcome } from "../fix";
+import type { FixStep } from "../fix";
+import format, { differingCells, diffMessage, formatDiffs, targetSheet } from "../format";
+import type { FormatStep } from "../format";
+import pivot, { EMPTY_LAYOUT, judgePivot, pivotTable, place, tickZone } from "../pivot";
+import type { PivotStep } from "../pivot";
 
 function stepOf<S extends StepBase>(def: FormatDefinition<S>, i: number): S {
     const step = def.sample.steps[i];

@@ -15,6 +15,8 @@ export type RibbonAction =
     | "cur"
     | "pct"
     | "int"
+    | "bb"
+    | "fill"
     | "sum"
     | "colchart"
     | "linechart"
@@ -39,6 +41,8 @@ export const RIBBON_BUTTONS: Readonly<Record<RibbonTab, readonly RibbonButton[]>
         { action: "cur", icon: "dollar-sign", label: "Currency", shortcut: "currency" },
         { action: "pct", icon: "percent", label: "Percent", shortcut: "percent" },
         { action: "int", icon: "hash", label: "Number", shortcut: "number" },
+        { action: "bb", icon: "square-split-vertical", label: "Bottom border" },
+        { action: "fill", icon: "paint-bucket", label: "Fill colour" },
         { action: "sum", icon: "sigma", label: "AutoSum", shortcut: "autoSum" },
     ],
     Insert: [
@@ -64,7 +68,8 @@ const asRange = (range: string) => (range.includes(":") ? range : `${range}:${ra
 /**
  * Applies a ribbon action that changes workbook state the grid doesn't hold: a table, a chart, a
  * highlight rule or frozen panes. Returns false for the actions the grid does itself (formats,
- * AutoSum), which the renderer sends to the grid as their shortcut.
+ * AutoSum), which the renderer sends to the grid as their shortcut, and for border and fill, which
+ * only a format that holds them offers.
  */
 export function applyRibbon(
     sheet: ExerciseSheet,
@@ -125,6 +130,8 @@ export function applyRibbon(
         case "cur":
         case "pct":
         case "int":
+        case "bb":
+        case "fill":
         case "sum":
         case "colchart":
         case "linechart":

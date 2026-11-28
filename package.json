@@ -27,14 +27,16 @@
         "typecheck": "tsc --noEmit && turbo run typecheck",
         "test": "vitest run",
         "test:watch": "vitest",
-        "e2e": "pnpm --filter @cellwise/e2e e2e",
+        "e2e": "pnpm e2e:content && pnpm --filter @cellwise/e2e e2e",
+        "e2e:content": "tsx scripts/check-content.ts --export",
         "check:boundaries": "tsx scripts/check-boundaries.ts",
         "check:suppressions": "tsx scripts/check-suppressions.ts",
         "check:ports": "tsx scripts/check-ports.ts",
         "check:journeys": "tsx scripts/check-e2e-journeys.ts",
+        "check:content": "tsx scripts/check-content.ts",
         "scratchpad": "tsx scripts/serve-scratchpad.ts",
         "ports:audit": "tsx scripts/audit-ports.ts",
-        "check": "pnpm format:check && pnpm check:suppressions && pnpm check:boundaries && pnpm check:ports && pnpm check:journeys && pnpm lint && pnpm typecheck && pnpm test"
+        "check": "pnpm format:check && pnpm check:suppressions && pnpm check:boundaries && pnpm check:ports && pnpm check:journeys && pnpm check:content && pnpm lint && pnpm typecheck && pnpm test"
     },
     "devDependencies": {
         "@cellwise/brand": "workspace:*",

@@ -10,6 +10,8 @@ import {
     IDS,
     item,
     playLockIt,
+    openOf,
+    API_ROUTES,
     progress,
     setServerTime,
     signIn,
@@ -58,7 +60,7 @@ surface("ACCT-SYNC", () => {
         const other = await secondDevice(browser, testEmail(test.info()));
         await page.goto(APP_ROUTES.exercise(IDS.firstOfUnit));
         await expect
-            .poll(async () => Object.keys((await progress(page.request)).started))
+            .poll(async () => openOf(await progress(page.request)))
             .toEqual([IDS.firstOfUnit]);
 
         await other.goto(APP_ROUTES.library);
@@ -79,13 +81,16 @@ surface("ACCT-SYNC", () => {
             page.goto(APP_ROUTES.exercise(IDS.pro)),
             other.goto(APP_ROUTES.exercise(IDS.pro)),
         ]);
-        await Promise.all([playLockIt(page), playLockIt(other)]);
+        const finished = (p: Page) =>
+            p.waitForResponse(
+                (res) => res.url().endsWith(API_ROUTES.completions) && res.status() === 201,
+            );
+        await Promise.all([finished(page), finished(other), playLockIt(page), playLockIt(other)]);
 
-        await expect.poll(async () => (await progress(page.request)).completions.length).toBe(2);
-        const { completions } = await progress(page.request);
-        const earliest = completions.map((c) => c.finishedAt).sort()[0];
+        const rows = (await progress(page.request)).filter((e) => e.exerciseId === IDS.pro);
+        expect(rows).toHaveLength(1);
         const earned = await fetchBadges(page.request);
-        expect(earned.exercises).toEqual([{ id: IDS.pro, earnedAt: earliest }]);
+        expect(earned.exercises).toEqual([{ id: IDS.pro, earnedAt: rows[0]?.finishedAt }]);
         await other.context().close();
     });
 
@@ -93,7 +98,7 @@ surface("ACCT-SYNC", () => {
         page,
         browser,
     }) => {
-        await signIn(page, test.info(), { keyboard: "win", name: "Ada Lovelace" });
+        await signIn(page, test.info(), { keyboard: "windows", name: "Ada Lovelace" });
         const other = await secondDevice(browser, testEmail(test.info()));
         await other.goto(APP_ROUTES.profile);
         await expect(item(other, SETTINGS.keyboardOption, ATTR.value, "win")).toHaveAttribute(

@@ -6,6 +6,7 @@ import {
     catalog,
     complete,
     daysAfter,
+    doneOf,
     earnedFromCatalog,
     expect,
     expectBadgeCount,
@@ -15,6 +16,7 @@ import {
     IDS,
     localProgress,
     me,
+    openOf,
     outline,
     personaProgress,
     progress,
@@ -28,18 +30,13 @@ import {
     testEmail,
     tid,
 } from "../../src/support";
-import type { Completion, LocalProgress } from "../../src/support";
+import type { Completion, LocalProgress, ServerProgress } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-MERGE. Runs with the auth stand-in.
 
 const password = "correct horse 9";
 const at = (days: number) => daysAfter(FIXED_NOW, days).toISOString();
-const done = (finishedAt: string, hints = 0, seconds = 120): Completion => ({
-    finishedAt,
-    hints,
-    seconds,
-    firstTry: hints === 0,
-});
+const done = (finishedAt: string): Completion => ({ finishedAt });
 
 // A, B and C: three free exercises.
 const A = IDS.starterExercise;
@@ -64,8 +61,8 @@ surface("ACCT-MERGE", () => {
         await expect(tid(page, ACCOUNT.mergeNotice)).toContainText(`${String(kept)} badges`);
 
         const server = await progress(page.request);
-        expect(Object.keys(server.done).sort()).toEqual(Object.keys(local.done).sort());
-        expect(Object.keys(server.started).sort()).toEqual(Object.keys(local.started).sort());
+        expect(Object.keys(doneOf(server)).sort()).toEqual(Object.keys(local.done).sort());
+        expect(openOf(server)).toEqual(Object.keys(local.started).sort());
         await expectBadgeCount(page, kept);
     });
 
@@ -91,12 +88,12 @@ surface("ACCT-MERGE", () => {
         await expect(tid(page, ACCOUNT.mergeNotice)).toBeVisible();
 
         const server = await progress(page.request);
-        expect(Object.keys(server.done).sort()).toEqual([A, B, C].sort());
-        expect(server.done[B]?.finishedAt).toBe(at(-4));
-        expect(server.done[C]?.finishedAt).toBe(at(-1));
+        expect(Object.keys(doneOf(server)).sort()).toEqual([A, B, C].sort());
+        expect(doneOf(server)[B]).toBe(at(-4));
+        expect(doneOf(server)[C]).toBe(at(-1));
     });
 
-    test("ACCT-MERGE-03 the earliest completion is the badge row; later ones are kept", async ({
+    test("ACCT-MERGE-03 a merged exercise keeps one row with the earlier finish", async ({
         page,
         playwright,
         seedProgress,
@@ -104,27 +101,17 @@ surface("ACCT-MERGE", () => {
         const email = testEmail(test.info());
         const setup = await freshContext(playwright, test.info());
         await signInAs(setup, email, { password });
-        const early = { at: daysAfter(FIXED_NOW, -4), hints: 0, seconds: 100, firstTry: true };
-        expect((await complete(setup, B, early)).status()).toBe(201);
+        expect((await complete(setup, B, { at: daysAfter(FIXED_NOW, -4) })).status()).toBe(201);
         await setup.dispose();
 
-        await seedProgress({ version: 1, started: {}, done: { [B]: done(at(-1), 2, 300) } });
+        await seedProgress({ version: 1, started: {}, done: { [B]: done(at(-1)) } });
         await page.goto(APP_ROUTES.signIn);
         await signInInForm(page, email, password);
         await expect(tid(page, ACCOUNT.mergeNotice)).toBeVisible();
 
         const server = await progress(page.request);
-        expect(server.done[B]).toEqual(done(at(-4), 0, 100));
-        const rows = server.completions
-            .filter((c) => c.exercise === B)
-            .map((c) => [c.finishedAt, c.hints, c.seconds]);
-        expect(rows).toEqual(
-            expect.arrayContaining([
-                [at(-4), 0, 100],
-                [at(-1), 2, 300],
-            ]),
-        );
-        expect(rows).toHaveLength(2);
+        expect(doneOf(server)[B]).toBe(at(-4));
+        expect(server.filter((e) => e.exerciseId === B)).toHaveLength(1);
     });
 
     test("ACCT-MERGE-04 signing out and in again adds no duplicates", async ({
@@ -144,7 +131,7 @@ surface("ACCT-MERGE", () => {
         await signInInForm(page, email, password);
         await expect(tid(page, ACCOUNT.mergeNotice)).toBeVisible();
         const first = await progress(page.request);
-        expect(first.completions).toHaveLength(2);
+        expect(first.filter((e) => e.finishedAt)).toHaveLength(2);
 
         await signOutFromMenu(page);
         // The same browser progress comes back, as if written again before the second sign-in.
@@ -159,9 +146,11 @@ surface("ACCT-MERGE", () => {
         await expect(page).toHaveURL(/\/$/);
 
         const second = await progress(page.request);
-        expect(second.completions).toHaveLength(2);
-        expect(second.done).toEqual(first.done);
-        expect(second.started).toEqual(first.started);
+        const rows = (p: ServerProgress) =>
+            p
+                .map((e) => [e.exerciseId, e.finishedAt])
+                .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+        expect(rows(second)).toEqual(rows(first));
     });
 
     test("ACCT-MERGE-05 a failed merge keeps local progress and retries on the next load", async ({
@@ -184,7 +173,7 @@ surface("ACCT-MERGE", () => {
         await signUpInForm(page, email, password);
         await expect(page).toHaveURL(/\/$/);
         await expect.poll(async () => (await localProgress(page))?.done).toEqual(local.done);
-        expect((await progress(page.request)).done).toEqual({});
+        expect(doneOf(await progress(page.request))).toEqual({});
 
         await page.unroute(`**${API_ROUTES.merge}`);
         const retried = page.waitForResponse(
@@ -192,7 +181,7 @@ surface("ACCT-MERGE", () => {
         );
         await page.reload();
         await retried;
-        expect(Object.keys((await progress(page.request)).done).sort()).toEqual([A, C].sort());
+        expect(Object.keys(doneOf(await progress(page.request))).sort()).toEqual([A, C].sort());
     });
 
     test("ACCT-MERGE-06 after a merge, signing out starts the browser fresh", async ({

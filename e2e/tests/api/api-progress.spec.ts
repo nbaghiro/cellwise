@@ -3,12 +3,14 @@ import {
     fetchBadges,
     complete,
     daysAfter,
+    doneOf,
     doneState,
     expect,
     FIXED_NOW,
     IDS,
     json,
     merge,
+    openOf,
     pending,
     progress,
     signInAs,
@@ -22,58 +24,46 @@ import type { ServerProgress } from "../../src/support";
 // Ids from .docs/e2e-surfaces.md, API-PROGRESS.
 
 surface("API-PROGRESS", () => {
-    test("API-PROGRESS-01 a start is stored and listed", async ({ request }) => {
+    test("API-PROGRESS-01 an open is stored and listed", async ({ request }) => {
         await signInAs(request, testEmail(test.info()));
         const res = await request.post(API_ROUTES.starts, {
-            data: { exercise: IDS.firstOfUnit },
+            data: { exerciseId: IDS.firstOfUnit },
             headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
         });
         expect(res.status()).toBe(201);
-        const { started, done } = await progress(request);
-        expect(started).toEqual({ [IDS.firstOfUnit]: FIXED_NOW.toISOString() });
-        expect(done).toEqual({});
+        expect(await progress(request)).toEqual([
+            { exerciseId: IDS.firstOfUnit, openedAt: FIXED_NOW.toISOString(), finishedAt: null },
+        ]);
     });
 
-    test("API-PROGRESS-02 a completion clears the start and earns the badge", async ({
+    test("API-PROGRESS-02 a completion finishes the row and earns the badge", async ({
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
-        await request.post(API_ROUTES.starts, { data: { exercise: IDS.firstOfUnit } });
-        const res = await complete(request, IDS.firstOfUnit, {
-            hints: 1,
-            seconds: 95,
-            firstTry: false,
-        });
+        await request.post(API_ROUTES.starts, { data: { exerciseId: IDS.firstOfUnit } });
+        const res = await complete(request, IDS.firstOfUnit);
         expect(res.status()).toBe(201);
 
         const state = await progress(request);
-        expect(state.started).toEqual({});
-        expect(state.done[IDS.firstOfUnit]).toEqual({
-            finishedAt: FIXED_NOW.toISOString(),
-            hints: 1,
-            seconds: 95,
-            firstTry: false,
-        });
+        expect(openOf(state)).toEqual([]);
+        expect(doneOf(state)[IDS.firstOfUnit]).toBe(FIXED_NOW.toISOString());
         const earned = await fetchBadges(request);
         expect(earned.exercises).toEqual([
             { id: IDS.firstOfUnit, earnedAt: FIXED_NOW.toISOString() },
         ]);
     });
 
-    test("API-PROGRESS-03 a second completion adds a row and keeps the first date", async ({
+    test("API-PROGRESS-03 a second completion keeps one row and the first date", async ({
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
         const later = daysAfter(FIXED_NOW, 2);
-        expect((await complete(request, IDS.firstOfUnit, { seconds: 200 })).status()).toBe(201);
-        expect(
-            (await complete(request, IDS.firstOfUnit, { seconds: 80, at: later })).status(),
-        ).toBe(201);
+        expect((await complete(request, IDS.firstOfUnit)).status()).toBe(201);
+        expect((await complete(request, IDS.firstOfUnit, { at: later })).status()).toBe(201);
 
-        const state = await progress(request);
-        expect(state.completions.filter((c) => c.exercise === IDS.firstOfUnit)).toHaveLength(2);
-        expect(state.done[IDS.firstOfUnit]?.finishedAt).toBe(FIXED_NOW.toISOString());
-        expect(state.done[IDS.firstOfUnit]?.seconds).toBe(200);
+        const rows = (await progress(request)).filter((e) => e.exerciseId === IDS.firstOfUnit);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.finishedAt).toBe(FIXED_NOW.toISOString());
         const earned = await fetchBadges(request);
         expect(earned.exercises.find((b) => b.id === IDS.firstOfUnit)?.earnedAt).toBe(
             FIXED_NOW.toISOString(),
@@ -86,7 +76,7 @@ surface("API-PROGRESS", () => {
         await signInAs(request, testEmail(test.info()));
         const res = await complete(request, "formulas/not-real");
         expect(res.status()).toBe(400);
-        expect((await progress(request)).completions).toEqual([]);
+        expect(await progress(request)).toEqual([]);
     });
 
     test("API-PROGRESS-05 a Pro completion answers 403 on Free", async ({ request }) => {
@@ -95,7 +85,7 @@ surface("API-PROGRESS", () => {
         const res = await complete(request, IDS.pro);
         expect(res.status()).toBe(403);
         expect(await res.json()).toEqual({ error: "plan_required" });
-        expect((await progress(request)).done).toEqual({});
+        expect(doneOf(await progress(request))).toEqual({});
     });
 
     test("API-PROGRESS-06 merging browser progress is idempotent", async ({ request }) => {
@@ -106,15 +96,14 @@ surface("API-PROGRESS", () => {
         const first = await merge(request, local);
         expect(first.status()).toBe(200);
         const merged = await json<ServerProgress>(first);
-        expect(Object.keys(merged.done).sort()).toEqual(
+        expect(Object.keys(doneOf(merged)).sort()).toEqual(
             [IDS.firstOfUnit, IDS.starterExercise].sort(),
         );
-        expect(Object.keys(merged.started)).toEqual([IDS.starterSecond]);
+        expect(openOf(merged)).toEqual([IDS.starterSecond]);
 
         const again = await merge(request, local);
         expect(again.status()).toBe(200);
         expect(await json<ServerProgress>(again)).toEqual(merged);
-        expect((await progress(request)).completions).toHaveLength(2);
     });
 
     test("API-PROGRESS-07 a body over the limit answers 413", async ({ request }) => {
@@ -123,6 +112,6 @@ surface("API-PROGRESS", () => {
         for (let i = 0; i < 40_000; i++) started[`formulas/padding-${String(i)}`] = "2026-11-20";
         const res = await merge(request, { version: 1, started, done: {} });
         expect(res.status()).toBe(413);
-        expect((await progress(request)).started).toEqual({});
+        expect(await progress(request)).toEqual([]);
     });
 });

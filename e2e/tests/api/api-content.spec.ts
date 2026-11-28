@@ -2,12 +2,10 @@ import {
     API_ROUTES,
     BILLING_ROUTES,
     catalog,
-    complete,
     expect,
     IDS,
     json,
     pending,
-    progress,
     signInAs,
     surface,
     test,
@@ -84,7 +82,7 @@ surface("API-CONTENT", () => {
         expect(await res.json()).toEqual({ error: "not_found" });
     });
 
-    test("API-CONTENT-07 the exercise's content version is recorded on completions", async ({
+    test("API-CONTENT-07 the exercise carries the catalogue's content version", async ({
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
@@ -92,12 +90,5 @@ surface("API-CONTENT", () => {
         const res = await request.get(API_ROUTES.exercise(IDS.firstOfUnit));
         const { version } = await json<ExerciseBody>(res);
         expect(version).toBe(catalogVersion);
-
-        const done = await complete(request, IDS.firstOfUnit, { contentVersion: version });
-        expect(done.status()).toBe(201);
-        const { completions } = await progress(request);
-        expect(completions.map((c) => [c.exercise, c.contentVersion])).toEqual([
-            [IDS.firstOfUnit, version],
-        ]);
     });
 });

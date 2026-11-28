@@ -68,7 +68,7 @@ cellwise/
 │   │   └── src/
 │   │       ├── server.ts, http.ts, db.ts
 │   │       ├── accounts.ts     Neon Auth session, profile, settings
-│   │       ├── progress.ts     Started and finished exercises, hints, time
+│   │       ├── progress.ts     Opened and finished exercises
 │   │       ├── badges.ts       Exercise, unit and course badges, derived from progress
 │   │       ├── billing.ts      Stripe checkout and webhooks, Pro gating
 │   │       └── testing.ts      Test app and fake store

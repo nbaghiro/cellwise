@@ -1,7 +1,6 @@
 import {
     API_ROUTES,
     AUTH_ROUTES,
-    catalog,
     complete,
     expect,
     foreignEvent,
@@ -66,9 +65,8 @@ surface("API-RATELIMIT", () => {
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
-        const { version } = await catalog(request);
         const answers = await burst(300, () =>
-            complete(request, IDS.firstOfUnit, { contentVersion: version, headers: from(21) }),
+            complete(request, IDS.firstOfUnit, { headers: from(21) }),
         );
         expect(answers[0]?.status()).toBe(201);
         expect(answers.at(-1)?.status(), "the burst is limited within 300 completions").toBe(429);

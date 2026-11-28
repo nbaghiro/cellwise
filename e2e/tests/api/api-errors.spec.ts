@@ -22,21 +22,14 @@ interface Invalid {
     issues: { path: (string | number)[]; message: string }[];
 }
 
-const completion = {
-    finishedAt: expect.any(String) as unknown,
-    hints: expect.any(Number) as unknown,
-    seconds: expect.any(Number) as unknown,
-    firstTry: expect.any(Boolean) as unknown,
-};
-
 surface("API-ERRORS", () => {
     test("API-ERRORS-01 an invalid body answers 400 with the schema's issues", async ({
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
         const bodies: [path: string, body: unknown][] = [
-            [API_ROUTES.starts, { exercise: 42 }],
-            [API_ROUTES.completions, { exercise: IDS.firstOfUnit, hints: "three" }],
+            [API_ROUTES.starts, { exerciseId: 42 }],
+            [API_ROUTES.completions, { exerciseId: "Not an id" }],
             [API_ROUTES.merge, { version: 1, started: [], done: "all" }],
             [API_ROUTES.checkout, { interval: "weekly" }],
         ];
@@ -92,23 +85,23 @@ surface("API-ERRORS", () => {
             id: expect.any(String) as unknown,
             email: expect.any(String) as unknown,
             name: expect.any(String) as unknown,
-            handle: expect.any(String) as unknown,
-            keyboard: expect.stringMatching(/^(mac|win)$/) as unknown,
-            weekly: expect.any(Boolean) as unknown,
-            publicProfile: expect.any(Boolean) as unknown,
-            plan: expect.stringMatching(/^(free|pro)$/) as unknown,
+            handle: null,
+            keyboard: expect.stringMatching(/^(mac|windows)$/) as unknown,
+            plan: expect.stringMatching(/^(free|trial|pro)$/) as unknown,
             trialEndsAt: null,
+            proUntil: null,
+            createdAt: expect.any(String) as unknown,
         });
 
         expect((await complete(request, IDS.firstOfUnit)).status()).toBe(201);
         const state = await progress(request);
-        expect(state).toEqual({
-            started: {},
-            done: { [IDS.firstOfUnit]: completion },
-            completions: [
-                { ...completion, exercise: IDS.firstOfUnit, contentVersion: cat.version },
-            ],
-        });
+        expect(state).toEqual([
+            {
+                exerciseId: IDS.firstOfUnit,
+                openedAt: expect.any(String) as unknown,
+                finishedAt: expect.any(String) as unknown,
+            },
+        ]);
         expect(await fetchBadges(request)).toEqual({
             exercises: [{ id: IDS.firstOfUnit, earnedAt: expect.any(String) as unknown }],
             units: [],

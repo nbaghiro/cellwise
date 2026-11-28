@@ -1,0 +1,17 @@
+.chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.chart-svg-g {
+    stroke: var(--grid);
+    stroke-width: 1;
+}
+.chart-svg-m {
+    fill: var(--ink3);
+    font: 10.5px var(--fm);
+}
+.chart-svg-t {
+    fill: var(--ink2);
+    font: 11.5px var(--fu);
+}

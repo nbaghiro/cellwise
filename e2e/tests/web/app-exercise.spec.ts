@@ -140,6 +140,7 @@ surface("APP-EXERCISE", () => {
         await primary(page).click();
         await expect(feedback(page)).toHaveAttribute(ATTR.state, "bad");
         await expect(feedback(page)).toContainText("Not quite. It's =D4*G3.");
+        await expect(tid(page, PLAYER.root)).toHaveAttribute(ATTR.misses, "1");
         // The reveal flashes cells on every answer, so only the shake keyframes count.
         await expect.poll(() => animations(tid(page, PLAYER.stage), SHAKE)).toBeGreaterThan(0);
         await expect(primary(page)).toHaveText("Continue");
@@ -149,8 +150,6 @@ surface("APP-EXERCISE", () => {
             await primary(page).click();
         }
         await expect(done(page)).toBeVisible();
-        const stored = await readProgress(page);
-        expect(stored?.done[LOCK.id]?.firstTry).toBe(false);
     });
 
     test("APP-EXERCISE-08 a read-only step offers Continue straight away", async ({ page }) => {

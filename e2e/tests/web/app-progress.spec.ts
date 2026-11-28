@@ -169,7 +169,7 @@ surface("APP-PROGRESS", () => {
         await other.close();
     });
 
-    test("APP-PROGRESS-08 a completion records hints, seconds and first try", async ({
+    test("APP-PROGRESS-08 a completion records only the finish date", async ({
         page,
         seedProgress,
     }) => {
@@ -179,13 +179,7 @@ surface("APP-PROGRESS", () => {
         await page.clock.runFor(90_000);
         await finishLock(page, OS);
         const entry = (await readProgress(page))?.done[LOCK.id];
-        expect(entry).toEqual({
-            finishedAt: expect.any(String),
-            hints: 1,
-            seconds: expect.any(Number),
-            firstTry: expect.any(Boolean),
-        });
-        expect(entry?.seconds).toBeGreaterThanOrEqual(90);
+        expect(Object.keys(entry ?? {})).toEqual(["finishedAt"]);
         expect(new Date(entry?.finishedAt ?? "").getTime()).toBeGreaterThanOrEqual(
             FIXED_NOW.getTime(),
         );

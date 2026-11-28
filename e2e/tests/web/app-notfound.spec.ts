@@ -71,12 +71,7 @@ test.describe("APP-NOTFOUND Unknown routes, units and exercises inside the app",
             version: 1,
             started: {},
             done: {
-                [retired]: {
-                    finishedAt: "2026-10-12T10:00:00Z",
-                    hints: 0,
-                    seconds: 240,
-                    firstTry: true,
-                },
+                [retired]: { finishedAt: "2026-10-12T10:00:00Z" },
             },
         });
         await page.goto(APP_ROUTES.exercise(retired));

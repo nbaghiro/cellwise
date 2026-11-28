@@ -2,6 +2,7 @@
 // chart format's preview; colours are the reference colours, so a chart reads like the sheet.
 import type { ChartSeries } from "@cellwise/exercises/formats/chart";
 import { For, Index, Show } from "solid-js";
+import "./chart-svg.css";
 
 export type SvgChartType = "column" | "bar" | "line" | "pie" | "scatter";
 

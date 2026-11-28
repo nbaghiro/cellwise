@@ -1,7 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect } from "@playwright/test";
 import type { APIRequest, APIRequestContext, APIResponse, TestInfo } from "@playwright/test";
-import type { Os } from "./keys";
 import { FIXED_NOW } from "./progress";
 import type { CatalogOutline, Completion, LocalProgress } from "./progress";
 import { API_ROUTES } from "./routes";
@@ -86,16 +85,22 @@ export const IDS = {
 
 export type Plan = "free" | "pro";
 
+/** The keyboard as the API speaks it; browser settings keep "win". */
+export type Keyboard = "mac" | "windows";
+
 export interface Me {
     id: string;
     email: string;
     name: string;
-    handle: string;
-    keyboard: Os;
-    weekly: boolean;
-    publicProfile: boolean;
-    plan: Plan;
+    /** Having a handle is what makes the profile public. */
+    handle: string | null;
+    keyboard: Keyboard;
+    plan: "free" | "trial" | "pro";
     trialEndsAt: string | null;
+    proUntil: string | null;
+    createdAt: string;
+    /** The weekly email switch, which arrives with ACCT-WEEKLY. */
+    weekly?: boolean;
 }
 
 export interface CatalogExercise {
@@ -121,10 +126,36 @@ export interface ExerciseBody {
     steps: unknown[];
 }
 
-export interface ServerProgress {
-    started: Record<string, string>;
-    done: Record<string, Completion>;
-    completions: (Completion & { exercise: string; contentVersion: string })[];
+/** One row per exercise opened: finishedAt is written once and never cleared. */
+export type ServerProgress = { exerciseId: string; openedAt: string; finishedAt: string | null }[];
+
+/** Exercise id to finish date, for the finished rows. */
+export const doneOf = (p: ServerProgress): Record<string, string> =>
+    Object.fromEntries(
+        p.flatMap((e) => (e.finishedAt ? [[e.exerciseId, e.finishedAt] as const] : [])),
+    );
+
+/** Ids of the rows opened and not finished, sorted. */
+export const openOf = (p: ServerProgress): string[] =>
+    p
+        .filter((e) => !e.finishedAt)
+        .map((e) => e.exerciseId)
+        .sort();
+
+/** A browser progress state as the list the merge takes, as the app sends it on sign-in. */
+export function toRecord(s: LocalProgress): ServerProgress {
+    return [
+        ...Object.entries(s.started).map(([exerciseId, t]) => ({
+            exerciseId,
+            openedAt: t,
+            finishedAt: null,
+        })),
+        ...Object.entries(s.done).map(([exerciseId, d]) => ({
+            exerciseId,
+            openedAt: d.finishedAt,
+            finishedAt: d.finishedAt,
+        })),
+    ];
 }
 
 export interface ServerBadges {
@@ -189,11 +220,11 @@ export interface AccountOptions {
     trialUsed?: boolean;
     /** Gives the account a Stripe customer, as after a first Checkout. */
     customer?: boolean;
-    publicProfile?: boolean;
+    /** Makes the profile public; leave it unset for a private account. */
     handle?: string;
     /** Sets an email password, so the journey can sign in through the form. */
     password?: string;
-    keyboard?: Os;
+    keyboard?: Keyboard;
     /** Makes the account a teacher on Teams with one class and this many seats. */
     teams?: { seats: number };
     /**
@@ -272,10 +303,6 @@ export async function fetchBadges(request: APIRequestContext): Promise<ServerBad
 }
 
 export interface CompletionInput {
-    hints?: number;
-    seconds?: number;
-    firstTry?: boolean;
-    contentVersion?: string;
     sheet?: Record<string, string | number>;
     /** Server time of the completion, through the test clock header. */
     at?: Date;
@@ -288,10 +315,9 @@ export async function complete(
     exercise: string,
     input: CompletionInput = {},
 ): Promise<APIResponse> {
-    const { at = FIXED_NOW, headers = {}, ...rest } = input;
-    const contentVersion = rest.contentVersion ?? (await catalog(request)).version;
+    const { at = FIXED_NOW, headers = {}, sheet } = input;
     return request.post(API_ROUTES.completions, {
-        data: { exercise, hints: 0, seconds: 120, firstTry: true, ...rest, contentVersion },
+        data: { exerciseId: exercise, ...(sheet ? { sheet } : {}) },
         headers: { [TEST_HEADERS.now]: at.toISOString(), ...headers },
     });
 }
@@ -300,12 +326,7 @@ export async function complete(
 export function doneState(ids: readonly string[], from: Date = FIXED_NOW): LocalProgress {
     const done: Record<string, Completion> = {};
     ids.forEach((id, i) => {
-        done[id] = {
-            finishedAt: daysAfter(from, i / 24).toISOString(),
-            hints: 0,
-            seconds: 150,
-            firstTry: true,
-        };
+        done[id] = { finishedAt: daysAfter(from, i / 24).toISOString() };
     });
     return { version: 1, started: {}, done };
 }
@@ -317,7 +338,7 @@ export async function merge(
     headers: Record<string, string> = {},
 ): Promise<APIResponse> {
     return request.post(API_ROUTES.merge, {
-        data: state,
+        data: toRecord(state),
         headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString(), ...headers },
     });
 }

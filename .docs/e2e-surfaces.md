@@ -77,7 +77,9 @@ forcing a surface or flipping it live can't go green on placeholders.
 A milestone writes its journeys as specs while it builds, then flips `live: true` for each surface
 it finishes, in the same commit as the code. The live surfaces today are `APP-SHELL`,
 `APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
-`GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `A11Y-SHELL`,
+`GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `FMT-CONCEPT`, `FMT-GUIDED`,
+`FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
+`FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `A11Y-SHELL`,
 `X-HARNESS`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
@@ -185,12 +187,13 @@ Before accounts exist, and for anyone signed out after, progress lives in the br
 keys in `e2e/src/support/progress.ts`:
 
 - `cellwise.progress.v1`: `{ version: 1, started: { [exerciseId]: isoTime }, done:
-  { [exerciseId]: { finishedAt, hints, seconds, firstTry } } }`
+  { [exerciseId]: { finishedAt } } }`. On sign-in the app sends started and done as one list of
+  `{ exerciseId, openedAt, finishedAt }` to the merge.
 - `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`
 - `cellwise.ui.v1`: `{ version: 1, stepStrip: "open" | "closed" }`. Choices that only matter in
   this browser. Never merged or synced.
 - `cellwise.runs.v1`: `{ version: 1, best: { [exerciseId]: seconds } }`. Personal bests on task
-  runs. Merged into the account on sign-in by keeping the faster time, then synced.
+  runs. Stays in this browser; never merged or synced.
 - `cellwise.drill.v1`: `{ version: 1, keys: { [shortcutId]: { seen, missed, lastAt } } }`. Drill
   history for weakest-first ordering. Stays in this browser; never merged or synced.
 
@@ -409,7 +412,7 @@ until M4 puts them in the exercise page. References are the step types in
 | API-DB        | M6        | `build-plan.md` M6; `packages/db`                | Database connection and its health      |
 | API-CONTENT   | M6        | `implementation-plan.md` data model; M7 plan limits | Catalogue and exercise delivery      |
 | API-ME        | M6        | `implementation-plan.md` `users`                 | Account and settings                    |
-| API-PROGRESS  | M6        | `exercise_starts`, `exercise_completions`        | Starts and completions                  |
+| API-PROGRESS  | M6        | `progress` table                                 | Opens, finishes and the merge           |
 | API-BADGES    | M6        | Derived badges, `simplified.md` rules            | Badges                                  |
 | API-BILLING   | M7        | `build-plan.md` M7                               | Checkout, portal, webhook               |
 | API-RATELIMIT | M6        | `build-plan.md` M6                               | Rate limits                             |
@@ -706,8 +709,8 @@ Reference: `simple/more.js` `.mo-settings`.
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | APP-SETTINGS-01 | Change the name and leave the field                         | Toast "Name saved."; the profile heading updates                                            |
 | APP-SETTINGS-02 | Clear the name and leave the field                          | The previous name stays                                                                     |
-| APP-SETTINGS-03 | Toggle Weekly email                                         | Switch flips, `aria-checked` updates, toast "Saved."                                         |
-| APP-SETTINGS-04 | Toggle Public profile                                       | As above; signed out, the switch explains it needs an account (M6)                           |
+| APP-SETTINGS-03 | (after ACCT-WEEKLY) Toggle Weekly email                     | Switch flips, `aria-checked` updates, toast "Saved."                                         |
+| APP-SETTINGS-04 | Toggle Public profile                                       | Signed in, turning it on asks for a handle and turning it off clears it; signed out, the switch explains it needs an account (M6) |
 | APP-SETTINGS-05 | Change keyboard to Windows                                  | Segment updates and APP-KEYBOARD applies everywhere                                          |
 | APP-SETTINGS-06 | Reload after each change                                    | Settings persist: browser storage signed out, the account signed in (M6)                     |
 | APP-SETTINGS-07 | Signed in (M7): plan row                                    | Shows Free, Trial with days left, or Pro; Manage billing opens the portal (BILL-PORTAL)      |
@@ -740,7 +743,7 @@ Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`).
 | APP-PROGRESS-05 | Seed progress containing an unknown exercise id         | Ignored in counts; kept in storage, since it may be a retired exercise (shown as retired once M6 adds that) |
 | APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works for the session; a one-line notice says progress won't be saved in this browser |
 | APP-PROGRESS-07 | Two tabs: finish an exercise in one                     | The other tab's badge count updates through the storage event                                |
-| APP-PROGRESS-08 | Finish an exercise                                      | The completion records hints, seconds and first-try                                          |
+| APP-PROGRESS-08 | Finish an exercise                                      | The completion records only finishedAt; hints and time show on the completion moment but aren't stored |
 | APP-PROGRESS-09 | Seed `cellwise.settings.v1` with malformed JSON         | The app opens with the default keyboard and replaces the bad value on the next settings change |
 | APP-PROGRESS-10 | Seed `cellwise.progress.v1` with `version: 2`           | The app opens as fresh, shows the not-saved notice, and leaves the stored value untouched after finishing an exercise |
 | APP-PROGRESS-11 | Make `localStorage.setItem` throw `QuotaExceededError`, finish an exercise | The badge shows for the session; the not-saved notice appears once; nothing throws |
@@ -1070,7 +1073,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-KEYS-17 | With clipboard permission granted, paste plain text copied from the task (tabs and new lines) | Fills a block of cells from the active cell; numbers parse as numbers  |
 | GRID-KEYS-18 | Undo, then redo with Ctrl+Y (win) or Cmd+Shift+Z (mac)        | The undone change comes back; a new edit clears the redo list                    |
 | GRID-KEYS-19 | Paste onto a range with a locked cell                         | Locked cells are skipped and the grid shakes, as in GRID-RENDER-04                |
-| GRID-KEYS-20 | Every drill                                                   | Copy, cut, paste and redo may appear in drills, since the grid supports them; no drill asks for a key the grid doesn't handle |
+| GRID-KEYS-20 | (after FMT-DRILL, GRID-TOOLS) Every drill                     | Copy, cut, paste and redo may appear in drills, since the grid supports them; no drill asks for a key the grid doesn't handle |
 
 ### GRID-POINT
 
@@ -1223,7 +1226,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | ACCT-MERGE-01 | Midway browser progress, sign up                                         | Every local badge and start is in the new account; `ACCOUNT.mergeNotice` says how many badges were kept |
 | ACCT-MERGE-02 | Account with badges A, B; browser with B (later date), C; sign in        | Account has A, B, C; B keeps the earlier postmark date                                  |
-| ACCT-MERGE-03 | Hints and seconds on a merged completion                                 | The earliest completion's values are kept as the badge row; later ones stored as extra completions |
+| ACCT-MERGE-03 | A merged exercise keeps one row with the earlier finish                  | The account has one row for the exercise with the earlier finishedAt and the later openedAt; nothing else is stored |
 | ACCT-MERGE-04 | Sign out and sign in again                                               | No duplicates; merge is idempotent                                                      |
 | ACCT-MERGE-05 | Merge request fails (stand-in returns 500)                               | Local progress isn't cleared; a retry happens on the next load                          |
 | ACCT-MERGE-06 | After a successful merge                                                 | Browser progress storage is cleared or marked merged, so a later sign-out starts fresh  |
@@ -1252,7 +1255,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | Id             | Steps                                              | Expected                                                              |
 | -------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
 | ACCT-PUBLIC-01 | Public profile on: copy the link from the profile  | `/u/<handle>` shows name and badges to a signed-out visitor           |
-| ACCT-PUBLIC-02 | Public profile off                                 | `/u/<handle>` shows the not-found screen                              |
+| ACCT-PUBLIC-02 | Public profile off (no handle)                     | `/u/<handle>` shows the not-found screen                              |
 | ACCT-PUBLIC-03 | Public page content                                | No email, no answers, no settings                                     |
 | ACCT-PUBLIC-04 | Unknown handle                                     | Not-found screen                                                      |
 
@@ -1262,7 +1265,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | -------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | ACCT-DELETE-01 | Delete account, cancel the confirm                     | Nothing changes                                                              |
 | ACCT-DELETE-02 | Delete account, type the confirm phrase                | Signed out; `GET /api/v1/me` 401; signing in with the same email creates a new, empty account |
-| ACCT-DELETE-03 | (after BILL-WEBHOOK) Pro subscriber deletes            | The subscription is cancelled first (stand-in records it)                    |
+| ACCT-DELETE-03 | (after BILL-WEBHOOK) Pro subscriber deletes            | The customer's Stripe subscriptions are cancelled first (stand-in records it) |
 
 ### ACCT-WEEKLY (Later)
 
@@ -1303,10 +1306,10 @@ unit.
 | --------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | BILL-WEBHOOK-01 | Post `checkout.session.completed` signed                      | 200; user's plan is Pro                                     |
 | BILL-WEBHOOK-02 | Post with a bad signature                                     | 400; nothing changes                                        |
-| BILL-WEBHOOK-03 | Post the same event twice                                     | Second is a no-op (idempotent by event id)                  |
+| BILL-WEBHOOK-03 | Post the same event twice                                     | Second is a no-op: the plan follows the subscription's current state in Stripe |
 | BILL-WEBHOOK-04 | `customer.subscription.updated` to `past_due`, then to `active` with `cancel_at_period_end`, then `customer.subscription.deleted` at the period end | Plan stays Pro while past due and until the period end, then Free once the subscription is deleted |
 | BILL-WEBHOOK-05 | Event for another product (no `cellwise_` metadata)           | 200 and ignored, since the Stripe account is shared         |
-| BILL-WEBHOOK-06 | Events arriving out of order                                  | The latest subscription state wins                          |
+| BILL-WEBHOOK-06 | Events arriving out of order                                  | The latest subscription state wins, because the webhook reads the subscription from Stripe rather than trusting the event order |
 
 ### BILL-TRIAL (stand-in)
 
@@ -1568,15 +1571,15 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-CONTENT-04 | (after BILL-GATE) `GET /api/v1/exercises/<pro id>` as Free | 403 `{ error: "plan_required" }`                                        |
 | API-CONTENT-05 | (after BILL-TRIAL) Same as Pro or trial              | 200                                                                            |
 | API-CONTENT-06 | Unknown id                                           | 404 `{ error: "not_found" }`                                                  |
-| API-CONTENT-07 | Response carries the content version                 | Matches the version recorded on completions                                    |
+| API-CONTENT-07 | Response carries the content version                 | The exercise body's version matches the catalogue's version                    |
 
 ### API-ME
 
 | Id        | Steps                                     | Expected                                                                 |
 | --------- | ----------------------------------------- | ------------------------------------------------------------------------ |
 | API-ME-01 | `GET /api/v1/me` signed out               | 401                                                                      |
-| API-ME-02 | Signed in                                 | 200 with id, name, handle, keyboard, weekly, publicProfile, plan, trial end |
-| API-ME-03 | `PATCH` name, keyboard, toggles           | 200 with the new values; invalid keyboard 400                            |
+| API-ME-02 | Signed in                                 | 200 with id, email, name, handle, keyboard, plan, trialEndsAt, proUntil, createdAt |
+| API-ME-03 | `PATCH` name, keyboard, handle            | 200 with the new values; invalid keyboard 400                            |
 | API-ME-04 | `PATCH` handle to a taken one             | 409                                                                      |
 | API-ME-05 | `DELETE /api/v1/me`                       | 204; data removed; session ended                                         |
 
@@ -1584,9 +1587,9 @@ Run in the `api` project against the API, with the stand-ins and a test database
 
 | Id              | Steps                                                       | Expected                                                                  |
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| API-PROGRESS-01 | `POST /api/v1/progress/starts` with an exercise id          | 201; listed in `GET /api/v1/progress`                                     |
-| API-PROGRESS-02 | `POST /api/v1/progress/completions` with hints, seconds, firstTry, content version | 201; start cleared; badge in API-BADGES                |
-| API-PROGRESS-03 | Second completion for the same exercise                     | 201; one more completion row; the badge date stays the first             |
+| API-PROGRESS-01 | `POST /api/v1/progress/starts` with `{ exerciseId }`        | 201; listed in `GET /api/v1/progress` with openedAt and no finishedAt     |
+| API-PROGRESS-02 | `POST /api/v1/progress/completions` with `{ exerciseId }`   | 201; the row has finishedAt; badge in API-BADGES                          |
+| API-PROGRESS-03 | Second completion for the same exercise                     | 201; still one row; finishedAt and the badge date stay the first          |
 | API-PROGRESS-04 | Completion for an unknown id                                | 400                                                                       |
 | API-PROGRESS-05 | (after BILL-GATE) Completion for a Pro exercise as Free     | 403                                                                       |
 | API-PROGRESS-06 | `POST /api/v1/progress/merge` with a browser progress body  | 200 with the merged state; idempotent (ACCT-MERGE)                        |

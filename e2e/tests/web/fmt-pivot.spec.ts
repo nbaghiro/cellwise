@@ -3,7 +3,7 @@ import { ATTR, FMT, PLAYER } from "../../src/contract/testids";
 import { APP_ROUTES, expect, item, selector, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, FMT-PIVOT (desktop). Step 0 of the sample is the reference's "Best
-// region for laptops": 48 sales rows (Region, Product, Quarter, Units, Revenue), and East is the
+// region for laptops": 24 sales rows (Region, Product, Quarter, Units, Revenue), and East is the
 // answer once Region, Product and Revenue are placed.
 
 type Zone = "filter" | "cols" | "rows" | "vals";

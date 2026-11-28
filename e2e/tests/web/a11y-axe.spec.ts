@@ -144,7 +144,7 @@ surface("A11Y-AXE", () => {
         await page.keyboard.press("Escape");
 
         const handle = `axe-${test.info().project.name}`;
-        await signIn(page, test.info(), { plan: "pro", publicProfile: true, handle });
+        await signIn(page, test.info(), { plan: "pro", handle });
         await page.goto(APP_ROUTES.library);
         await openAccountMenu(page);
         await expectNoAxeViolations(page);

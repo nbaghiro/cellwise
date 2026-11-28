@@ -19,9 +19,6 @@ export const STORAGE = {
 export interface Completion {
     /** ISO date of the first finish: the postmark date. */
     finishedAt: string;
-    hints: number;
-    seconds: number;
-    firstTry: boolean;
 }
 
 export interface LocalProgress {
@@ -73,12 +70,7 @@ export const FIXED_NOW = new Date("2026-11-20T10:00:00Z");
 const daysBefore = (now: Date, days: number) =>
     new Date(now.getTime() - days * 86_400_000).toISOString();
 
-const finish = (now: Date, order: number, hints = 0): Completion => ({
-    finishedAt: daysBefore(now, order),
-    hints,
-    seconds: 180 + ((order * 37) % 240),
-    firstTry: hints === 0,
-});
+const finish = (now: Date, order: number): Completion => ({ finishedAt: daysBefore(now, order) });
 
 export function emptyProgress(): LocalProgress {
     return { version: 1, started: {}, done: {} };
@@ -94,7 +86,7 @@ export function personaProgress(
     const [first, second, third] = catalog.units;
     const add = (ids: readonly string[], offset = 0) => {
         ids.forEach((id, i) => {
-            progress.done[id] = finish(now, offset + i, i % 4 === 3 ? 1 : 0);
+            progress.done[id] = finish(now, offset + i);
         });
     };
     const start = (ids: readonly string[]) => {

@@ -31,15 +31,15 @@ surface("API-ME", () => {
         const body = await json<Me>(res);
         expect(Object.keys(body).sort()).toEqual(
             [
+                "createdAt",
                 "email",
                 "handle",
                 "id",
                 "keyboard",
                 "name",
                 "plan",
-                "publicProfile",
+                "proUntil",
                 "trialEndsAt",
-                "weekly",
             ].sort(),
         );
         expect(body).toMatchObject({
@@ -49,19 +49,16 @@ surface("API-ME", () => {
             trialEndsAt: null,
         });
         expect(body.id).not.toBe("");
-        expect(body.handle).toMatch(/^[a-z0-9-]+$/);
-        expect(["mac", "win"]).toContain(body.keyboard);
-        expect(typeof body.weekly).toBe("boolean");
-        expect(typeof body.publicProfile).toBe("boolean");
+        expect(body.handle).toBeNull();
+        expect(["mac", "windows"]).toContain(body.keyboard);
     });
 
-    test("API-ME-03 PATCH saves the name, keyboard and toggles", async ({ request }) => {
+    test("API-ME-03 PATCH saves the name, keyboard and handle", async ({ request }) => {
         await signInAs(request, testEmail(test.info()));
         const changes = {
             name: "Grace Hopper",
             keyboard: "mac",
-            weekly: true,
-            publicProfile: true,
+            handle: `ada-${test.info().project.name}`,
         };
         const res = await request.patch(API_ROUTES.me, { data: changes });
         expect(res.status()).toBe(200);
@@ -97,6 +94,6 @@ surface("API-ME", () => {
 
         const after = await signInAs(request, email, { reset: false });
         expect(after.id).not.toBe(before.id);
-        expect(await progress(request)).toEqual({ started: {}, done: {}, completions: [] });
+        expect(await progress(request)).toEqual([]);
     });
 });

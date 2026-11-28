@@ -9,6 +9,7 @@ dist/
 test-results/
 playwright-report/
 blob-report/
+e2e/.content/
 coverage/
 *.log
 .DS_Store

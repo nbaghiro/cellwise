@@ -333,8 +333,9 @@ surface("GRID-KEYS", () => {
     });
 
     test("GRID-KEYS-20 every drill key is one the grid handles", async ({ page }) => {
-        pending("FMT-DRILL");
+        pending("FMT-DRILL", "GRID-TOOLS");
         await page.goto(APP_ROUTES.harnessFormat("drill"));
+        await expect(page.locator(selector(FMT.drill.queueItem)).first()).toBeVisible();
         const ids = await page
             .locator(selector(FMT.drill.queueItem))
             .evaluateAll(

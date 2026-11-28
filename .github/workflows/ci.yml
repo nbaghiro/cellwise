@@ -14,6 +14,18 @@ on:
 jobs:
     check:
         runs-on: ubuntu-latest
+        # The db tests create and drop their own database on this server.
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_USER: cellwise
+                    POSTGRES_PASSWORD: cellwise
+                    POSTGRES_DB: cellwise
+                ports: ["8145:5432"]
+                options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+        env:
+            CELLWISE_TEST_DATABASE_URL: postgres://cellwise:cellwise@127.0.0.1:8145/cellwise
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4

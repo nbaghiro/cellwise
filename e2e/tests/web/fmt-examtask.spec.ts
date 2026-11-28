@@ -102,8 +102,15 @@ surface("FMT-EXAMTASK", () => {
         await ribbonTab(page, "View").click();
         await ribbonAction(page, "freeze").click();
         await expectPass(page, "Row 1 stays in view.");
-        await grid.cell("C8").hover();
-        await page.mouse.wheel(0, 900);
+        // Mobile WebKit has no mouse.wheel, so scroll the first ancestor that moves.
+        await grid.body.evaluate((body) => {
+            for (let node: Element | null = body; node; node = node.parentElement) {
+                const before = node.scrollTop;
+                node.scrollBy(0, 900);
+                if (node.scrollTop !== before) return;
+            }
+            window.scrollBy(0, 900);
+        });
         await expect(grid.cell("A1")).toBeInViewport();
         await expect(grid.cell("C1")).toBeInViewport();
     });

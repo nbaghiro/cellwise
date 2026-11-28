@@ -83,11 +83,7 @@ surface("API-BADGES", () => {
         playwright,
     }) => {
         const handle = `public-${test.info().project.name}`;
-        await signInAs(request, testEmail(test.info()), {
-            name: "Ada Lovelace",
-            handle,
-            publicProfile: true,
-        });
+        await signInAs(request, testEmail(test.info()), { name: "Ada Lovelace", handle });
         expect((await merge(request, doneState([IDS.firstOfUnit]))).status()).toBe(200);
 
         const visitor = await freshContext(playwright, test.info());
@@ -98,7 +94,7 @@ surface("API-BADGES", () => {
         expect(body.handle).toBe(handle);
         expect(body.badges.exercises.map((b) => b.id)).toEqual([IDS.firstOfUnit]);
 
-        await request.patch(API_ROUTES.me, { data: { publicProfile: false } });
+        await request.patch(API_ROUTES.me, { data: { handle: null } });
         const off = await visitor.get(API_ROUTES.profile(handle));
         expect(off.status()).toBe(404);
         expect(await off.json()).toEqual({ error: "not_found" });

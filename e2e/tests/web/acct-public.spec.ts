@@ -1,6 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { ACCOUNT, ATTR, BADGE, NOTFOUND, PROFILE, SETTINGS } from "../../src/contract/testids";
 import {
+    API_ROUTES,
     APP_ROUTES,
     complete,
     expect,
@@ -32,7 +33,7 @@ surface("ACCT-PUBLIC", () => {
         browser,
     }) => {
         const handle = handleFor("public-on");
-        await signIn(page, test.info(), { name: "Ada Lovelace", handle, publicProfile: true });
+        await signIn(page, test.info(), { name: "Ada Lovelace", handle });
         expect((await complete(page.request, IDS.firstOfUnit)).status()).toBe(201);
 
         await page.goto(APP_ROUTES.profile);
@@ -54,7 +55,9 @@ surface("ACCT-PUBLIC", () => {
         browser,
     }) => {
         const handle = handleFor("public-off");
-        await signIn(page, test.info(), { handle, publicProfile: false });
+        await signIn(page, test.info(), { handle });
+        const off = await page.request.patch(API_ROUTES.me, { data: { handle: null } });
+        expect(off.status()).toBe(200);
         const guest = await visitor(browser);
         await guest.goto(APP_ROUTES.publicProfile(handle));
         await expect(tid(guest, NOTFOUND.root)).toBeVisible();
@@ -67,7 +70,7 @@ surface("ACCT-PUBLIC", () => {
         browser,
     }) => {
         const handle = handleFor("public-private");
-        const user = await signIn(page, test.info(), { handle, publicProfile: true });
+        const user = await signIn(page, test.info(), { handle });
         const answer = "=B2*C2+0.5";
         const res = await complete(page.request, IDS.firstOfUnit, { sheet: { D2: answer } });
         expect(res.status()).toBe(201);
