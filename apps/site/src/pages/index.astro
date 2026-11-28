@@ -1,52 +1,239 @@
 ---
-import { mark } from "@cellwise/brand";
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
 import Base from "../layouts/Base.astro";
+import { SITE } from "../testids";
 ---
 
-<Base title="Cellwise" description="Short Excel exercises in a real sheet.">
-    <nav class="top" data-testid="site-nav" aria-label="Main">
+<Base
+    title="Cellwise"
+    description="Short Excel exercises in a real sheet, checked on the result. Every unit is open, and each exercise you finish earns a badge."
+    band
+>
+    <Nav brandHeading />
+
+    <header class="hero" data-testid={SITE.hero}>
+        <div class="bgl" aria-hidden="true"></div>
         <div class="wrap">
-            <h1 class="brand" data-testid="site-brand">
-                <Fragment set:html={mark()} /> Cellwise
-            </h1>
+            <h2 class="headline in d1" data-testid={SITE.headline}>
+                Excel practice in a <span class="hl">real sheet</span>, one short exercise at a time
+            </h2>
+            <div class="hero-row in d2">
+                <p class="sub" id="sub" data-testid={SITE.sub}>
+                    Exercises from cell basics to Power Query, all open from the start. Finish one
+                    and you keep its badge.
+                </p>
+            </div>
         </div>
-    </nav>
-    <main class="wrap">
-        <p class="sub">Short Excel exercises in a real sheet.</p>
+        <div class="stage in d3" id="stage" data-testid={SITE.preview}>
+            <div class="win" id="win">
+                <div class="win-bar" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <span>cellwise</span>
+                </div>
+                <div class="win-frame" id="frame" data-testid={SITE.previewFrame}></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap" id="main">
+        <section class="s" id="features" data-testid={SITE.features}></section>
+        <section class="s" id="try" data-testid={SITE.try}></section>
+        <section class="s" id="units" data-testid={SITE.units}></section>
+        <section class="s" id="pricing" data-testid={SITE.pricing}>
+            <div class="faq" id="faq" data-testid={SITE.faq}></div>
+        </section>
     </main>
+
+    <Footer>
+        <div class="close wrap" data-testid={SITE.close}></div>
+    </Footer>
 </Base>
 
 <style>
-    .wrap {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 32px;
+    .hero {
+        position: relative;
+        isolation: isolate;
+        padding: 150px 0 0;
+        /* How far the preview hangs below the band. */
+        --overhang: 380px;
     }
-    nav.top .wrap {
-        display: flex;
-        align-items: center;
-        height: 64px;
+    .hero .wrap,
+    .stage {
+        position: relative;
     }
-    .brand {
+
+    /* The green band behind the nav and hero, with faint gridlines that fade towards the preview. */
+    .bgl {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -64px;
+        height: calc(100% + 64px - var(--overhang));
+        z-index: -1;
+        pointer-events: none;
+        overflow: hidden;
+        background: var(--primary);
+    }
+    .bgl::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        background-size: 92px 28px;
+        background-position: var(--gx, 0) 0;
+        mask-image: linear-gradient(180deg, #000 30%, transparent);
+    }
+
+    .headline {
+        font-size: 68px;
+        line-height: 1.04;
+        letter-spacing: -0.045em;
+        font-weight: 700;
+        max-width: 940px;
+        color: #fff;
+    }
+    .hero-row {
         display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0;
-        font: 800 18px var(--fd);
-        letter-spacing: -0.02em;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 32px;
+        margin-top: 30px;
     }
     .sub {
-        margin: 96px 0 0;
-        max-width: 640px;
-        color: var(--ink2);
         font-size: 18px;
+        color: #c6d4e6;
+        margin: 0;
+        max-width: 640px;
     }
-    @media (max-width: 640px) {
-        .wrap {
-            padding: 0 16px;
+
+    /* The app preview window. The tour iframe goes in the frame. */
+    .stage {
+        margin: 72px auto 0;
+        max-width: 1200px;
+        padding: 0 32px;
+    }
+    .win {
+        position: relative;
+        z-index: 1;
+        border-radius: var(--r-lg);
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        overflow: hidden;
+        box-shadow:
+            0 1px 2px rgba(11, 31, 51, 0.06),
+            0 30px 70px -36px rgba(11, 31, 51, 0.35);
+    }
+    .win-bar {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px;
+        background: var(--head);
+        border-bottom: 1px solid var(--grid);
+    }
+    .win-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--rule);
+    }
+    .win-bar span {
+        margin: 0 auto;
+        font: 500 12px var(--fm);
+        color: var(--ink3);
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 3px;
+        padding: 2px 60px;
+    }
+    .win-frame {
+        position: relative;
+        height: 0;
+        padding-bottom: 60%;
+        overflow: hidden;
+    }
+
+    section.s {
+        padding: 140px 0 0;
+    }
+    section.s:empty {
+        padding: 0;
+    }
+    .faq {
+        max-width: 800px;
+        margin: 52px auto 0;
+        scroll-margin-top: 90px;
+    }
+    .faq:empty {
+        margin: 0;
+    }
+    .close {
+        text-align: center;
+        padding: 120px 32px 110px;
+    }
+    .close:empty {
+        padding: 0;
+    }
+
+    /* Entrance: one sequence on load. */
+    .in {
+        opacity: 0;
+        transform: translateY(12px);
+        animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+    .in.d1 {
+        animation-delay: 0.06s;
+    }
+    .in.d2 {
+        animation-delay: 0.14s;
+    }
+    .in.d3 {
+        animation-delay: 0.22s;
+    }
+    @keyframes rise {
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @media (max-width: 1000px) {
+        .hero {
+            padding-top: 72px;
+            /* Half the preview window: the frame is 60% of its width, plus the 36px bar. */
+            --overhang: calc(0.3 * (100vw - 32px) + 18px);
+        }
+        .headline {
+            font-size: 42px;
+        }
+        .hero-row {
+            flex-direction: column;
+            gap: 14px;
         }
         .sub {
-            margin-top: 48px;
+            font-size: 17px;
+        }
+        .stage {
+            padding: 0 16px;
+        }
+        section.s {
+            padding-top: 96px;
+        }
+        .close {
+            padding: 80px 16px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .in {
+            opacity: 1;
+            transform: none;
+            animation: none;
         }
     }
 </style>

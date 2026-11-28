@@ -1,0 +1,56 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Base from "./Base.astro";
+
+// A plain page on paper: the nav, a heading with a short body, and the footer.
+
+interface Props {
+    title: string;
+    description: string;
+    heading: string;
+    testid: string;
+}
+
+const { title, description, heading, testid } = Astro.props;
+---
+
+<Base title={title} description={description}>
+    <Nav />
+    <main class="wrap page" id="main" data-testid={testid}>
+        <h1>{heading}</h1>
+        <slot />
+    </main>
+    <Footer />
+</Base>
+
+<style>
+    .page {
+        padding-top: 120px;
+        min-height: 50vh;
+    }
+    h1 {
+        max-width: 720px;
+        font-size: 50px;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+    }
+    .page :global(p) {
+        max-width: 640px;
+        margin: 16px 0 0;
+        font-size: 18px;
+        color: var(--ink2);
+    }
+    .page :global(p a) {
+        color: var(--primary);
+        font-weight: 700;
+    }
+    @media (max-width: 1000px) {
+        .page {
+            padding-top: 72px;
+        }
+        h1 {
+            font-size: 34px;
+        }
+    }
+</style>

@@ -1,0 +1,180 @@
+---
+import { APP, COURSES, HOME } from "../links";
+import { ATTR, SITE } from "../testids";
+import Brand from "./Brand.astro";
+
+// The slot holds the closing call to action, which sits on the same green band as the footer.
+
+const columns = [
+    {
+        value: "product",
+        title: "Product",
+        links: [
+            { label: "How it works", href: HOME.features },
+            { label: "Exercises", href: HOME.units },
+            { label: "Try one", href: HOME.try },
+            { label: "Pricing", href: HOME.pricing },
+            { label: "Log in", href: APP.signIn },
+        ],
+    },
+    {
+        value: "courses",
+        title: "Courses",
+        links: COURSES.map((course) => ({ label: course.name, href: APP.course(course.id) })),
+    },
+    {
+        value: "learn",
+        title: "Learn",
+        links: [
+            { label: "Function reference", href: APP.reference },
+            { label: "Keyboard shortcuts", href: APP.reference },
+            { label: "Badges", href: APP.badges },
+            { label: "Questions", href: HOME.faq },
+        ],
+    },
+    {
+        value: "teams",
+        title: "Teams",
+        links: [
+            { label: "Teams plan", href: HOME.pricing },
+            { label: "Set up a class", href: HOME.pricing },
+            { label: "Schools", href: HOME.pricing },
+        ],
+    },
+    {
+        value: "company",
+        title: "Company",
+        links: [
+            { label: "Privacy", href: "/privacy" },
+            { label: "Terms", href: "/terms" },
+            { label: "Cookies", href: "/cookies" },
+        ],
+    },
+];
+---
+
+<section class="end">
+    <slot />
+    <footer class="foot wrap" data-testid={SITE.footer}>
+        <div class="foot-cols">
+            <div class="foot-brand">
+                <Brand />
+                <p>Short Excel exercises in a real sheet, checked on the result.</p>
+            </div>
+            {columns.map((column) => (
+                <nav
+                    aria-label={column.title}
+                    data-testid={SITE.footerColumn}
+                    {...{ [ATTR.value]: column.value }}
+                >
+                    <b>{column.title}</b>
+                    {column.links.map((link) => (
+                        <a href={link.href} data-testid={SITE.footerLink}>
+                            {link.label}
+                        </a>
+                    ))}
+                </nav>
+            ))}
+        </div>
+        <div class="foot-base">
+            <span data-testid={SITE.copyright}>© 2026 GalleoApp, Inc.</span>
+            <span class="sp"></span>
+            <span data-testid={SITE.disclaimer}>
+                Cellwise is practice for Microsoft Excel. It isn't made by or affiliated with
+                Microsoft.
+            </span>
+        </div>
+    </footer>
+</section>
+
+<style>
+    .end {
+        margin-top: 140px;
+        background: var(--primary);
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+    }
+    .end::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        background-size: 92px 28px;
+        background-position: var(--gx, 0) 0;
+        mask-image: linear-gradient(180deg, #000, transparent 70%);
+        pointer-events: none;
+    }
+    .end > :global(*) {
+        position: relative;
+    }
+    .foot {
+        padding-top: 56px;
+        padding-bottom: 40px;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .foot-cols {
+        display: grid;
+        grid-template-columns: 1.6fr repeat(5, 1fr);
+        gap: 32px;
+    }
+    .foot-brand {
+        --mark-ink: #fff;
+        --mark-cell: rgba(255, 255, 255, 0.25);
+        --mark-on: #fff;
+    }
+    .foot-brand :global(.brand) {
+        color: #fff;
+    }
+    .foot-brand p {
+        margin: 14px 0 0;
+        color: rgba(255, 255, 255, 0.62);
+        font-size: 14px;
+        max-width: 240px;
+    }
+    .foot nav {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+    }
+    .foot nav b {
+        font-size: 13px;
+        color: #fff;
+        margin-bottom: 4px;
+    }
+    .foot nav a {
+        color: rgba(255, 255, 255, 0.66);
+    }
+    .foot nav a:hover {
+        color: #fff;
+    }
+    .foot-base {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        margin-top: 56px;
+        padding-top: 22px;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.55);
+    }
+    .foot-base .sp {
+        flex: 1;
+    }
+    @media (max-width: 1000px) {
+        .foot-cols {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .foot-brand {
+            grid-column: 1 / -1;
+        }
+        .foot-base {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+    }
+</style>

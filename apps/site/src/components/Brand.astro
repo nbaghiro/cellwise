@@ -1,0 +1,31 @@
+---
+import { mark } from "@cellwise/brand";
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"a">;
+
+// The mark reads --mark-ink, --mark-cell and --mark-on, so the nav and footer can invert it.
+const svg = mark({
+    ink: "var(--mark-ink, var(--ink))",
+    cell: "var(--mark-cell, var(--grid))",
+    primary: "var(--mark-on, var(--primary))",
+});
+---
+
+<a class="brand" href="/" {...Astro.props}>
+    <Fragment set:html={svg} />
+    Cellwise
+</a>
+
+<style>
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 800 18px var(--fd);
+        letter-spacing: -0.02em;
+    }
+    .brand :global(svg) {
+        flex: none;
+    }
+</style>
