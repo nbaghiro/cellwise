@@ -11,7 +11,6 @@ import { findExerciseView, findUnitView, finishExercise, openExercise } from "..
 import type { ExerciseView } from "../state";
 import { NotFound } from "../screens/not-found";
 import { PLAYER } from "../testids";
-import { useTitle } from "../shell/title";
 import { Done, DoneLine } from "./done";
 import { FORMATS } from "./loader";
 import { Player } from "./player";
@@ -59,10 +58,9 @@ function Exercise(props: { id: string }) {
     const first = untrack(view);
     const [format] = createResource(
         () => first?.format,
-        (f) => FORMATS.load(f),
+        (f) => FORMATS.load(f).catch(() => null),
     );
     const desktopOnly = () => !!format()?.desktopOnly && isPhone();
-    useTitle(() => view()?.title);
 
     const finish = (state: SessionState): PlayerFinish => {
         const result = finishExercise(id);

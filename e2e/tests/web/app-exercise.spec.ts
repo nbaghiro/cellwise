@@ -19,7 +19,7 @@ import {
     passLockSteps,
     pending,
     primary,
-    readProgress,
+    learnerProgress,
     sheet,
     shellScreen,
     stepLabel,
@@ -254,7 +254,9 @@ surface("APP-EXERCISE", () => {
         const g = sheet(page);
         await g.expectValue("D2", "");
         await g.expectValue("D3", "");
-        expect(Object.keys((await readProgress(page))?.started ?? {})).toContain(LOCK.id);
+        expect(Object.keys((await learnerProgress(page, LOCK.id))?.started ?? {})).toContain(
+            LOCK.id,
+        );
     });
 
     test("APP-EXERCISE-16 browser Back mid-step leaves like the close button", async ({
@@ -269,7 +271,9 @@ surface("APP-EXERCISE", () => {
         await primary(page).click();
         await page.goBack();
         await expect(shellScreen(page)).toHaveAttribute(ATTR.screen, "unit");
-        expect(Object.keys((await readProgress(page))?.started ?? {})).toContain(LOCK.id);
+        expect(Object.keys((await learnerProgress(page, LOCK.id))?.started ?? {})).toContain(
+            LOCK.id,
+        );
         await page.goForward();
         await expect(stepLabel(page)).toHaveText(step(1));
     });
@@ -294,7 +298,9 @@ surface("APP-EXERCISE", () => {
         await hintButton(page).click();
         await expect(feedback(page)).toContainText("Nudge.");
         await expect(tid(page, PLAYER.badgeChip)).toHaveText("Badge earned");
-        expect((await readProgress(page))?.done[LOCK.id]?.finishedAt).toBe("2026-11-12T10:00:00Z");
+        expect((await learnerProgress(page, LOCK.id))?.done[LOCK.id]?.finishedAt).toBe(
+            "2026-11-12T10:00:00Z",
+        );
     });
 
     test("APP-EXERCISE-18 reset this step restores its starting sheet", async ({ page }) => {
@@ -330,7 +336,7 @@ surface("APP-EXERCISE", () => {
         await expect(stepLabel(page)).toHaveText(step(1));
         await expect(tid(page, PLAYER.stepTitle)).toHaveText(LOCK.steps[0]);
         await sheet(page).expectValue("D2", "");
-        const stored = await readProgress(page);
+        const stored = await learnerProgress(page, LOCK.id);
         expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
         expect(Object.keys(stored?.done ?? {})).not.toContain(LOCK.id);
     });

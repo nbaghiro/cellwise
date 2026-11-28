@@ -419,3 +419,10 @@ export const BILLING = {
     success: "billing-success",
     cancelled: "billing-cancelled",
 } as const;
+
+/** A screen whose data or code couldn't be loaded. */
+export const ERROR = {
+    root: "error-screen",
+    retry: "error-retry",
+    home: "error-home",
+} as const;

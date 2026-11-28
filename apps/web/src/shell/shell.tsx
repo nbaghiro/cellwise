@@ -14,11 +14,10 @@ import { PlanChip, TrialBanner } from "../billing";
 import { SITE_LINKS } from "../lib/site";
 import { nameBox, SCREENS, TABS } from "../screens";
 import type { ScreenId } from "../screens";
-import { badgeCount } from "../state";
+import { badgeCount, findExerciseView } from "../state";
 import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
 import { Toast } from "../ui/toast";
-import { ownTitle } from "./title";
 import "./shell.css";
 
 export function Shell(props: RouteSectionProps) {
@@ -29,6 +28,14 @@ export function Shell(props: RouteSectionProps) {
         const id = (info as { screen?: ScreenId } | undefined)?.screen ?? "not-found";
         return SCREENS[id];
     });
+    // An exercise is titled with its own name, straight from the route.
+    const exerciseTitle = () => {
+        const params = matches().at(-1)?.params;
+        if (screen().id !== "exercise" || !params) return null;
+        return (
+            findExerciseView(`${params["unit"] ?? ""}/${params["exercise"] ?? ""}`)?.title ?? null
+        );
+    };
     let main: HTMLElement | undefined;
 
     const focusHeading = () => {
@@ -42,7 +49,7 @@ export function Shell(props: RouteSectionProps) {
     };
 
     createEffect(() => {
-        document.title = `${ownTitle() ?? screen().label} · Cellwise`;
+        document.title = `${exerciseTitle() ?? screen().label} · Cellwise`;
     });
 
     // Every move to a new screen starts at the top, with focus on its heading.

@@ -4,6 +4,7 @@ import type { Os } from "./keys";
 import { isLive } from "./pending";
 import { FIXED_NOW, personaProgress, settings, STORAGE } from "./progress";
 import type { CatalogOutline, LocalProgress, Persona } from "./progress";
+import { API_ROUTES } from "./routes";
 import { signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
 
 const SEEDED = "cellwise.e2e.seeded";
@@ -17,7 +18,12 @@ const SEEDED = "cellwise.e2e.seeded";
 export async function proWhenGated(page: Page): Promise<void> {
     if (!isLive("BILL-GATE") && !isLive("API-CONTENT")) return;
     await page.context().setExtraHTTPHeaders({ [TEST_HEADERS.now]: FIXED_NOW.toISOString() });
-    await signInAs(page.request, testEmail(base.info(), "pro"), { plan: "pro" });
+    // The account starts with this device's keyboard, as one made on it would.
+    const mac = await page.evaluate(() => navigator.userAgent.includes("Mac"));
+    await signInAs(page.request, testEmail(base.info(), "pro"), {
+        plan: "pro",
+        keyboard: mac ? "mac" : "windows",
+    });
 }
 
 /**
@@ -107,6 +113,13 @@ export const test = base.extend<Fixtures & Options>({
     setKeyboard: async ({ page }, use) => {
         await use(async (os) => {
             await seedStorage(page, { [STORAGE.settings]: JSON.stringify(settings(os)) });
+            // Signed in as Pro (proWhenGated), the account's keyboard is the one that applies.
+            const res = await page.request.patch(API_ROUTES.me, {
+                data: { keyboard: os === "mac" ? "mac" : "windows" },
+                failOnStatusCode: false,
+            });
+            if (![200, 401, 404, 503].includes(res.status()))
+                throw new Error(`Setting the account keyboard answered ${String(res.status())}`);
         });
     },
     seedRandom: async ({ page }, use) => {

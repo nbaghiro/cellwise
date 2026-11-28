@@ -6,6 +6,7 @@ import { BillingPage, UpgradeDialog } from "./billing";
 import { devRoutes } from "./dev/routes";
 import { Badges } from "./screens/badges";
 import { Course } from "./screens/course";
+import { ExerciseLoadFailed } from "./screens/load-failed";
 import { Library } from "./screens/library";
 import { NotFound } from "./screens/not-found";
 import { Profile } from "./screens/profile";
@@ -13,6 +14,11 @@ import { PublicProfile } from "./screens/public-profile";
 import { Reference } from "./screens/reference";
 import { Unit } from "./screens/unit";
 import { Shell } from "./shell/shell";
+
+// A failed load, or one cut short by moving on, shows its own screen instead of throwing.
+const ExercisePage = lazy(() =>
+    import("./player/exercise-page").catch(() => ({ default: ExerciseLoadFailed })),
+);
 
 /** The shell, with the upgrade dialog every screen can open. */
 const Root = (props: RouteSectionProps) => (
@@ -31,7 +37,7 @@ export function App() {
             <Route
                 path="/exercise/:unit/:exercise"
                 info={{ screen: "exercise" }}
-                component={lazy(() => import("./player/exercise-page"))}
+                component={ExercisePage}
             />
             <Route path="/badges" info={{ screen: "badges" }} component={Badges} />
             <Route path="/reference/:fn?" info={{ screen: "reference" }} component={Reference} />

@@ -21,7 +21,7 @@ import { SheetGrid } from "./grid";
 import type { Os } from "./keys";
 import { emptyProgress, FIXED_NOW, personaProgress, STORAGE } from "./progress";
 import type { CatalogOutline, Completion, LocalProgress, Persona } from "./progress";
-import { APP_ROUTES } from "./routes";
+import { API_ROUTES, APP_ROUTES } from "./routes";
 import { item, tid } from "./testid";
 
 /** The model exercise: Formulas, exercise 5, five steps (reference lesson "lock-it"). */
@@ -255,6 +255,39 @@ export async function readRaw(page: Page, key: string): Promise<string | null> {
 export async function readProgress(page: Page): Promise<LocalProgress | null> {
     const raw = await readRaw(page, STORAGE.progress);
     return raw === null ? null : (JSON.parse(raw) as LocalProgress);
+}
+
+/**
+ * The learner's progress wherever the app keeps it: the account's once a session is signed in
+ * (as proWhenGated does), otherwise browser storage. Waits for the account to hold the exercise
+ * when one is named, since the app syncs in the background.
+ */
+export async function learnerProgress(page: Page, waitFor?: string): Promise<LocalProgress | null> {
+    const res = await page.request.get(API_ROUTES.progress, { failOnStatusCode: false });
+    if (res.status() !== 200) return readProgress(page);
+    const iso = (at: string) => new Date(at).toISOString().replace(".000Z", "Z");
+    const read = async (): Promise<LocalProgress> => {
+        const rows = (await (await page.request.get(API_ROUTES.progress)).json()) as {
+            exerciseId: string;
+            openedAt: string | null;
+            finishedAt: string | null;
+        }[];
+        const out: LocalProgress = { version: 1, started: {}, done: {} };
+        for (const row of rows) {
+            if (row.finishedAt) out.done[row.exerciseId] = { finishedAt: iso(row.finishedAt) };
+            else if (row.openedAt) out.started[row.exerciseId] = iso(row.openedAt);
+        }
+        return out;
+    };
+    if (waitFor) {
+        await expect
+            .poll(async () => {
+                const p = await read();
+                return waitFor in p.started || waitFor in p.done;
+            })
+            .toBe(true);
+    }
+    return read();
 }
 
 export const player = (page: Page): Locator => tid(page, PLAYER.root);

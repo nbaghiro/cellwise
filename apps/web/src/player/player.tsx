@@ -32,7 +32,7 @@ import {
 } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { keyboard } from "../state";
-import { PLAYER } from "../testids";
+import { ERROR, PLAYER } from "../testids";
 import { Svg } from "../ui/svg";
 import { FooterMenu } from "./footer-menu";
 import { loadView } from "./format-view";
@@ -84,15 +84,23 @@ interface Loaded {
 }
 
 export function Player(props: PlayerProps) {
+    // A format that doesn't arrive, such as when the connection drops or the page is left
+    // mid-load, ends in a message rather than an uncaught error.
+    const [failed, setFailed] = createSignal(false);
     const [loaded] = createResource(
         () => props.exercise,
-        async (exercise): Promise<Loaded> => {
+        async (exercise): Promise<Loaded | null> => {
             const ids = [...new Set([exercise.format, ...exercise.steps.map((s) => s.format)])];
-            const registry = await props.formats.registry(ids);
-            const views = await Promise.all(
-                ids.map(async (id) => [id, await loadView(id)] as const),
-            );
-            return { registry, views: new Map(views) };
+            try {
+                const registry = await props.formats.registry(ids);
+                const views = await Promise.all(
+                    ids.map(async (id) => [id, await loadView(id)] as const),
+                );
+                return { registry, views: new Map(views) };
+            } catch {
+                setFailed(true);
+                return null;
+            }
         },
     );
     // Start over mounts a fresh run: step 1, the starting sheet, no hints and the timer at 0:00.
@@ -102,7 +110,19 @@ export function Player(props: PlayerProps) {
         return l ? { l, n: run() } : null;
     });
     return (
-        <Show when={runs()} fallback={<div class="player-loading">Loading the exercise</div>} keyed>
+        <Show
+            when={runs()}
+            fallback={
+                failed() ? (
+                    <p class="player-loading" data-testid={ERROR.root}>
+                        This exercise couldn't be loaded. Reload the page to try again.
+                    </p>
+                ) : (
+                    <div class="player-loading">Loading the exercise</div>
+                )
+            }
+            keyed
+        >
             {(r) => <Run {...props} loaded={r.l} restart={() => setRun(r.n + 1)} />}
         </Show>
     );
