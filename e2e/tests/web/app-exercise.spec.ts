@@ -95,7 +95,7 @@ surface("APP-EXERCISE", () => {
         await openExercise(page, LOCK.id);
         await sheet(page).enter("D2", "=B2+C2");
         await expect(feedback(page)).toHaveAttribute(ATTR.state, "live");
-        await expect(feedback(page)).toContainText("D2 shows 16.");
+        await expect(feedback(page)).toContainText("D2 shows $16.50.");
         await expect(primary(page)).not.toHaveText(/Continue|Finish/);
     });
 
@@ -218,7 +218,7 @@ surface("APP-EXERCISE", () => {
                 y: document.documentElement.scrollHeight > window.innerHeight,
             }));
             expect(scroll.x, "no sideways page scroll").toBe(false);
-            const inner = await g.body.evaluate((el) => el.scrollHeight > el.clientHeight);
+            const inner = await g.viewport.evaluate((el) => el.scrollHeight > el.clientHeight);
             expect(scroll.y && inner, "no double scrollbars").toBe(false);
         }
     });
@@ -303,7 +303,7 @@ surface("APP-EXERCISE", () => {
         await primary(page).click();
         const g = sheet(page);
         await g.enter("D3", "5");
-        await g.expectValue("D3", "5");
+        await g.expectValue("D3", "$5.00");
         await tid(page, PLAYER.footer)
             .getByRole("button", { name: /more|menu/i })
             .click();

@@ -309,3 +309,20 @@ export const REFERENCE = {
     /** With ATTR.exercise. */
     practiseItem: "reference-practise-item",
 } as const;
+
+export const DONE = {
+    root: "done",
+    badge: "done-badge",
+    /** Each particle of the burst over the badge, on a fresh finish only. */
+    burst: "done-burst",
+    kicker: "done-kicker",
+    title: "done-title",
+    note: "done-note",
+    time: "done-time",
+    hints: "done-hints",
+    unitProgress: "done-unit-progress",
+    unitBadge: "done-unit-badge",
+    /** With ATTR.course. */
+    courseBadge: "done-course-badge",
+    next: "done-next",
+} as const;

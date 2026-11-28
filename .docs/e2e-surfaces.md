@@ -608,7 +608,7 @@ on exercises with several steps (`build-plan.md` decision 4).
 | APP-STEPSTRIP-04 | Pass step 1, continue                       | Step 1 shows a check and `data-state="done"`; step 2 "now"                                   |
 | APP-STEPSTRIP-05 | Click a future step in the strip            | Nothing happens: steps run in order inside an exercise                                       |
 | APP-STEPSTRIP-06 | Collapse, reload, reopen                    | The strip's open or closed choice is remembered in this browser                              |
-| APP-STEPSTRIP-07 | Keyboard: Tab to the toggle, press Enter    | Strip expands; Space collapses it again                                                      |
+| APP-STEPSTRIP-07 | Keyboard: from the close button, Tab to the toggle, press Enter (focus opens in the grid, where Tab moves between cells) | Strip expands; Space collapses it again |
 
 ### APP-HINTS
 

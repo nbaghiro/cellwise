@@ -1,4 +1,5 @@
 import { Route, Router } from "@solidjs/router";
+import { lazy } from "solid-js";
 import { devRoutes } from "./dev/routes";
 import type { ScreenId } from "./screens";
 import { Course } from "./screens/course";
@@ -19,7 +20,11 @@ export function App() {
             <Route path="/" info={{ screen: "library" }} component={Library} />
             <Route path="/course/:course" info={{ screen: "course" }} component={Course} />
             <Route path="/unit/:unit" info={{ screen: "unit" }} component={Unit} />
-            {screen("/exercise/:unit/:exercise", "exercise")}
+            <Route
+                path="/exercise/:unit/:exercise"
+                info={{ screen: "exercise" }}
+                component={lazy(() => import("./player/exercise-page"))}
+            />
             {screen("/badges", "badges")}
             <Route path="/reference/:fn?" info={{ screen: "reference" }} component={Reference} />
             {screen("/profile", "profile")}

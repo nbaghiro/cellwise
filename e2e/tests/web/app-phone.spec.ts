@@ -225,7 +225,7 @@ test.describe("APP-PHONE The app at phone width", () => {
         await g.ready();
         const box = await g.root.boundingBox();
         expect(box?.height ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(portrait.width);
-        const scrolls = await g.body.evaluate((el) => {
+        const scrolls = await g.viewport.evaluate((el) => {
             const style = getComputedStyle(el);
             return /(auto|scroll)/.test(style.overflowY) || /(auto|scroll)/.test(style.overflow);
         });
