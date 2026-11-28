@@ -1,0 +1,59 @@
+.fmt-exam-task {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 760px;
+    width: 100%;
+}
+.exam-objective {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+}
+.exam-objective svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+.exam-note {
+    margin: 0;
+    color: var(--ink2);
+    font-size: 13px;
+}
+.exam-sheet {
+    align-self: flex-start;
+    max-width: 100%;
+}
+.exam-sheet .cw-scroll {
+    max-height: 320px;
+}
+.exam-sheet.frozen .cw-table tbody tr:first-child td,
+.exam-sheet.frozen .cw-table tbody tr:first-child th {
+    position: sticky;
+    top: 24px;
+    z-index: 1;
+    box-shadow: inset 0 -2px 0 var(--ink2);
+}
+.exam-sheet.frozen .cw-table tbody tr:first-child td {
+    background: var(--panel);
+}
+.exam-sheet.frozen .cw-table tbody tr:first-child th {
+    z-index: 3;
+}
+.exam-chart {
+    max-width: 480px;
+    margin: 0;
+    padding: 14px 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.exam-chart figcaption {
+    margin-bottom: 6px;
+    color: var(--ink2);
+    font-size: 12px;
+    font-weight: 700;
+}
