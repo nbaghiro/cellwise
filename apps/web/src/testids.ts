@@ -14,6 +14,7 @@ export const SHELL = {
     rail: "shell-rail",
     railTab: "shell-rail-tab",
     screen: "shell-screen",
+    toast: "shell-toast",
 } as const;
 
 export const NOTFOUND = {
@@ -193,6 +194,7 @@ export const FMT = {
 
 /** Data attributes beside a test id, from ATTR in the contract. */
 export const ATTR = {
+    value: "data-value",
     unit: "data-unit",
     exercise: "data-exercise",
     course: "data-course",
@@ -207,4 +209,62 @@ export const BADGE = {
     /** Small exercise badges in a row, one per exercise, with ATTR.exercise and ATTR.state. */
     row: "badge-row",
     rowItem: "badge-row-item",
+} as const;
+
+export const BADGES = {
+    root: "badges",
+    tallyExercise: "badges-tally-exercise",
+    tallyUnit: "badges-tally-unit",
+    tallyCourse: "badges-tally-course",
+    recent: "badges-recent",
+    recentItem: "badges-recent-item",
+    recentEmpty: "badges-recent-empty",
+    courses: "badges-courses",
+    /** With ATTR.course. */
+    courseItem: "badges-course-item",
+    units: "badges-units",
+    /** With ATTR.unit. */
+    unitItem: "badges-unit-item",
+    /** Segments with ATTR.value: "all" | "earned" | "missing". */
+    wallFilter: "badges-wall-filter",
+    wallFilterOption: "badges-wall-filter-option",
+    wall: "badges-wall",
+    /** With ATTR.unit. */
+    wallUnit: "badges-wall-unit",
+    /** With ATTR.exercise and ATTR.state. */
+    wallItem: "badges-wall-item",
+} as const;
+
+export const PROFILE = {
+    root: "profile",
+    name: "profile-name",
+    handle: "profile-handle",
+    countExercise: "profile-count-exercise",
+    countUnit: "profile-count-unit",
+    countCourse: "profile-count-course",
+    pinned: "profile-pinned",
+    pinnedItem: "profile-pinned-item",
+    byUnit: "profile-by-unit",
+    /** With ATTR.unit. */
+    byUnitItem: "profile-by-unit-item",
+    recent: "profile-recent",
+    shareLink: "profile-share-link",
+} as const;
+
+export const SETTINGS = {
+    root: "settings",
+    name: "settings-name",
+    /** Segments with ATTR.value: "mac" | "win". */
+    keyboard: "settings-keyboard",
+    keyboardOption: "settings-keyboard-option",
+    publicProfile: "settings-public-profile",
+    plan: "settings-plan",
+    manageBilling: "settings-manage-billing",
+    signOut: "settings-sign-out",
+    deleteAccount: "settings-delete-account",
+    deleteConfirm: "settings-delete-confirm",
+} as const;
+
+export const ACCOUNT = {
+    publicProfile: "account-public-profile",
 } as const;

@@ -1,0 +1,28 @@
+.toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 200;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: var(--r);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 14px;
+    box-shadow: var(--shadow-lg);
+    transition: opacity 0.3s;
+}
+.toast.out {
+    opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        transition: none;
+    }
+}
