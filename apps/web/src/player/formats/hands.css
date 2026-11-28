@@ -268,13 +268,17 @@
     gap: 14px;
 }
 .format-split {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 22px;
-    align-items: flex-start;
+    align-items: stretch;
+}
+@media (max-width: 1250px) {
+    .format-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 .format-pane {
-    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
     gap: 8px;

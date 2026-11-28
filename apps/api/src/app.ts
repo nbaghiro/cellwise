@@ -19,7 +19,7 @@ export interface ErrorContext {
 export interface AppDeps {
     config: Config;
     /** Absent when the API runs without a database. */
-    db: { ping: () => Promise<void> } | null;
+    db: { ping: () => Promise<void>; applied?: () => Promise<string[]> } | null;
     /** Sends an unhandled error to error tracking. */
     report: (err: unknown, context: ErrorContext) => void;
     log: Log;
@@ -62,7 +62,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     });
 
     app.get("/health", async (c) => {
-        const db = await checkDb(deps);
+        const db = faulted(deps, c.req.header(TEST_FAULT)) ? "down" : await checkDb(deps);
         const body: Health = { ok: db !== "down", db };
         return c.json(body, body.ok ? 200 : 503);
     });
@@ -71,6 +71,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     app.route("/api/v1/progress", progress);
     app.route("/api/v1/badges", badges);
     app.route("/api/v1/billing", billing);
+    if (deps.config.standIns) app.route("/api/v1/test", testRoutes(deps));
 
     app.notFound((c) => sendFailure(c, new ApiFailure(404, "not_found")));
 
@@ -89,6 +90,22 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
     });
 
     return app;
+}
+
+const TEST_FAULT = "X-Cellwise-Test-Fault";
+
+/** With stand-ins on, a request can ask to see the database as down. */
+function faulted({ config }: AppDeps, fault: string | undefined): boolean {
+    return config.standIns && fault === "db";
+}
+
+/** Routes the e2e suite reads, served only with stand-ins on. */
+function testRoutes(deps: AppDeps) {
+    return new Hono().get("/db", async (c) => {
+        const connected = (await checkDb(deps)) === "up";
+        const applied = connected && deps.db?.applied ? await deps.db.applied() : [];
+        return c.json({ connected, applied });
+    });
 }
 
 async function checkDb({ db, healthTimeoutMs }: AppDeps): Promise<DbStatus> {

@@ -133,6 +133,8 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
                             sheet={target}
                             os={props.os}
                             readOnly
+                            pad
+                            fill
                             formulaBar={false}
                             statusBar={false}
                             onReady={(g) => {
@@ -189,6 +191,8 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
                             sheet={sheet}
                             os={props.os}
                             marks={marks()}
+                            pad
+                            fill
                             {...(step.start ? { start: step.start } : {})}
                             onReady={(g) => {
                                 setGrid(g);

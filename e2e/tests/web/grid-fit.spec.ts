@@ -72,8 +72,9 @@ surface("GRID-FIT", () => {
         const yours = new SheetGrid(tid(page, FMT.format.yours));
         await target.ready();
         await yours.ready();
+        // The body scrolls inside its parent, so the parent is the part of the sheet on screen.
         const bottom = async (grid: SheetGrid) => {
-            const box = await grid.body.boundingBox();
+            const box = await grid.body.locator("..").boundingBox();
             return (box?.y ?? 0) + (box?.height ?? 0);
         };
         await expect

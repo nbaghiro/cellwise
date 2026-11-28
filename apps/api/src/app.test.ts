@@ -44,6 +44,34 @@ describe("GET /health", () => {
     });
 });
 
+describe("the stand-in test routes", () => {
+    const standIns = loadConfig({ WEB_URL: WEB, CELLWISE_STAND_INS: "1" });
+    const db = { ping: () => Promise.resolve(), applied: () => Promise.resolve(["0000_init"]) };
+
+    it("aren't served without stand-ins", async () => {
+        const res = await app({ db }).request("/api/v1/test/db");
+        expect(res.status).toBe(404);
+        const faulted = await app({ db }).request("/health", {
+            headers: { "X-Cellwise-Test-Fault": "db" },
+        });
+        expect(faulted.status).toBe(200);
+    });
+
+    it("report the applied migrations", async () => {
+        const res = await app({ config: standIns, db }).request("/api/v1/test/db");
+        expect(await res.json()).toEqual({ connected: true, applied: ["0000_init"] });
+    });
+
+    it("let one request see the database as down", async () => {
+        const res = await app({ config: standIns, db }).request("/health", {
+            headers: { "X-Cellwise-Test-Fault": "db" },
+        });
+        expect(res.status).toBe(503);
+        expect(Health.parse(await res.json())).toEqual({ ok: false, db: "down" });
+        expect((await app({ config: standIns, db }).request("/health")).status).toBe(200);
+    });
+});
+
 describe("the /api/v1 routers", () => {
     const paths = [
         ["GET", "/api/v1/catalog"],

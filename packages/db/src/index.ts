@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { appliedMigrations } from "./migrations";
 import * as schema from "./schema";
 
+export * from "./migrations";
 export * from "./progress";
 export * from "./schema";
 export { schema };
@@ -31,6 +33,8 @@ export function createDb(
         ping: async () => {
             await db.execute(sql`select 1`);
         },
+        /** Tags of the migrations applied to this database. */
+        applied: () => appliedMigrations(db),
         close: () => client.end({ timeout: 5 }),
     };
 }

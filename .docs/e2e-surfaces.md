@@ -1114,7 +1114,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | ----------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
 | GRID-FIT-01 | Open a padded grid in a tall container                    | The sheet grows to the free height and scrolls inside itself          |
 | GRID-FIT-02 | Resize the window smaller, then larger                    | The sheet follows; the page itself doesn't scroll                     |
-| GRID-FIT-03 | Two sheets side by side (format step)                     | Both end on the same line                                             |
+| GRID-FIT-03 | Two sheets side by side (format step)                     | The visible parts of both sheets end on the same line                 |
 | GRID-FIT-04 | A compact grid (`fill: false`)                            | Sized to its data, no padding rows                                    |
 
 ### GRID-SHEETS

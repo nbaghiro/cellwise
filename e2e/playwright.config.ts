@@ -102,9 +102,14 @@ const at = (port: number) => `http://127.0.0.1:${String(port)}`;
 // project runs, unless CELLWISE_API_URL names one already running.
 if (startsLocally.api && needsApi) {
     // WEB_URL is the one origin the API sends CORS headers to.
+    // With stand-ins on, the API runs against the Postgres from docker-compose, or DATABASE_URL.
+    const standIns = process.env["CELLWISE_STAND_INS"] === "1";
+    const database =
+        process.env["DATABASE_URL"] ?? "postgres://cellwise:cellwise@127.0.0.1:8145/cellwise";
     server(`${at(PORTS.api)}/health`, "pnpm --filter @cellwise/api dev", {
         PORT: String(PORTS.api),
         WEB_URL: URLS.web,
+        ...(standIns ? { DATABASE_URL: database } : {}),
     });
 }
 if (startsLocally.web && needs.web) {

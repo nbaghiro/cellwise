@@ -14,6 +14,8 @@ const EnvSchema = z.object({
     WEB_URL: optional(z.url({ protocol: /^https?$/ })),
     SENTRY_DSN: optional(z.url()),
     SENTRY_ENVIRONMENT: optional(z.string().min(1)),
+    /** "1" serves the test routes and reads the test headers. Never in production. */
+    CELLWISE_STAND_INS: optional(z.enum(["0", "1"])),
 });
 
 export interface Config {
@@ -24,6 +26,8 @@ export interface Config {
     /** The web app's origin, the only one CORS lets through. */
     webOrigin: string;
     sentry: { dsn: string; environment: string } | null;
+    /** Test routes and headers for the e2e suite, in place of the third parties. */
+    standIns: boolean;
 }
 
 export class ConfigError extends Error {
@@ -43,6 +47,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         if (missing.length > 0) {
             throw new ConfigError(`Production needs ${missing.join(" and ")}.`);
         }
+        if (e.CELLWISE_STAND_INS === "1") {
+            throw new ConfigError("Production can't run with CELLWISE_STAND_INS.");
+        }
     }
     return {
         env: nodeEnv,
@@ -53,5 +60,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         sentry: e.SENTRY_DSN
             ? { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT ?? nodeEnv }
             : null,
+        standIns: e.CELLWISE_STAND_INS === "1",
     };
 }

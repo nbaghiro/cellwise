@@ -1,6 +1,6 @@
 # Launch QA
 
-The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Milestones M1 and M2 of the build plan are done: the app shell with its routes and not-found screen, the sheet (grid and formula engine) on its harness page, a site skeleton with the nav, footer and placeholder legal pages, and an API that answers `/health`. Everything a learner does after that (exercises, badges, accounts, billing, content) is still to be built in M3 to M8, so most tickets carry a **Not built yet** line and are tested as each milestone lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
+The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Milestones M1 to M3 of the build plan are done: the app shell with its routes and not-found screen, the sheet (grid and formula engine) on its harness page, every launch exercise format on the format harness with the content checker and the Formulas unit, a site skeleton with the nav, footer and placeholder legal pages, and an API that answers `/health` and reports its migrations. The learner's screens, badges, accounts, billing and the rest of the content are still to be built in M4 to M8, so most tickets carry a **Not built yet** line and are tested as each milestone lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
 
 This file is the ticket plan. The facts behind it are in `build-plan.md` (milestones; it wins over `implementation-plan.md`), `simplified.md` (the product rules: everything open, badges the only reward), `e2e-surfaces.md` (every surface id and journey, which this plan follows), `catalog-review.md` (the launch catalogue) and `engine-spike.md`. Where this file and one of those disagree about how something works, that document wins and this file is corrected.
 
@@ -35,9 +35,9 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 | 2. Library, courses and units | Function reference                                                       | TBD    | Manual           |
 | 3. The exercise player        | The exercise page: steps, live checks and starting over                  | TBD    | Manual           |
 | 3. The exercise player        | Hints, and Mac or Windows keys                                           | TBD    | Manual           |
-| 3. The exercise player        | Learning formats: concept, guided, predict, explore, choice and assemble | TBD    | Manual           |
-| 3. The exercise player        | Hands-on formats: fix, challenge, format, clean, chart and pivot         | TBD    | Manual           |
-| 3. The exercise player        | Drills, task runs, cases and exam tasks                                  | TBD    | Manual           |
+| 3. The exercise player        | Learning formats: concept, guided, predict, explore, choice and assemble | TBD    | Partly automated |
+| 3. The exercise player        | Hands-on formats: fix, challenge, format, clean, chart and pivot         | TBD    | Partly automated |
+| 3. The exercise player        | Drills, task runs, cases and exam tasks                                  | TBD    | Partly automated |
 | 4. The sheet                  | Selecting, typing and pointing in the sheet                              | TBD    | Partly automated |
 | 4. The sheet                  | Excel keys, fill, copy and paste, and undo                               | TBD    | Partly automated |
 | 4. The sheet                  | The formula engine: functions, spill, names and sheets                   | TBD    | Partly automated |
@@ -50,7 +50,7 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 | 7. Marketing site             | Home page: hero sheet, app preview and How it works                      | TBD    | Partly automated |
 | 7. Marketing site             | The try-it exercise and links into the app                               | TBD    | Manual           |
 | 7. Marketing site             | Pricing, unit pages, legal pages and search                              | TBD    | Manual           |
-| 8. Content quality            | The Formulas model unit and the content checker                          | TBD    | Manual           |
+| 8. Content quality            | The Formulas model unit and the content checker                          | TBD    | Partly automated |
 | 8. Content quality            | Every launch unit, played through and read                               | TBD    | Manual           |
 | 9. Platform and launch        | The API, and the app when it's slow or down                              | TBD    | Partly automated |
 | 9. Platform and launch        | Accessibility, phones and other browsers                                 | TBD    | Partly automated |
@@ -482,10 +482,10 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Where to test**
 
-- **Local:** `pnpm dev`. Open http://localhost:8142/exercise/formulas/lock-it-with-dollar. Until M4, formats play one at a time on the harness at `/dev/formats/<format>`, which M3 adds.
+- **Local:** `pnpm dev`. Open http://localhost:8142/exercise/formulas/lock-it-with-dollar. Until M4, formats play one at a time on the harness at `/dev/formats/<format>`.
 - **Production:** Not deployed yet. Once it is, the production app.
 
-**Not built yet:** the player and the page (M3 and M4). `packages/exercises` holds only a type for cell expectations, the exercise route renders a placeholder, and there's no `/dev/formats` harness yet. The layout follows build-plan decision 4: B, with C's step list as a collapsible strip.
+**Not built yet:** the page (M4). The player and every format are built and play on the harness at `/dev/formats/<format>`, but the exercise route renders a placeholder. The layout follows build-plan decision 4: B, with C's step list as a collapsible strip.
 
 **QA steps**
 
@@ -583,10 +583,10 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Where to test**
 
-- **Local:** `pnpm dev`. Open each format's sample at http://localhost:8142/dev/formats/<format> once M3 adds the harness, and through a real exercise once M4 lands.
+- **Local:** `pnpm dev`. Open each format's sample at http://localhost:8142/dev/formats/<format>, and through a real exercise once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app (the harness isn't in production builds).
 
-**Not built yet:** every format (M3). The references are the step types in `.scratchpad/simple/lt-learn.js`.
+**Not built yet:** the formats inside a real exercise page (M4). Every format here plays on the harness; the references are the step types in `.scratchpad/simple/lt-learn.js`.
 
 **QA steps**
 
@@ -615,17 +615,18 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Automated by**
 
-- `e2e: web/fmt-concept.spec.ts › FMT-CONCEPT-01 to FMT-CONCEPT-03` (pending)
-- `e2e: web/fmt-guided.spec.ts › FMT-GUIDED-01 to FMT-GUIDED-06` (pending)
-- `e2e: web/fmt-predict.spec.ts › FMT-PREDICT-01 to FMT-PREDICT-07` (pending)
-- `e2e: web/fmt-explore.spec.ts › FMT-EXPLORE-01 to FMT-EXPLORE-06` (pending)
-- `e2e: web/fmt-choice.spec.ts › FMT-CHOICE-01 to FMT-CHOICE-04` (pending)
-- `e2e: web/fmt-assemble.spec.ts › FMT-ASSEMBLE-01 to FMT-ASSEMBLE-09` (pending)
+- `e2e: web/fmt-concept.spec.ts › FMT-CONCEPT-01 to FMT-CONCEPT-03`
+- `e2e: web/fmt-guided.spec.ts › FMT-GUIDED-01 to FMT-GUIDED-06`
+- `e2e: web/fmt-predict.spec.ts › FMT-PREDICT-01 to FMT-PREDICT-07`
+- `e2e: web/fmt-explore.spec.ts › FMT-EXPLORE-01 to FMT-EXPLORE-06`
+- `e2e: web/fmt-choice.spec.ts › FMT-CHOICE-01 to FMT-CHOICE-04`
+- `e2e: web/fmt-assemble.spec.ts › FMT-ASSEMBLE-01 to FMT-ASSEMBLE-09`
 - `e2e: visual/vis-formats.spec.ts › VIS-FORMATS-01 and VIS-FORMATS-02` (pending)
+- `unit: packages/exercises/src/learn-formats.test.ts`, `unit: packages/exercises/src/core/session.test.ts`
 
 **To automate**
 
-- Unit tests for each format's check in `packages/exercises`, alongside the journeys.
+- Approving the VIS-FORMATS baselines from CI's Linux Chromium, against `.scratchpad/simple`.
 
 **Depends on:** Nothing
 
@@ -636,10 +637,10 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Where to test**
 
-- **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format> once M3 adds the harness, and through real exercises once M4 lands.
+- **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format>, and through real exercises once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app.
 
-**Not built yet:** every format (M3). The references are the step types in `.scratchpad/simple/lt-learn.js` and `lt-skill.js`. Format to match, pivot and building a chart are marked desktop only.
+**Not built yet:** the formats inside a real exercise page and the desktop-only message on a phone (M4). The references are the step types in `.scratchpad/simple/lt-learn.js` and `lt-skill.js`. Format to match, pivot and building a chart are marked desktop only.
 
 **QA steps**
 
@@ -666,17 +667,19 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Automated by**
 
-- `e2e: web/fmt-fix.spec.ts › FMT-FIX-01 to FMT-FIX-06` (pending)
-- `e2e: web/fmt-challenge.spec.ts › FMT-CHALLENGE-01 to FMT-CHALLENGE-07` (pending)
-- `e2e: web/fmt-format.spec.ts › FMT-FORMAT-01 to FMT-FORMAT-08` (pending)
-- `e2e: web/fmt-clean.spec.ts › FMT-CLEAN-01 to FMT-CLEAN-06` (pending)
-- `e2e: web/fmt-chart.spec.ts › FMT-CHART-01 to FMT-CHART-07` (pending)
-- `e2e: web/fmt-pivot.spec.ts › FMT-PIVOT-01 to FMT-PIVOT-09` (pending)
+- `e2e: web/fmt-fix.spec.ts › FMT-FIX-01 to FMT-FIX-06`
+- `e2e: web/fmt-challenge.spec.ts › FMT-CHALLENGE-01 to FMT-CHALLENGE-07`
+- `e2e: web/fmt-format.spec.ts › FMT-FORMAT-01 to FMT-FORMAT-08`
+- `e2e: web/fmt-clean.spec.ts › FMT-CLEAN-01 to FMT-CLEAN-06`
+- `e2e: web/fmt-chart.spec.ts › FMT-CHART-01 to FMT-CHART-07`
+- `e2e: web/fmt-pivot.spec.ts › FMT-PIVOT-01 to FMT-PIVOT-09`
 - `e2e: web/app-phone.spec.ts › APP-PHONE-05` (pending)
+- `e2e: web/grid-fit.spec.ts › GRID-FIT-03`, `e2e: web/grid-fbar.spec.ts › GRID-FBAR-04`
+- `unit: packages/exercises/src/formats/tests/hands.test.ts`
 
 **To automate**
 
-- Unit tests for each format's check in `packages/exercises`.
+- Nothing beyond turning on APP-PHONE-05 with the exercise page.
 
 **Depends on:** Nothing
 
@@ -687,10 +690,10 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Where to test**
 
-- **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format> once M3 adds the harness, and through real exercises once M4 lands.
+- **Local:** `pnpm dev`. Open each sample at http://localhost:8142/dev/formats/<format>, and through real exercises once M4 lands.
 - **Production:** Not deployed yet. Once it is, an exercise of each format in the production app.
 
-**Not built yet:** all four formats (M3). Drills and runs are desktop only.
+**Not built yet:** the formats inside a real exercise page (M4), and the grid tools GRID-KEYS-20 waits on (Ctrl+Shift+L for filters). Drills and runs are desktop only.
 
 **QA steps**
 
@@ -719,15 +722,16 @@ A learner opens any exercise, works through its steps in a real sheet with the t
 
 **Automated by**
 
-- `e2e: web/fmt-drill.spec.ts › FMT-DRILL-01 to FMT-DRILL-08` (pending)
-- `e2e: web/fmt-run.spec.ts › FMT-RUN-01 to FMT-RUN-06` (pending)
-- `e2e: web/fmt-case.spec.ts › FMT-CASE-01 to FMT-CASE-06` (pending)
-- `e2e: web/fmt-examtask.spec.ts › FMT-EXAMTASK-01 to FMT-EXAMTASK-06` (pending)
-- `e2e: web/grid-keys.spec.ts › GRID-KEYS-20` (pending on FMT-DRILL)
+- `e2e: web/fmt-drill.spec.ts › FMT-DRILL-01 to FMT-DRILL-08`
+- `e2e: web/fmt-run.spec.ts › FMT-RUN-01 to FMT-RUN-06`
+- `e2e: web/fmt-case.spec.ts › FMT-CASE-01 to FMT-CASE-06`
+- `e2e: web/fmt-examtask.spec.ts › FMT-EXAMTASK-01 to FMT-EXAMTASK-06`
+- `e2e: web/grid-keys.spec.ts › GRID-KEYS-20` (pending on GRID-TOOLS)
+- `unit: packages/exercises/src/formats/tests/runs.test.ts`
 
 **To automate**
 
-- Nothing beyond turning the journeys on.
+- Nothing beyond turning on GRID-KEYS-20 with the grid tools.
 
 **Depends on:** Hints, and Mac or Windows keys
 
@@ -784,8 +788,8 @@ The sheet behaves like Excel where a learner expects it to: selecting, typing, p
 - `e2e: web/grid-select.spec.ts › GRID-SELECT-01 to GRID-SELECT-07`
 - `e2e: web/grid-edit.spec.ts › GRID-EDIT-01 to GRID-EDIT-09`
 - `e2e: web/grid-point.spec.ts › GRID-POINT-01 to GRID-POINT-06`
-- `e2e: web/grid-fbar.spec.ts › GRID-FBAR-01 to GRID-FBAR-06` (GRID-FBAR-04 pending on FMT-FORMAT)
-- `e2e: web/grid-fit.spec.ts › GRID-FIT-01 to GRID-FIT-04` (GRID-FIT-03 pending on FMT-FORMAT)
+- `e2e: web/grid-fbar.spec.ts › GRID-FBAR-01 to GRID-FBAR-06`
+- `e2e: web/grid-fit.spec.ts › GRID-FIT-01 to GRID-FIT-04`
 - `unit: packages/grid/src/model/model.test.ts`, `unit: packages/grid/src/model/engine.test.ts`
 
 **To automate**
@@ -899,10 +903,10 @@ The sheet behaves like Excel where a learner expects it to: selecting, typing, p
 
 **Where to test**
 
-- **Local:** `pnpm dev`. Open http://localhost:8142/dev/grid?fixture=orders for the grid features, and the guided and exam-task samples at `/dev/formats/<format>` for the checks once M3 adds them.
+- **Local:** `pnpm dev`. Open http://localhost:8142/dev/grid?fixture=orders for the grid features, and the sheet-checks sample at `/dev/formats/sheet-checks` for the checks once it exists.
 - **Production:** Not deployed yet. Once it is, the Tables, Conditional formatting, Data tools and Workbook setup and printing units in the production app.
 
-**Not built yet:** these grid features (M2, still to do) and their checks (M3). The engine resolves tables and structured references, but the grid doesn't draw tables, rules or the tools yet. The Tables, Conditional formatting, Data tools and Workbook setup and printing units depend on them (`catalog-review.md` section 5).
+**Not built yet:** these grid features (M2, still to do) and the sample that plays their checks. The checks themselves are built in `packages/exercises/src/checks` with unit tests. The engine resolves tables and structured references, but the grid doesn't draw tables, rules or the tools yet, the grid harness has no ribbon or dialogs, and there's no `sheet-checks` sample on the format harness. The Tables, Conditional formatting, Data tools and Workbook setup and printing units depend on them (`catalog-review.md` section 5).
 
 **QA steps**
 
@@ -931,10 +935,11 @@ The sheet behaves like Excel where a learner expects it to: selecting, typing, p
 - `e2e: web/grid-condfmt.spec.ts › GRID-CONDFMT-01 to GRID-CONDFMT-04` (pending)
 - `e2e: web/grid-tools.spec.ts › GRID-TOOLS-01 to GRID-TOOLS-09` (pending)
 - `e2e: web/fmt-sheetchecks.spec.ts › FMT-SHEETCHECKS-01 to FMT-SHEETCHECKS-12` (pending)
+- `unit: packages/exercises/src/checks/validation.test.ts`, `unit: packages/exercises/src/checks/sheet-state.test.ts`
 
 **To automate**
 
-- Unit tests for each sheet check in `packages/exercises`.
+- Turning on the four surfaces once the grid tools and the sample exist.
 
 **Depends on:** Nothing
 
@@ -1368,10 +1373,10 @@ Every launch exercise can be finished with its reference solution, refuses a typ
 
 **Where to test**
 
-- **Local:** `pnpm check` for the content checker once it exists; `pnpm dev`, then each Formulas exercise at http://localhost:8142/unit/formulas (or through the format harness before M4).
+- **Local:** `pnpm check` for the content checker; `pnpm dev`, then each Formulas exercise at http://localhost:8142/unit/formulas (or through the format harness before M4).
 - **Production:** Not deployed yet. Once it is, the Formulas unit in the production app.
 
-**Not built yet:** all of it (M3). `packages/content` holds only the exercise id format, `check:content` isn't in `pnpm check`, and no exercise is written in the repo yet. The 105 earlier exercises exist only as playground data in `.scratchpad`.
+**Not built yet:** the unit page and the completion moment (M4). The schema, the checker in `pnpm check` and the Formulas unit are built, and each Formulas exercise plays through the format harness.
 
 **QA steps**
 
@@ -1398,11 +1403,12 @@ Every launch exercise can be finished with its reference solution, refuses a typ
 
 **Automated by**
 
-- `e2e: web/content-formulas.spec.ts › CONTENT-FORMULAS-01 to CONTENT-FORMULAS-03` (pending)
+- `e2e: web/content-formulas.spec.ts › CONTENT-FORMULAS-01 to CONTENT-FORMULAS-03`
+- `check: pnpm check:content`, `unit: packages/content/src/checker.test.ts`, `unit: packages/content/src/schema.test.ts`
 
 **To automate**
 
-- `check:content` itself, as part of `pnpm check`.
+- Steps 4 and 5 through the exercise page, with CONTENT-PLAYTHROUGH once M4 lands.
 
 **Depends on:** Nothing
 
@@ -1468,7 +1474,7 @@ The surfaces around the product: the API and how the app behaves when it's slow 
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, then `pnpm dev`. The API answers at http://localhost:8143. Stop the Postgres container to test the database going down.
 - **Production:** Not deployed yet. Once it is, the production API's `/health` and the app with requests blocked in the browser's developer tools.
 
-**Not built yet:** everything past the health check and error handling (M6). Built today: `/health` reporting the database as up, skipped or down (503 when down or slow), the error shapes for invalid bodies, unknown paths and unhandled errors, request ids, CORS for the web app's origin only, Sentry reporting when `SENTRY_DSN` is set, and graceful shutdown. The `/api/v1` routes answer "not implemented"; there are no rate limits, security headers, cookies or re-check yet, and the app has no loading or API-down states.
+**Not built yet:** everything past the health check and error handling (M6). Built today: `/health` reporting the database as up, skipped or down (503 when down or slow), the stand-in test route that lists the migrations applied to the API's database, the error shapes for invalid bodies, unknown paths and unhandled errors, request ids, CORS for the web app's origin only, Sentry reporting when `SENTRY_DSN` is set, and graceful shutdown. The `/api/v1` routes answer "not implemented"; there are no rate limits, security headers, cookies or re-check yet, and the app has no loading or API-down states.
 
 **QA steps**
 
@@ -1499,11 +1505,11 @@ The surfaces around the product: the API and how the app behaves when it's slow 
 
 **Automated by**
 
-- `e2e: api/api-health.spec.ts › API-HEALTH-01` (API-HEALTH-02 pending on API-DB)
-- `unit: apps/api/src/app.test.ts › GET /health`, `› the /api/v1 routers`, `› errors`, `› request ids`, `› CORS`
+- `e2e: api/api-health.spec.ts › API-HEALTH-01 and API-HEALTH-02`
+- `unit: apps/api/src/app.test.ts › GET /health`, `› the stand-in test routes`, `› the /api/v1 routers`, `› errors`, `› request ids`, `› CORS`
 - `unit: apps/api/src/shutdown.test.ts › createShutdown`
 - `unit: apps/api/src/config.test.ts`, `unit: packages/contract/src/contract.test.ts`
-- `e2e: api/api-db.spec.ts › API-DB-01` (pending)
+- `e2e: api/api-db.spec.ts › API-DB-01`
 - `e2e: api/api-content.spec.ts › API-CONTENT-01 to API-CONTENT-03, API-CONTENT-06 and API-CONTENT-07` (pending)
 - `e2e: api/api-errors.spec.ts › API-ERRORS-01 to API-ERRORS-04` (pending)
 - `e2e: api/api-security.spec.ts › API-SECURITY-01 to API-SECURITY-04` (pending)

@@ -17,6 +17,8 @@ export interface SheetViewProps {
     readonly formulaBar?: boolean;
     readonly statusBar?: boolean;
     readonly fill?: boolean;
+    /** Pads the sheet to the size of a real one, so it can fill the room it is given. */
+    readonly pad?: boolean;
     readonly onEvent?: (event: GridEvent, grid: Grid) => void;
     readonly onReady?: (grid: Grid) => void;
 }
@@ -42,7 +44,7 @@ export function SheetView(props: SheetViewProps) {
         const options: GridOptions = {
             workbook: sheet,
             os: props.os,
-            pad: false,
+            pad: props.pad ?? false,
             fill: props.fill ?? false,
             ...(spec.rows ? { rows: spec.rows } : {}),
             ...(spec.cols ? { cols: spec.cols } : {}),

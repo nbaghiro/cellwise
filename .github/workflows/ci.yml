@@ -47,6 +47,18 @@ jobs:
     e2e:
         if: ${{ !inputs.update-baselines }}
         runs-on: ubuntu-latest
+        # The API runs against this database, with stand-ins for auth, Stripe and Sentry.
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_USER: cellwise
+                    POSTGRES_PASSWORD: cellwise
+                    POSTGRES_DB: cellwise
+                ports: ["8145:5432"]
+                options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+        env:
+            CELLWISE_STAND_INS: "1"
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4
@@ -56,6 +68,8 @@ jobs:
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm --filter @cellwise/e2e exec playwright install --with-deps chromium webkit firefox
+            - run: pnpm db:migrate
+            - run: pnpm db:seed
             - run: pnpm e2e
             - uses: actions/upload-artifact@v4
               if: failure()

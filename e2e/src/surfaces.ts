@@ -83,7 +83,7 @@ export const SURFACES = {
     "FMT-CHALLENGE": s("format", "M3", "Formula challenge, re-run with changed inputs", true),
     "FMT-ASSEMBLE": s("format", "M3", "Assemble a formula from tokens", true),
     "FMT-CHOICE": s("format", "M3", "Choice between cards", true),
-    "FMT-FORMAT": s("format", "M3", "Format to match a target sheet"),
+    "FMT-FORMAT": s("format", "M3", "Format to match a target sheet", true),
     "FMT-CLEAN": s("format", "M3", "Clean the data, with Flash Fill", true),
     "FMT-CHART": s("format", "M3", "Chart it: pick a chart, or select and insert one", true),
     "FMT-PIVOT": s("format", "M3", "Pivot it: build a PivotTable and read the answer", true),
@@ -160,7 +160,7 @@ export const SURFACES = {
     "SITE-PHONE": s("site", "M7", "The site at phone width"),
 
     "API-HEALTH": s("api", "M1", "Health check", true),
-    "API-DB": s("api", "M6", "Database connection and its health"),
+    "API-DB": s("api", "M6", "Database connection and its health", true),
     "API-CONTENT": s("api", "M6", "Catalogue and exercise delivery, gated by plan"),
     "API-ME": s("api", "M6", "Current account and settings"),
     "API-PROGRESS": s("api", "M6", "Opens, finishes and the merge"),
