@@ -5,6 +5,7 @@ export const GRID = {
     nameBox: "grid-name-box",
     formulaInput: "grid-formula-input",
     body: "grid-body",
+    viewport: "grid-viewport",
     colHeader: "grid-col-header",
     rowHeader: "grid-row-header",
     cell: "grid-cell",

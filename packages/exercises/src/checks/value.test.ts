@@ -54,6 +54,16 @@ describe("the value check", () => {
         expect(text(r)).toContain("D2 holds a typed value.");
     });
 
+    it("rejects a constant written as a formula", () => {
+        const sheet = order();
+        sheet.setInput("Sheet1", "D2", "=54");
+        const r = evaluateCheck({ ...subtotal, changes: [] }, { sheet });
+        expect(r.ok ? "" : r.reason).toBe("typed");
+        sheet.setInput("Sheet1", "D2", "=4.5*12");
+        const sum = evaluateCheck({ ...subtotal, changes: [] }, { sheet });
+        expect(sum.ok ? "" : sum.reason).toBe("typed");
+    });
+
     it("passes the right formula and marks its cells", () => {
         const sheet = order();
         sheet.setInput("Sheet1", "D2", "=B2*C2");

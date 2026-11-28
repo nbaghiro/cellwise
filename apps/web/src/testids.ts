@@ -74,7 +74,13 @@ export const RIBBON = {
 
 /** Format-specific regions inside PLAYER.stage. */
 export const FMT = {
-    concept: { root: "fmt-concept", example: "fmt-concept-example" },
+    concept: {
+        root: "fmt-concept",
+        example: "fmt-concept-example",
+        formula: "fmt-concept-formula",
+        value: "fmt-concept-value",
+        note: "fmt-concept-note",
+    },
     guided: { root: "fmt-guided", pointHint: "fmt-guided-point-hint" },
     predict: {
         root: "fmt-predict",

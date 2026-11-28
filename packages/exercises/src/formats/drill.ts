@@ -50,9 +50,18 @@ export function isReserved(chord: string): boolean {
     return RESERVED.some((re) => re.test(chord));
 }
 
+/**
+ * Shortcuts the grid doesn't act on yet. A drill never asks for one, so the keys it teaches always
+ * do something in the sheet.
+ */
+const NOT_IN_GRID: ReadonlySet<ShortcutId> = new Set(["toggleFilter"]);
+
+export const inGrid = (item: DrillItem): boolean => !NOT_IN_GRID.has(item.shortcut);
+
+/** The step's items, or the first five, leaving out shortcuts the grid doesn't handle. */
 export function drillItems(step: DrillStep): DrillItem[] {
-    if (!step.items) return DRILL_ITEMS.slice(0, 5);
-    return step.items.flatMap((id) => DRILL_ITEMS.find((x) => x.id === id) ?? []);
+    if (!step.items) return DRILL_ITEMS.filter(inGrid).slice(0, 5);
+    return step.items.flatMap((id) => DRILL_ITEMS.find((x) => x.id === id) ?? []).filter(inGrid);
 }
 
 export interface DrillHistoryEntry {
@@ -242,6 +251,9 @@ const drill = defineFormat<DrillStep>({
         const problems: string[] = [];
         for (const id of step.items ?? [])
             if (!DRILL_ITEMS.some((x) => x.id === id)) problems.push(`No drill item called ${id}`);
+        for (const x of DRILL_ITEMS)
+            if (step.items?.includes(x.id) && !inGrid(x))
+                problems.push(`The grid doesn't handle ${x.id} yet, so a drill can't ask for it`);
         for (const os of ["win", "mac"] as const) {
             if (!drillQueue(step, os).length)
                 problems.push(`Every shortcut in the drill is kept by the browser on ${os}`);

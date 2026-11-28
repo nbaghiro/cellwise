@@ -271,12 +271,19 @@ export function checkExercise(
             }));
             const exportedStep = steps[i];
             if (exportedStep) steps[i] = { ...exportedStep, checksFormulas: true, typedValues };
-            problems.push(
-                ...probeTyped(entry, i, typedValues, options).map((message) => ({
-                    where,
-                    message,
-                })),
-            );
+            // The same values written as constant formulas, such as "=18.2", must fail too.
+            const asFormulas = typed.map((cell) => ({
+                do: "enter" as const,
+                cell,
+                text: constantFormula(after.value(cell)),
+            }));
+            const found = [
+                ...probeTyped(entry, i, typedValues, options),
+                ...probeTyped(entry, i, asFormulas, options).map((m) =>
+                    m.replace("Typed values", "Constant formulas"),
+                ),
+            ];
+            problems.push(...[...new Set(found)].map((message) => ({ where, message })));
         }
         session.next();
     }
@@ -337,6 +344,11 @@ function typedCells(step: StepBase, before: ExerciseSheet, after: ExerciseSheet)
 
 const readsValues = (c: Check): c is Extract<Check, { kind: "value" | "formula" }> =>
     c.kind === "value" || c.kind === "formula";
+
+function constantFormula(value: Parameters<typeof valueText>[0]): string {
+    if (typeof value === "string") return `="${value.replace(/"/g, '""')}"`;
+    return `=${valueText(value)}`;
+}
 
 /** Opens the exercise at a step, types the values, presses Check, then plays the solution. */
 function probeTyped(

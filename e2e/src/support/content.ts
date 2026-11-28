@@ -110,12 +110,32 @@ export async function atStep(page: Page, index: number): Promise<void> {
     );
 }
 
+/** Waits two animation frames, after any edit and the live check it starts have been applied. */
+export async function settle(page: Page): Promise<void> {
+    await page.evaluate(
+        () =>
+            new Promise<void>((done) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        done();
+                    });
+                });
+            }),
+    );
+}
+
 /** Plays one step from its solution and checks it passes. Leaves the step ready to continue. */
 export async function solveStep(page: Page, step: ExportedStep, os: Os): Promise<void> {
     for (const action of step.solution) await act(page, action, os);
     if (!step.checked) return;
     const feedback = tid(page, PLAYER.feedback);
-    if ((await feedback.getAttribute(ATTR.state)) !== "ok") await tid(page, PLAYER.primary).click();
+    // Live checks run on the microtask after an edit, so two frames later the state is final and
+    // a click on primary can only be Check, never a Continue that skips the step.
+    await settle(page);
+    if ((await feedback.getAttribute(ATTR.state)) !== "ok") {
+        await expect(tid(page, PLAYER.primary)).toHaveText(/check/i);
+        await tid(page, PLAYER.primary).click();
+    }
     await expect(feedback).toHaveAttribute(ATTR.state, "ok");
 }
 

@@ -44,6 +44,8 @@ export interface SheetSpec {
     readonly formats?: Readonly<Record<string, CellFormat>>;
     /** Defined names: { TaxRate: "Sheet1!$G$1" }, or a range on the first sheet such as "C2:C10". */
     readonly names?: Readonly<Record<string, string>>;
+    /** Names scoped to one sheet, by sheet: { Inputs: { Rate: "Inputs!$B$2" } }. */
+    readonly sheetNames?: Readonly<Record<string, Readonly<Record<string, string>>>>;
     readonly tables?: readonly TableSpec[];
     /** Hidden rows by sheet, numbered from 1. */
     readonly hidden?: Readonly<Record<string, readonly number[]>>;
@@ -133,6 +135,9 @@ export class ExerciseSheet implements WorkbookPort {
         const first = pages[0]?.name ?? DEFAULT_SHEET;
         for (const [name, target] of Object.entries(spec.names ?? {}))
             this.inner.engine.defineName(name, nameTarget(target, first));
+        for (const [scope, local] of Object.entries(spec.sheetNames ?? {}))
+            for (const [name, target] of Object.entries(local))
+                this.inner.engine.defineName(name, nameTarget(target, scope), scope);
         for (const t of spec.tables ?? [])
             this.inner.engine.addTable(t.name, t.sheet ?? first, t.range, {
                 totals: t.totals ?? false,
@@ -299,7 +304,11 @@ export class ExerciseSheet implements WorkbookPort {
             return { name, cells, formats };
         });
         const names: Record<string, string> = {};
-        for (const n of this.engine.listNames()) if (n.scope === null) names[n.name] = n.refersTo;
+        const sheetNames: Record<string, Record<string, string>> = {};
+        for (const n of this.engine.listNames()) {
+            if (n.scope === null) names[n.name] = n.refersTo;
+            else (sheetNames[n.scope] ??= {})[n.name] = n.refersTo;
+        }
         const hidden: Record<string, number[]> = {};
         for (const [sheet, rows] of this.hidden) if (rows.size) hidden[sheet] = [...rows];
         const { cells: _cells, formats: _formats, ...view } = this.spec;
@@ -307,9 +316,8 @@ export class ExerciseSheet implements WorkbookPort {
             ...view,
             sheets,
             names,
-            tables: this.engine
-                .tables()
-                .map((t) => ({ name: t.name, sheet: t.sheet, range: t.range })),
+            sheetNames,
+            tables: this.engine.tables(),
             hidden,
             features: this.featureState,
         };

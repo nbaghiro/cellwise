@@ -6,8 +6,14 @@ import { isError, parseRange } from "@cellwise/grid/model";
 import type { CellValue } from "@cellwise/grid/model";
 import type { ExerciseSheet, ResolvedRef } from "../core/sheet";
 import { sameValue, showValue, toCellValue } from "../core/values";
-import { cellsOf, code, fail, pass } from "./shared";
+import { cellsOf, code, fail, formulaTokens, pass } from "./shared";
 import type { CheckContext, CheckResult, Expected, InputChange, ValueCheck } from "./types";
+
+/** A formula that reads no cell, name or function, such as "=18.2", is a typed value. */
+function readsNothing(input: string): boolean {
+    const tokens = formulaTokens(input);
+    return tokens !== null && !tokens.some((t) => ["ref", "name", "struct"].includes(t.type));
+}
 
 const isFormula = (e: Expected): e is { readonly formula: string } =>
     typeof e === "object" && e !== null;
@@ -97,7 +103,8 @@ export function checkValue(check: ValueCheck, ctx: CheckContext): CheckResult {
                     : "Fill your formula from {first} to {cell}.";
             return fail(check, "empty", { lead: "{cell} is empty.", detail }, vars, [cell]);
         }
-        if (check.formula && !input.startsWith("=") && !spilled) {
+        const typed = !input.startsWith("=") || readsNothing(input);
+        if (check.formula && typed && !spilled) {
             return fail(
                 check,
                 "typed",

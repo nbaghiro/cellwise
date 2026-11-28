@@ -35,15 +35,15 @@ describe("the drill queue", () => {
     it("puts the most missed first, then the least seen", () => {
         const at = "2026-11-20T10:00:00Z";
         const history = {
-            filter: { seen: 6, missed: 3, lastAt: at },
+            jump: { seen: 6, missed: 3, lastAt: at },
             cur: { seen: 2, missed: 1, lastAt: at },
             edit: { seen: 5, missed: 1, lastAt: at },
             fill: { seen: 1, missed: 0, lastAt: at },
             sum: { seen: 8, missed: 0, lastAt: at },
         };
-        expect(ids(drillOrder(sample, history))).toEqual(["filter", "cur", "edit", "fill", "sum"]);
+        expect(ids(drillOrder(sample, history))).toEqual(["jump", "cur", "edit", "fill", "sum"]);
         expect(ids(drillQueue(sample, "win", history)).slice(0, 5)).toEqual([
-            "filter",
+            "jump",
             "cur",
             "edit",
             "fill",
@@ -53,11 +53,20 @@ describe("the drill queue", () => {
 
     it("repeats weak shortcuts in later rounds and stops at max", () => {
         const queue = ids(drillQueue(sample, "win"));
-        expect(queue.slice(0, 5)).toEqual(["filter", "cur", "sum", "edit", "fill"]);
-        expect(queue.filter((x) => x === "filter")).toHaveLength(3);
+        expect(queue.slice(0, 5)).toEqual(["cur", "sum", "edit", "fill", "jump"]);
+        expect(queue.filter((x) => x === "cur")).toHaveLength(3);
         expect(queue.filter((x) => x === "fill")).toHaveLength(1);
         const three = { ...sample, items: ["fill", "sum", "cur"], max: 3 };
         expect(ids(drillQueue(three, "win"))).toEqual(["cur", "sum", "fill"]);
+    });
+
+    it("never asks for a shortcut the grid doesn't handle yet", () => {
+        const step = { ...sample, items: ["filter", "fill"] };
+        expect(ids(drillQueue(step, "win"))).toEqual(["fill"]);
+        expect(drill.validate?.(step)).toContain(
+            "The grid doesn't handle filter yet, so a drill can't ask for it",
+        );
+        expect(drill.validate?.(sample)).toEqual([]);
     });
 
     it("leaves out shortcuts the browser keeps, such as Cmd+Shift+T on a Mac", () => {

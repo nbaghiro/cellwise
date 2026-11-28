@@ -12,12 +12,17 @@ interface Entry {
 const later = (a: Date, b: Date) => (b > a ? b : a);
 const earlier = (a: Date | null, b: Date | null) => (a && b ? (b < a ? b : a) : (a ?? b));
 
-/** One entry per exercise, combined by the same rule the upsert applies. */
-function combine(entries: readonly ExerciseProgress[]): Entry[] {
+/**
+ * One entry per exercise, combined by the same rule the upsert applies. Times after `now` are
+ * brought back to it, so a skewed clock can't pin an exercise to the top of Continue or postdate
+ * a finish. Earlier times stay: browser progress from before sign-in is real.
+ */
+function combine(entries: readonly ExerciseProgress[], now: Date): Entry[] {
     const byId = new Map<string, Entry>();
+    const clamp = (d: Date) => (d > now ? now : d);
     for (const e of entries) {
-        const openedAt = new Date(e.openedAt);
-        const finishedAt = e.finishedAt ? new Date(e.finishedAt) : null;
+        const openedAt = clamp(new Date(e.openedAt));
+        const finishedAt = e.finishedAt ? clamp(new Date(e.finishedAt)) : null;
         const seen = byId.get(e.exerciseId);
         byId.set(
             e.exerciseId,
@@ -41,14 +46,16 @@ export async function ensureUser(db: Db, id: string): Promise<void> {
 /**
  * Merges progress into an account in one upsert: the later `opened_at` and the earlier
  * `finished_at` win, so a finish is never lost or moved later, and a retry changes nothing.
- * Opening and finishing one exercise are merges of a single entry.
+ * Opening and finishing one exercise are merges of a single entry. `now` is the server's clock
+ * (the test clock under stand-ins).
  */
 export async function mergeProgress(
     db: Db,
     userId: string,
     entries: readonly ExerciseProgress[],
+    now: Date = new Date(),
 ): Promise<void> {
-    const rows = combine(entries).map((e) => ({ userId, ...e }));
+    const rows = combine(entries, now).map((e) => ({ userId, ...e }));
     if (rows.length === 0) return;
     await db
         .insert(progress)

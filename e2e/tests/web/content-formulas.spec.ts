@@ -10,6 +10,7 @@ import {
     osOf,
     pending,
     playExercise,
+    settle,
     solveStep,
     STORAGE,
     surface,
@@ -67,6 +68,7 @@ surface("CONTENT-FORMULAS", () => {
                                 `${exercise.id} step ${String(i + 1)} has no typed values`,
                             );
                         for (const action of step.typedValues) await act(page, action, os);
+                        await settle(page);
                         await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(
                             ATTR.state,
                             "ok",

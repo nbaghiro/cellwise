@@ -36,7 +36,7 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 | `pnpm e2e`         | Runs the Playwright suite, starting the servers it needs       |
 | `pnpm check`       | Runs every check. The pre-commit hook and CI run the same ones |
 
-`pnpm e2e --project=site` runs one project (without `--`: pnpm passes a `--` through, and Playwright then ignores the flags after it). The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
+`pnpm e2e --project=site` runs one project (without `--`: pnpm passes a `--` through, and Playwright then ignores the flags after it). The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. Journeys that need the API's stand-ins and test routes (accounts, billing, the database) skip unless `CELLWISE_STAND_INS=1` is set, as CI sets it; with it set the suite needs Postgres (`pnpm services:up`, then `pnpm db:migrate`) and says so up front if it can't reach it. Runs from one checkout can share it: the web app's servers start with `--bypass-lock`. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
 
 ## Ports
 

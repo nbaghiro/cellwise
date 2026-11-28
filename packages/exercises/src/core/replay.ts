@@ -13,10 +13,28 @@ import type { SolutionAction } from "./types";
 /** The grid's Name Box, as GRID.nameBox names it. */
 const NAME_BOX = "grid-name-box";
 
-/** A selection and the sheet it's on, moved by select actions as in the grid. */
+/** "Sheet1!A1" for every cell the spec's `locked` list covers, addressed as the grid reads it. */
+function lockedCells(sheet: ExerciseSheet): Set<string> {
+    const out = new Set<string>();
+    for (const entry of sheet.spec.locked ?? []) {
+        const { sheet: on, range } = splitRef(entry);
+        const parsed = parseRange(range.replace(/\$/g, ""));
+        if (parsed)
+            for (const addr of addressesIn(parsed)) out.add(`${on ?? sheet.firstSheet}!${addr}`);
+    }
+    return out;
+}
+
+/**
+ * A selection and the sheet it's on, moved by select actions as in the grid. Like the grid, it
+ * leaves locked cells alone, and an action that tries to write one counts as unplayable.
+ */
 export class SheetDriver {
     private sheetName: string;
     private range: CellRange;
+    private readonly locked: Set<string>;
+    /** Set when the current action tried to write a locked cell. */
+    private blocked = false;
     /** What has been typed into the Name Box since it was clicked, or null when it isn't. */
     private nameBox: string | null = null;
     readonly sheet: ExerciseSheet;
@@ -25,6 +43,18 @@ export class SheetDriver {
         this.sheet = sheet;
         this.sheetName = sheet.firstSheet;
         this.range = parseRange(start) ?? { top: 0, left: 0, bottom: 0, right: 0 };
+        this.locked = lockedCells(sheet);
+    }
+
+    /** False, and the action is marked blocked, when the cell is locked. */
+    private writable(sheet: string, addr: string): boolean {
+        if (!this.locked.has(`${sheet}!${addr}`)) return true;
+        this.blocked = true;
+        return false;
+    }
+
+    private write(sheet: string, addr: string, text: string): void {
+        if (this.writable(sheet, addr)) this.sheet.setInput(sheet, addr, text);
     }
 
     get selection(): string {
@@ -42,11 +72,7 @@ export class SheetDriver {
     enter(ref: string, text: string): void {
         this.select(ref);
         const { sheetName, range } = this;
-        this.sheet.setInput(
-            sheetName,
-            rangeLabel({ ...range, bottom: range.top, right: range.left }),
-            text,
-        );
+        this.write(sheetName, rangeLabel({ ...range, bottom: range.top, right: range.left }), text);
     }
 
     private fill(down: boolean): void {
@@ -59,6 +85,7 @@ export class SheetDriver {
                     if (r === srcR && c === srcC) continue;
                     const src = rangeLabel({ top: srcR, left: srcC, bottom: srcR, right: srcC });
                     const dst = rangeLabel({ top: r, left: c, bottom: r, right: c });
+                    if (!this.writable(sheetName, dst)) continue;
                     const input = this.sheet.getInput(sheetName, src);
                     const text = input.startsWith("=")
                         ? shiftFormula(input, r - srcR, c - srcC)
@@ -72,6 +99,7 @@ export class SheetDriver {
 
     private format(change: (f: CellFormat) => CellFormat): void {
         for (const addr of addressesIn(this.range)) {
+            if (!this.writable(this.sheetName, addr)) continue;
             const f = this.sheet.explicitFormat(this.sheetName, addr);
             this.sheet.setFormat(this.sheetName, addr, change(f));
         }
@@ -96,7 +124,7 @@ export class SheetDriver {
             right: range.left,
         });
         const at = rangeLabel({ ...range, bottom: range.top, right: range.left });
-        this.sheet.setInput(sheetName, at, `=SUM(${sum})`);
+        this.write(sheetName, at, `=SUM(${sum})`);
     }
 
     private readonly commands: Partial<Record<ShortcutId, () => void>> = {
@@ -125,8 +153,7 @@ export class SheetDriver {
 
     private clear(): void {
         this.sheet.batch(() => {
-            for (const addr of addressesIn(this.range))
-                this.sheet.setInput(this.sheetName, addr, "");
+            for (const addr of addressesIn(this.range)) this.write(this.sheetName, addr, "");
         });
     }
 
@@ -167,8 +194,17 @@ export class SheetDriver {
         return false;
     }
 
-    /** Plays an action on the sheet. False when it isn't a sheet action this driver knows. */
+    /**
+     * Plays an action on the sheet. False when it isn't a sheet action this driver knows, or when
+     * it tried to write a locked cell, which the grid refuses.
+     */
     apply(action: SolutionAction): boolean {
+        this.blocked = false;
+        const known = this.play(action);
+        return known && !this.blocked;
+    }
+
+    private play(action: SolutionAction): boolean {
         if (this.nameBoxAction(action)) return true;
         switch (action.do) {
             case "enter":

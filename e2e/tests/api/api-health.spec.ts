@@ -1,4 +1,11 @@
-import { API_ROUTES, expect, pending, test, TEST_HEADERS } from "../../src/support";
+import {
+    API_ROUTES,
+    expect,
+    pending,
+    requireStandIns,
+    test,
+    TEST_HEADERS,
+} from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-HEALTH.
 
@@ -13,6 +20,7 @@ test.describe("API-HEALTH Health check", () => {
 
     test("API-HEALTH-02 a database outage answers 503", async ({ request }) => {
         pending("API-DB");
+        requireStandIns();
         const res = await request.get(API_ROUTES.health, {
             headers: { [TEST_HEADERS.fault]: "db" },
         });

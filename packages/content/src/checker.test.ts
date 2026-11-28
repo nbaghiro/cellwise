@@ -244,6 +244,14 @@ describe("checkCatalog", () => {
         });
         expect(messages([entry("totals", { steps: [lax] })])).toEqual([
             "Typed values pass where it asks for formulas",
+            "Constant formulas pass where it asks for formulas",
+        ]);
+    });
+
+    it("fails a step whose checks let a constant written as a formula through", () => {
+        const lax = totalsStep({ checks: [{ kind: "formula", cells: "D2:D4" }] });
+        expect(messages([entry("totals", { steps: [lax] })])).toEqual([
+            "Constant formulas pass where it asks for formulas",
         ]);
     });
 
@@ -265,6 +273,10 @@ describe("checkCatalog", () => {
             {
                 where: "formulas/totals, step 2",
                 message: "Typed values pass where it asks for formulas",
+            },
+            {
+                where: "formulas/totals, step 2",
+                message: "Constant formulas pass where it asks for formulas",
             },
         ]);
     });

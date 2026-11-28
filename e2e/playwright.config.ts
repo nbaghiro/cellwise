@@ -106,14 +106,20 @@ if (startsLocally.api && needsApi) {
     const standIns = process.env["CELLWISE_STAND_INS"] === "1";
     const database =
         process.env["DATABASE_URL"] ?? "postgres://cellwise:cellwise@127.0.0.1:8145/cellwise";
-    server(`${at(PORTS.api)}/health`, "pnpm --filter @cellwise/api dev", {
+    // /live answers without the database, so a missing Postgres fails in globalSetup with a reason
+    // instead of a webServer timeout over every project.
+    server(`${at(PORTS.api)}/live`, "pnpm --filter @cellwise/api dev", {
         PORT: String(PORTS.api),
         WEB_URL: URLS.web,
         ...(standIns ? { DATABASE_URL: database } : {}),
     });
+    // global-setup.ts reads this to check Postgres is up before any test runs.
+    if (standIns) process.env["CELLWISE_E2E_DATABASE"] = database;
 }
+// Vite locks one dev process per project, whatever the port. --bypass-lock lets a run from the same
+// checkout start beside `pnpm dev` or beside a run on another port base.
 if (startsLocally.web && needs.web) {
-    server(at(PORTS.web), "pnpm --filter @cellwise/web dev", {
+    server(at(PORTS.web), "pnpm --filter @cellwise/web dev --bypass-lock", {
         CELLWISE_WEB_PORT: String(PORTS.web),
         CELLWISE_WEB_API_PROXY: API_TARGET,
         VITE_CELLWISE_SITE_URL: URLS.site,
@@ -122,7 +128,7 @@ if (startsLocally.web && needs.web) {
 if (startsLocally.webPreview && needs.webPreview) {
     server(
         at(PORTS.webPreview),
-        "pnpm --filter @cellwise/web build && pnpm --filter @cellwise/web preview",
+        "pnpm --filter @cellwise/web build && pnpm --filter @cellwise/web preview --bypass-lock",
         {
             CELLWISE_WEB_PORT: String(PORTS.webPreview),
             CELLWISE_WEB_API_PROXY: API_TARGET,
@@ -167,6 +173,7 @@ export default defineConfig({
     retries: CI ? 1 : 0,
     // A test that passes only on retry fails the run, so retries never hide a flaky journey.
     failOnFlakyTests: CI,
+    globalSetup: "./global-setup.ts",
     reporter: CI ? [["github"], ["html", { open: "never" }]] : "list",
     use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
     projects,

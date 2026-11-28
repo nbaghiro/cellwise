@@ -561,11 +561,12 @@ export class Workbook {
         this.rebuild();
     }
 
-    tables(): { name: string; sheet: string; range: string }[] {
+    tables(): { name: string; sheet: string; range: string; totals: boolean }[] {
         return [...this.tableDefs.values()].map((t) => ({
             name: t.name,
             sheet: this.byId.get(t.sheet)?.name ?? "",
             range: formatRange(t),
+            totals: t.totals,
         }));
     }
 

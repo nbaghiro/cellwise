@@ -72,10 +72,12 @@ surface("GRID-FIT", () => {
         const yours = new SheetGrid(tid(page, FMT.format.yours));
         await target.ready();
         await yours.ready();
-        // The body scrolls inside its parent, so the parent is the part of the sheet on screen.
+        await expect(target.viewport).toBeVisible();
+        await expect(yours.viewport).toBeVisible();
         const bottom = async (grid: SheetGrid) => {
-            const box = await grid.body.locator("..").boundingBox();
-            return (box?.y ?? 0) + (box?.height ?? 0);
+            const box = await grid.viewport.boundingBox();
+            if (!box || box.height <= 0) throw new Error("The sheet has no visible viewport");
+            return box.y + box.height;
         };
         await expect
             .poll(async () => Math.abs((await bottom(target)) - (await bottom(yours))))

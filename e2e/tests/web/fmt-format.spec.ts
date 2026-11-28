@@ -119,6 +119,33 @@ surface("FMT-FORMAT", () => {
         await tid(page, RIBBON.threshold).fill("10000");
         await ribbonAction(page, "cf").click();
         await expect.poll(() => background(yours, "D4")).not.toBe(plain);
+        // The target still highlights over $15,000, so D4 now differs from it.
+        await expect(tid(page, FMT.format.diff)).toContainText("1 cell still differs.");
+        await page.getByRole("checkbox", { name: "Show differences" }).check();
+        await yours.expectMark("D4", "wrong");
+    });
+
+    test("FMT-FORMAT-09 below 1250px the target sits above your sheet", async ({ page }) => {
+        await page.setViewportSize({ width: 1100, height: 900 });
+        const yours = await open(page);
+        const target = new SheetGrid(tid(page, FMT.format.target));
+        await target.ready();
+        await expect(target.viewport).toBeVisible();
+        await expect(yours.viewport).toBeVisible();
+        const above = await target.viewport.boundingBox();
+        const below = await yours.viewport.boundingBox();
+        if (!above || !below) throw new Error("Both sheets should be on screen");
+        expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+        const panes = await Promise.all(
+            [FMT.format.target, FMT.format.yours].map((id) => tid(page, id).boundingBox()),
+        );
+        expect(Math.abs((panes[0]?.width ?? 0) - (panes[1]?.width ?? -10))).toBeLessThanOrEqual(2);
+        await expect(target.cell("E5")).toBeVisible();
+        await expect(yours.cell("E5")).toBeVisible();
+        const scrolls = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(scrolls).toBe(false);
     });
 
     test("FMT-FORMAT-07 matching every cell passes live", async ({ page }) => {

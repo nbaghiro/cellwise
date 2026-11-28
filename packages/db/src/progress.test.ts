@@ -88,6 +88,31 @@ describe.skipIf(!serverUrl)("progress in Postgres", () => {
         ]);
     });
 
+    it("brings times after the server's clock back to it", async () => {
+        await mergeProgress(
+            db(),
+            "ada",
+            [
+                { exerciseId: "units/a", openedAt: day(20), finishedAt: day(25) },
+                { exerciseId: "units/b", openedAt: day(6), finishedAt: null },
+            ],
+            new Date(day(10)),
+        );
+        expect(await readProgress(db(), "ada")).toEqual([
+            { exerciseId: "units/a", openedAt: day(10), finishedAt: day(10) },
+            { exerciseId: "units/b", openedAt: day(6), finishedAt: null },
+        ]);
+    });
+
+    it("keeps a finish from before the account existed", async () => {
+        await mergeProgress(db(), "ada", [
+            { exerciseId: "units/a", openedAt: day(1), finishedAt: day(1) },
+        ]);
+        expect(await readProgress(db(), "ada")).toEqual([
+            { exerciseId: "units/a", openedAt: day(1), finishedAt: day(1) },
+        ]);
+    });
+
     it("gives the same result when retried", async () => {
         const body = [
             { exerciseId: "units/a", openedAt: day(2), finishedAt: day(1) },

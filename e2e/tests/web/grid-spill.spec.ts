@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
-import { APP_ROUTES, expect, SheetGrid, surface, test } from "../../src/support";
+import { ATTR, PLAYER } from "../../src/contract/testids";
+import { APP_ROUTES, expect, settle, SheetGrid, surface, test, tid } from "../../src/support";
 
-// Ids from .docs/e2e-surfaces.md, GRID-SPILL, on the `blank` harness fixture.
+// Ids from .docs/e2e-surfaces.md, GRID-SPILL, on the `blank` harness fixture. GRID-SPILL-06 plays
+// the second step of formulas/reading-errors, where =UNIQUE(E2:E5) in G2 is blocked by a note in
+// G3 and a value check with formula: true reads G2:G4.
 
 async function openGrid(page: Page): Promise<SheetGrid> {
     await page.goto(APP_ROUTES.harnessGrid("blank"));
@@ -71,5 +74,36 @@ surface("GRID-SPILL", () => {
         await page.keyboard.press("Delete");
         await grid.expectValue("A2", "1");
         await grid.expectValue("A4", "3");
+    });
+
+    test("GRID-SPILL-06 a check over a spilled range passes only when the list spills", async ({
+        page,
+    }) => {
+        await page.goto(
+            `${APP_ROUTES.harnessFormat("fix")}?exercise=${encodeURIComponent("formulas/reading-errors")}&step=1`,
+        );
+        const grid = new SheetGrid(tid(page, PLAYER.stage));
+        await grid.ready();
+        await grid.expectValue("G2", "#SPILL!");
+        await grid.enter("C6", "=SUM(C2:C5)");
+        await grid.enter("B4", "1050");
+        await grid.enter("B5", "800");
+
+        await grid.enter("G3", "South");
+        await grid.expectValue("G2", "#SPILL!");
+        await tid(page, PLAYER.primary).click();
+        const feedback = tid(page, PLAYER.feedback);
+        await expect(feedback).toHaveAttribute(ATTR.state, "bad");
+        await expect(feedback).toContainText("G2");
+
+        await grid.select("G3");
+        await page.keyboard.press("Delete");
+        await grid.expectValue("G2", "North");
+        await grid.expectValue("G3", "South");
+        await grid.expectValue("G4", "East");
+        await settle(page);
+        if ((await feedback.getAttribute(ATTR.state)) !== "ok")
+            await tid(page, PLAYER.primary).click();
+        await expect(feedback).toHaveAttribute(ATTR.state, "ok");
     });
 });

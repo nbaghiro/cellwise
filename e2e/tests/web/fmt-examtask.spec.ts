@@ -98,20 +98,26 @@ surface("FMT-EXAMTASK", () => {
 
     test("FMT-EXAMTASK-06 freezing panes from the ribbon passes", async ({ page }) => {
         const grid = await open(page, 4);
+        // The sample sheet nearly fits its box, so a shorter box gives row 1 room to scroll away.
+        await page.addStyleTag({ content: ".exam-sheet .cw-scroll { max-height: 140px; }" });
+        const scrollTo = async (top: number) => {
+            await grid.viewport.evaluate((node, y) => {
+                node.scrollTop = y;
+            }, top);
+            return grid.viewport.evaluate((node) => node.scrollTop);
+        };
+        // Without freezing, scrolling takes row 1 out of view.
+        expect(await scrollTo(400)).toBeGreaterThan(60);
+        await expect(grid.cell("A1")).not.toBeInViewport();
+        await scrollTo(0);
+
         await grid.select("A2");
         await ribbonTab(page, "View").click();
         await ribbonAction(page, "freeze").click();
         await expectPass(page, "Row 1 stays in view.");
-        // Mobile WebKit has no mouse.wheel, so scroll the first ancestor that moves.
-        await grid.body.evaluate((body) => {
-            for (let node: Element | null = body; node; node = node.parentElement) {
-                const before = node.scrollTop;
-                node.scrollBy(0, 900);
-                if (node.scrollTop !== before) return;
-            }
-            window.scrollBy(0, 900);
-        });
-        await expect(grid.cell("A1")).toBeInViewport();
-        await expect(grid.cell("C1")).toBeInViewport();
+        expect(await scrollTo(400)).toBeGreaterThan(60);
+        await expect(grid.cell("A3")).not.toBeInViewport();
+        await expect(grid.cell("A1")).toBeInViewport({ ratio: 1 });
+        await expect(grid.cell("C1")).toBeInViewport({ ratio: 1 });
     });
 });

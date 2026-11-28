@@ -15,14 +15,14 @@ import {
 } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, FMT-DRILL (desktop). The sample is the reference's "Today's
-// drill" over five shortcuts: fill down, AutoSum, currency, edit and filters.
+// drill" over five shortcuts the grid handles: fill down, AutoSum, currency, edit and jump down.
 
 const NAMES: Record<string, ShortcutId> = {
     "Fill down": "fillDown",
     AutoSum: "autoSum",
     "Currency format": "currency",
     "Edit the active cell": "edit",
-    "Turn filters on or off": "toggleFilter",
+    "Jump to the last filled cell below": "jumpDown",
 };
 
 // Shortcuts the browser keeps for itself, which a page can't capture.
@@ -40,7 +40,7 @@ const FILL_FIRST = history({
     sum: { seen: 4, missed: 0 },
     cur: { seen: 4, missed: 0 },
     edit: { seen: 4, missed: 0 },
-    filter: { seen: 4, missed: 0 },
+    jump: { seen: 4, missed: 0 },
 });
 
 async function seedDrill(page: Page, drill: LocalDrill): Promise<void> {
@@ -95,7 +95,7 @@ surface("FMT-DRILL", () => {
         await seedDrill(
             page,
             history({
-                filter: { seen: 6, missed: 3 },
+                jump: { seen: 6, missed: 3 },
                 cur: { seen: 2, missed: 1 },
                 edit: { seen: 5, missed: 1 },
                 fill: { seen: 1, missed: 0 },
@@ -106,12 +106,12 @@ surface("FMT-DRILL", () => {
         const order = await page
             .locator(selector(FMT.drill.queueItem))
             .evaluateAll((nodes, attr) => nodes.map((n) => n.getAttribute(attr)), ATTR.shortcut);
-        expect(order).toEqual(["filter", "cur", "edit", "fill", "sum"]);
+        expect(order).toEqual(["jump", "cur", "edit", "fill", "sum"]);
         await expect(tid(page, FMT.drill.count)).toHaveText(/^0 \/ \d+$/);
-        await expect(tid(page, FMT.drill.card)).toContainText("Turn filters on or off");
+        await expect(tid(page, FMT.drill.card)).toContainText("Jump to the last filled cell below");
         await expect(tid(page, FMT.drill.keys)).toHaveText(
             new RegExp(
-                label("toggleFilter", await osOf(page))
+                label("jumpDown", await osOf(page))
                     .split("+")
                     .join(".*"),
             ),

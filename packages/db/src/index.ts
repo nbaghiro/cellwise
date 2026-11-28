@@ -33,7 +33,7 @@ export function createDb(
         ping: async () => {
             await db.execute(sql`select 1`);
         },
-        /** Tags of the migrations applied to this database. */
+        /** The migrations applied to this database, with the hash recorded for each. */
         applied: () => appliedMigrations(db),
         close: () => client.end({ timeout: 5 }),
     };

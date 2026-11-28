@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { APIRequest, APIRequestContext, APIResponse, TestInfo } from "@playwright/test";
 import { FIXED_NOW } from "./progress";
 import type { CatalogOutline, Completion, LocalProgress } from "./progress";
@@ -9,6 +9,17 @@ import { API_ROUTES } from "./routes";
 // auth and test routes the API serves when CELLWISE_STAND_INS=1, the headers it reads, the Stripe
 // webhook signer, and the response shapes the platform journeys read. Every path works against the
 // API directly and through the web app's /api proxy, so page.request shares the browser's cookie.
+
+/** True when the API under test serves the stand-ins and the test routes. */
+export const standInsOn = process.env["CELLWISE_STAND_INS"] === "1";
+
+/**
+ * Skips the current test, or every test in the current describe block, when the API runs without
+ * stand-ins: a plain local run, or one against a deployed API.
+ */
+export function requireStandIns(): void {
+    test.skip(!standInsOn, "Needs CELLWISE_STAND_INS=1 and Postgres (pnpm services:up)");
+}
 
 /** Auth routes the app calls; the stand-in accepts any email and the code 000000. */
 export const AUTH_ROUTES = {
@@ -29,7 +40,7 @@ export const TEST_ROUTES = {
     session: "/api/v1/test/session",
     /** POST: ends the caller's session on the server, as an expiry would. */
     expire: "/api/v1/test/session/expire",
-    /** GET: migration tags applied to the database the API is connected to. */
+    /** GET: the migrations applied to the database the API is connected to, with their hashes. */
     db: "/api/v1/test/db",
     /** GET ?customer= or ?user=: what the Stripe stand-in recorded. */
     stripe: "/api/v1/test/stripe",

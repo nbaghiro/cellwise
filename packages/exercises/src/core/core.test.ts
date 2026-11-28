@@ -54,7 +54,9 @@ describe("the exercise sheet", () => {
         expect(sheet.getValue("Sheet1", "C1")).toBe("123");
         expect(sheet.getValue("Sheet1", "D1")).toBe(true);
         expect(sheet.value("Inputs!A1")).toBe(3);
-        expect(sheet.engine.tables()).toEqual([{ name: "T", sheet: "Sheet1", range: "A1:B2" }]);
+        expect(sheet.engine.tables()).toEqual([
+            { name: "T", sheet: "Sheet1", range: "A1:B2", totals: false },
+        ]);
     });
 
     it("clones without sharing state, keeping view settings and features", () => {
@@ -72,6 +74,36 @@ describe("the exercise sheet", () => {
         expect(copy.spec.locked).toEqual(["A1"]);
         expect(copy.spec.start).toBe("B1");
         expect(copy.getInput("Sheet1", "C1")).toBe("'123");
+    });
+
+    it("clones tables with a totals row and sheet-scoped names", () => {
+        const sheet = createSheet({
+            sheets: [
+                {
+                    name: "Sheet1",
+                    cells: {
+                        A1: "Item",
+                        B1: "Cost",
+                        B2: 10,
+                        B3: 20,
+                        B4: 30,
+                        D1: "=SUM(Sales[Cost])",
+                    },
+                },
+                { name: "Inputs", cells: { A1: 5, B1: "=Cap*2", C1: "=ROWS(Sales)" } },
+            ],
+            sheetNames: { Inputs: { Cap: "Inputs!A1" } },
+            tables: [{ name: "Sales", range: "A1:B4", totals: true }],
+        });
+        const copy = sheet.clone();
+        for (const s of [sheet, copy]) {
+            expect(s.getValue("Sheet1", "D1")).toBe(30);
+            expect(s.getValue("Inputs", "C1")).toBe(2);
+            expect(s.getValue("Inputs", "B1")).toBe(10);
+        }
+        expect(copy.engine.listNames()).toEqual([
+            { name: "Cap", refersTo: "=Inputs!$A$1", scope: "Inputs" },
+        ]);
     });
 
     it("tells listeners about edits and feature changes", () => {

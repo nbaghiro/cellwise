@@ -79,8 +79,8 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `FMT-CONCEPT`, `FMT-GUIDED`,
 `FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
-`FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
-`X-HARNESS`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
+`FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
+`X-HARNESS`, `SITE-SKELETON`, `API-HEALTH`, `API-DB` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -808,7 +808,9 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
 | FMT-CONCEPT-01 | Open the concept sample      | `PLAYER.kicker` "New idea", title, concept text and an example in `FMT.concept.example`            |
 | FMT-CONCEPT-02 | Read the footer              | "Try the example on the right, then continue." (or the step's own line); button Continue  |
-| FMT-CONCEPT-03 | Press Continue               | The next step renders; no miss or hint is counted                                         |
+| FMT-CONCEPT-03 | Press Continue               | The next step renders; no miss or hint is counted (`ATTR.misses` stays "0")               |
+| FMT-CONCEPT-04 | (formulas/other-workbooks) Click each pill on the links card | The pill is pressed, and the formula, the value chip (good or bad) and the note change; "Rows added while closed" shows $9,850.00 marked bad |
+| FMT-CONCEPT-05 | Use an interactive example   | Cycling the reference to `$G$1` makes every copy read G1; picking `=(A1+B1)*C1` shows 14 and its note |
 
 ### FMT-GUIDED
 
@@ -843,6 +845,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | FMT-EXPLORE-04 | Move, then check with no option                | "Pick an answer first."                                                                   |
 | FMT-EXPLORE-05 | Wrong option                                   | "Look again." with the step's tip; one miss; can try again                                |
 | FMT-EXPLORE-06 | Right option                                   | "Right." with the explanation; options disabled                                           |
+| FMT-EXPLORE-07 | Click the slider, then press ArrowRight twice without focusing it first | The value, the input cell and the bars step by 2, in every browser including Safari |
 
 ### FMT-FIX
 
@@ -899,9 +902,10 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | FMT-FORMAT-03 | Bold the headers with the ribbon button                     | Same result as the shortcut: any method counts                                      |
 | FMT-FORMAT-04 | Turn on Show differences                                    | Cells marked ok or wrong; up to five differences listed                             |
 | FMT-FORMAT-05 | Check with differences left                                 | The first difference named; toggle turned on                                         |
-| FMT-FORMAT-06 | Highlight step: set the rule on the Format tab with the threshold | Cells over the threshold highlight; change a value and the highlight follows     |
+| FMT-FORMAT-06 | Highlight step: set the rule on the Format tab with the threshold | Cells over the threshold highlight; change the threshold and the highlight follows, and the cell that now differs from the target is counted and marked |
 | FMT-FORMAT-07 | Match everything                                            | Passes live: "Your sheet matches the target."                                        |
 | FMT-FORMAT-08 | Ribbon selection label                                      | `RIBBON.selection` shows the current range as you select                            |
+| FMT-FORMAT-09 | At 1100px wide                                              | The target sits above your sheet, both as wide as the column and fully shown, with no sideways scroll |
 
 ### FMT-CLEAN
 
@@ -931,7 +935,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | Id           | Steps                                                         | Expected                                                                               |
 | ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | FMT-PIVOT-01 | Open the sample                                               | Fields list, four zones (Filters, Columns, Rows, Values), empty table "Add a number field to Values to see totals.", the question and answer buttons |
-| FMT-PIVOT-02 | Drag Region to Rows and Revenue to Values                     | The table shows Sum of Revenue by region with a total row                              |
+| FMT-PIVOT-02 | Drag Region to Rows and Revenue to Values                     | The table shows Sum of Revenue by region with a total row, each matching the sample data |
 | FMT-PIVOT-03 | Focus a field, press R, C, V or F                             | Field moves to that zone                                                               |
 | FMT-PIVOT-04 | Tick a field's checkbox                                       | Numbers go to Values; text goes to Rows, or Columns if Rows is taken                   |
 | FMT-PIVOT-05 | Remove a placed field                                         | It leaves the zone; the table updates                                                  |
@@ -984,7 +988,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | FMT-EXAMTASK-03 | Total D2:D9 in D10 without a function (`=D2+D3+...`)  | Doesn't pass: the task asks for a function                                        |
 | FMT-EXAMTASK-04 | Wrong cell                                            | That cell marked wrong with the reason                                            |
 | FMT-EXAMTASK-05 | Format as table and insert a chart from the ribbon    | Table and chart checks pass; `FMT.examTask.chart` shows the chart                 |
-| FMT-EXAMTASK-06 | Freeze panes from the ribbon                          | The frozen-panes check passes                                                     |
+| FMT-EXAMTASK-06 | Freeze panes from the ribbon, then scroll the sheet   | The frozen-panes check passes; scrolling hides row 1 before, and row 1 stays fully in view after |
 
 ### FMT-SHEETCHECKS
 
@@ -1073,7 +1077,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-KEYS-17 | With clipboard permission granted, paste plain text copied from the task (tabs and new lines) | Fills a block of cells from the active cell; numbers parse as numbers  |
 | GRID-KEYS-18 | Undo, then redo with Ctrl+Y (win) or Cmd+Shift+Z (mac)        | The undone change comes back; a new edit clears the redo list                    |
 | GRID-KEYS-19 | Paste onto a range with a locked cell                         | Locked cells are skipped and the grid shakes, as in GRID-RENDER-04                |
-| GRID-KEYS-20 | (after FMT-DRILL, GRID-TOOLS) Every drill                     | Copy, cut, paste and redo may appear in drills, since the grid supports them; no drill asks for a key the grid doesn't handle |
+| GRID-KEYS-20 | Every drill                                                   | Copy, cut, paste and redo may appear in drills, since the grid supports them; no drill asks for a key the grid doesn't handle |
 
 ### GRID-POINT
 
@@ -1137,6 +1141,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-SPILL-03 | `=SUM(A2#)` elsewhere                                  | Sums the whole spill; follows its size when it changes                |
 | GRID-SPILL-04 | Select a spilled cell                                  | Formula bar shows the formula greyed                                  |
 | GRID-SPILL-05 | Type into a spilled cell                               | The spill source shows `#SPILL!`                                      |
+| GRID-SPILL-06 | (fix step) A value check with formulas over G2:G4, where `=UNIQUE(E2:E5)` in G2 is blocked by G3 | Typing a value in G3 fails the check and G2 shows `#SPILL!`; clearing G3 lets the list spill and the check passes |
 
 ### GRID-TABLES
 
@@ -1559,7 +1564,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 
 | Id        | Steps                                                       | Expected                                                     |
 | --------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| API-DB-01 | Start the API against the test database from `DATABASE_URL` | It connects, every migration is applied, and `/health` reads the database |
+| API-DB-01 | Start the API against the test database from `DATABASE_URL` | It connects, every migration is applied with the hash of its file as it is now, and `/health` reads the database |
 
 ### API-CONTENT
 

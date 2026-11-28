@@ -275,7 +275,7 @@ export class Grid {
 
         this.alert = el("div", "cw-alert", { role: "alert" });
         this.alert.hidden = true;
-        this.scroll = el("div", "cw-scroll");
+        this.scroll = el("div", "cw-scroll", { "data-testid": GRID.viewport });
         this.body = el("div", "cw-body", {
             tabindex: "0",
             role: "grid",

@@ -70,6 +70,26 @@ surface("FMT-EXPLORE", () => {
         await grid.expectValue("D2", `$${total}`);
     });
 
+    test("FMT-EXPLORE-07 a click on the slider gives it the arrow keys", async ({ page }) => {
+        const grid = new SheetGrid(tid(page, PLAYER.stage));
+        await grid.ready();
+        const slider = tid(page, FMT.explore.slider);
+        const box = await slider.boundingBox();
+        if (!box) throw new Error("The slider isn't visible");
+        // Safari doesn't focus a range input on click, so the app has to.
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(tid(page, FMT.explore.value)).not.toHaveText("80");
+        const start = Number(await tid(page, FMT.explore.value).innerText());
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("ArrowRight");
+        const quantity = start + 2;
+        await expect(tid(page, FMT.explore.value)).toHaveText(String(quantity));
+        await grid.expectValue("B2", String(quantity));
+        const total = quantity * 1.2 * (quantity >= 100 ? 0.9 : 1);
+        await grid.expectValue("D2", `$${total.toFixed(2)}`);
+        await expect(tid(page, FMT.explore.bars)).toContainText(String(Number(total.toFixed(2))));
+    });
+
     test("FMT-EXPLORE-03 Check before three moves asks you to move the slider", async ({
         page,
     }) => {

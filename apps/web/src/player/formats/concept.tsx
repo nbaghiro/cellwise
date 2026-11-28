@@ -132,10 +132,12 @@ function Precedence() {
                 </For>
             </div>
             <div class="lf-big">
-                <FormulaText formula={PRECEDENCE[pick()] ?? ""} /> <span class="lf-muted">=</span>{" "}
-                <b>{value()}</b>
+                <span data-testid={FMT.concept.formula}>
+                    <FormulaText formula={PRECEDENCE[pick()] ?? ""} />
+                </span>{" "}
+                <span class="lf-muted">=</span> <b data-testid={FMT.concept.value}>{value()}</b>
             </div>
-            <div class="lf-muted">
+            <div class="lf-muted" data-testid={FMT.concept.note}>
                 {pick()
                     ? "The brackets add first: 4 + 3 is 7, then 7 × 2 is 14."
                     : "Multiplication goes first: 3 × 2 is 6, then 4 + 6 is 10."}
@@ -411,12 +413,20 @@ function Links() {
                     )}
                 </For>
             </div>
-            <div class="lf-big lf-mono">{state()?.formula}</div>
+            <div class="lf-big lf-mono" data-testid={FMT.concept.formula}>
+                {state()?.formula}
+            </div>
             <div class="lf-row">
-                <span classList={{ "lf-chip": true, good: state()?.good, bad: !state()?.good }}>
+                <span
+                    classList={{ "lf-chip": true, good: state()?.good, bad: !state()?.good }}
+                    data-testid={FMT.concept.value}
+                    data-state={state()?.good ? "ok" : "bad"}
+                >
                     {state()?.value}
                 </span>
-                <span class="lf-muted">{state()?.note}</span>
+                <span class="lf-muted" data-testid={FMT.concept.note}>
+                    {state()?.note}
+                </span>
             </div>
         </div>
     );

@@ -314,6 +314,8 @@ export const GRID = {
     nameBox: "grid-name-box",
     formulaInput: "grid-formula-input",
     body: "grid-body",
+    /** The scroll container round the body: the part of the sheet on screen. */
+    viewport: "grid-viewport",
     /** Column header, with ATTR.value set to the letter. */
     colHeader: "grid-col-header",
     /** Row header, with ATTR.value set to the number. */
@@ -347,7 +349,16 @@ export const RIBBON = {
 
 /** Format-specific regions inside PLAYER.stage. */
 export const FMT = {
-    concept: { root: "fmt-concept", example: "fmt-concept-example" },
+    concept: {
+        root: "fmt-concept",
+        example: "fmt-concept-example",
+        /** The formula an interactive example shows. */
+        formula: "fmt-concept-formula",
+        /** The value it gives, with ATTR.state "ok" or "bad" where the example marks it. */
+        value: "fmt-concept-value",
+        /** The line that explains the current value. */
+        note: "fmt-concept-note",
+    },
     guided: { root: "fmt-guided", pointHint: "fmt-guided-point-hint" },
     predict: {
         root: "fmt-predict",

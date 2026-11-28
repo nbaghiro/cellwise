@@ -271,4 +271,16 @@ describe("the sheet driver", () => {
         d.apply({ do: "press", key: "Delete" });
         expect(sheet.getInput("Sheet1", "B2")).toBe("");
     });
+
+    it("leaves locked cells alone and reports the action as unplayable", () => {
+        const sheet = createSheet({ cells: { A1: 1, A2: 2, B1: "=A1" }, locked: ["A1:A2", "B2"] });
+        const d = new SheetDriver(sheet);
+        expect(d.apply({ do: "enter", cell: "A1", text: "9" })).toBe(false);
+        expect(sheet.getValue("Sheet1", "A1")).toBe(1);
+        d.select("B1:B3");
+        expect(d.apply({ do: "keys", shortcut: "fillDown" })).toBe(false);
+        expect(sheet.getInput("Sheet1", "B2")).toBe("");
+        expect(sheet.getFormula("Sheet1", "B3")).toBe("=A3");
+        expect(d.apply({ do: "enter", cell: "C1", text: "=A1+A2" })).toBe(true);
+    });
 });

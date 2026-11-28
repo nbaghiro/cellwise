@@ -29,6 +29,11 @@ export class SheetGrid {
         return this.root.getByTestId(GRID.body);
     }
 
+    /** The scroll container round the body: the part of the sheet on screen. */
+    get viewport(): Locator {
+        return this.root.getByTestId(GRID.viewport);
+    }
+
     get nameBox(): Locator {
         return this.root.getByTestId(GRID.nameBox);
     }

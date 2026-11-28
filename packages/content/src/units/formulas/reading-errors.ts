@@ -207,8 +207,12 @@ const GROWTH_ISSUES: readonly FixIssue[] = [
         cell: "G2",
         symptom: "The list of regions in `G2` shows #SPILL!.",
         checks: [
-            { kind: "value", cells: "G2", expect: "North", formula: true },
-            { kind: "value", cells: "G3:G4", expect: ["South", "East"] },
+            {
+                kind: "value",
+                cells: "G2:G4",
+                expect: ["North", "South", "East"],
+                formula: true,
+            },
         ],
         hint: "UNIQUE needs three empty cells below `G2`, and `G3` has a note in it.",
         answer: "Select `G3` and press Delete.",

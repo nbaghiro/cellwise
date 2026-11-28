@@ -19,7 +19,10 @@ export interface ErrorContext {
 export interface AppDeps {
     config: Config;
     /** Absent when the API runs without a database. */
-    db: { ping: () => Promise<void>; applied?: () => Promise<string[]> } | null;
+    db: {
+        ping: () => Promise<void>;
+        applied?: () => Promise<readonly { tag: string; hash: string }[]>;
+    } | null;
     /** Sends an unhandled error to error tracking. */
     report: (err: unknown, context: ErrorContext) => void;
     log: Log;
@@ -60,6 +63,9 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         const vary = c.res.headers.get("Vary") ?? "";
         if (!/\borigin\b/i.test(vary)) c.header("Vary", "Origin", { append: true });
     });
+
+    // Up as soon as the process serves requests, whatever the database says.
+    app.get("/live", (c) => c.json({ ok: true }));
 
     app.get("/health", async (c) => {
         const db = faulted(deps, c.req.header(TEST_FAULT)) ? "down" : await checkDb(deps);

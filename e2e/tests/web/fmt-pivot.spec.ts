@@ -64,10 +64,19 @@ surface("FMT-PIVOT", () => {
         await expect(inZone(page, "vals", "Revenue")).toContainText("Sum of Revenue");
         const pivot = table(page);
         await expect(pivot).toContainText("Sum of Revenue");
-        for (const region of ["North", "South", "East", "West"])
-            await expect(pivot.locator("tbody th", { hasText: region })).toBeVisible();
+        // Revenue by region in the 24 sample rows.
+        const regions: [string, string][] = [
+            ["North", "$119,200"],
+            ["South", "$128,660"],
+            ["East", "$238,700"],
+            ["West", "$177,540"],
+        ];
+        for (const [region, revenue] of regions)
+            await expect(pivot.locator("tbody tr", { hasText: region }).locator("td")).toHaveText(
+                revenue,
+            );
         await expect(pivot.locator("tfoot")).toContainText("Total");
-        expect(await grandTotal(page)).toBeGreaterThan(0);
+        expect(await grandTotal(page)).toBe(664_100);
     });
 
     test("FMT-PIVOT-03 R, C, V and F move a focused field to that area", async ({ page }) => {

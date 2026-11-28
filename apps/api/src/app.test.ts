@@ -16,6 +16,16 @@ async function errorOf(res: Response) {
     return ApiError.parse(await res.json());
 }
 
+describe("GET /live", () => {
+    it("answers without reading the database", async () => {
+        const ping = vi.fn(() => Promise.reject(new Error("connection refused")));
+        const res = await app({ db: { ping } }).request("/live");
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ ok: true });
+        expect(ping).not.toHaveBeenCalled();
+    });
+});
+
 describe("GET /health", () => {
     it("reports the database as skipped when there is none", async () => {
         const res = await app().request("/health");
@@ -46,7 +56,10 @@ describe("GET /health", () => {
 
 describe("the stand-in test routes", () => {
     const standIns = loadConfig({ WEB_URL: WEB, CELLWISE_STAND_INS: "1" });
-    const db = { ping: () => Promise.resolve(), applied: () => Promise.resolve(["0000_init"]) };
+    const db = {
+        ping: () => Promise.resolve(),
+        applied: () => Promise.resolve([{ tag: "0000_init", hash: "ab12" }]),
+    };
 
     it("aren't served without stand-ins", async () => {
         const res = await app({ db }).request("/api/v1/test/db");
@@ -59,7 +72,10 @@ describe("the stand-in test routes", () => {
 
     it("report the applied migrations", async () => {
         const res = await app({ config: standIns, db }).request("/api/v1/test/db");
-        expect(await res.json()).toEqual({ connected: true, applied: ["0000_init"] });
+        expect(await res.json()).toEqual({
+            connected: true,
+            applied: [{ tag: "0000_init", hash: "ab12" }],
+        });
     });
 
     it("let one request see the database as down", async () => {

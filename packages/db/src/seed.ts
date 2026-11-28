@@ -2,9 +2,7 @@
 import { eq } from "drizzle-orm";
 import { createDb } from "./index";
 import { progress, users } from "./schema";
-
-const DEMO_ID = "seed-demo";
-const day = 86_400_000;
+import { DEMO_HANDLE, DEMO_ID, DEMO_PROGRESS } from "./seed-data";
 
 const { db, close } = createDb();
 
@@ -12,31 +10,19 @@ try {
     await db.transaction(async (tx) => {
         await tx
             .insert(users)
-            .values({ id: DEMO_ID, handle: "demo" })
-            .onConflictDoUpdate({ target: users.id, set: { handle: "demo" } });
+            .values({ id: DEMO_ID, handle: DEMO_HANDLE })
+            .onConflictDoUpdate({ target: users.id, set: { handle: DEMO_HANDLE } });
         await tx.delete(progress).where(eq(progress.userId, DEMO_ID));
 
         const ago = (ms: number) => new Date(Date.now() - ms);
-        await tx.insert(progress).values([
-            {
+        await tx.insert(progress).values(
+            DEMO_PROGRESS.map((p) => ({
                 userId: DEMO_ID,
-                exerciseId: "formulas/lock-it-with-dollar",
-                openedAt: ago(day),
-                finishedAt: ago(3 * day),
-            },
-            {
-                userId: DEMO_ID,
-                exerciseId: "grid-basics/move-around",
-                openedAt: ago(2 * day),
-                finishedAt: ago(2 * day),
-            },
-            {
-                userId: DEMO_ID,
-                exerciseId: "formulas/sum-a-column",
-                openedAt: ago(60_000),
-                finishedAt: null,
-            },
-        ]);
+                exerciseId: p.exerciseId,
+                openedAt: ago(p.openedAgo),
+                finishedAt: p.finishedAgo === null ? null : ago(p.finishedAgo),
+            })),
+        );
     });
     process.stdout.write("Seeded the demo account (handle demo).\n");
 } finally {
