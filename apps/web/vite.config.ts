@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import solid from "vite-plugin-solid";
 
-// CELLWISE_WEB_PORT and CELLWISE_API_URL move the app off its usual port, for runs from a worktree.
+// CELLWISE_WEB_PORT moves the app off its usual port, for runs from a worktree.
+// CELLWISE_WEB_API_PROXY points /api and /health at another API.
 const port = Number(process.env["CELLWISE_WEB_PORT"] ?? 8142);
-const api = process.env["CELLWISE_API_URL"] ?? "http://127.0.0.1:8143";
+const api = process.env["CELLWISE_WEB_API_PROXY"] ?? "http://127.0.0.1:8143";
 
 export default defineConfig({
     plugins: [solid()],

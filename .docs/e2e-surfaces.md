@@ -14,41 +14,79 @@ that decides differently updates the journey here in the same change.
 
 ### Projects and viewports
 
-`e2e/playwright.config.ts` runs seven projects. Journeys run in every project of their app unless
+`e2e/playwright.config.ts` runs these projects. Journeys run in every project of their app unless
 they're tagged.
 
-| Project       | Device                    | Runs                                                   |
-| ------------- | ------------------------- | ------------------------------------------------------ |
-| `site`        | Desktop Chrome, 1280x720  | `tests/site`                                           |
-| `site-mobile` | Pixel 7                   | `tests/site`                                           |
-| `web`         | Desktop Chrome            | `tests/web`                                            |
-| `web-webkit`  | Desktop Safari            | `tests/web`                                            |
-| `web-mobile`  | Pixel 7                   | `tests/web`                                            |
-| `api`         | No browser                | `tests/api`                                            |
-| `cross`       | Desktop Chrome            | `tests/cross`: journeys that span the site, app and API |
+| Project       | Device                         | Serves                         | Runs                                                   |
+| ------------- | ------------------------------ | ------------------------------ | ------------------------------------------------------ |
+| `site`        | Desktop Chrome, 1280x720       | `astro dev`                    | `tests/site`                                           |
+| `site-mobile` | Pixel 7                        | `astro dev`                    | `tests/site`                                           |
+| `site-build`  | Desktop Chrome, 1280x720       | `astro build`, `astro preview` | `tests/site/site-{skeleton,404,seo}.spec.ts`, `tests/site-build` |
+| `web`         | Desktop Chrome, 1280x720       | `vite` dev server              | `tests/web`                                            |
+| `web-webkit`  | Desktop Safari                 | `vite` dev server              | `tests/web`                                            |
+| `web-firefox` | Desktop Firefox                | `vite` dev server              | `tests/web/{app-shell,grid-keys,fmt-*}.spec.ts`        |
+| `web-tablet`  | iPad Mini, portrait (768px)    | `vite` dev server              | `tests/web/{app-shell,grid-keys,fmt-*}.spec.ts`        |
+| `web-mobile`  | Pixel 7                        | `vite` dev server              | `tests/web`                                            |
+| `web-build`   | Desktop Chrome, 1280x720       | `vite build`, `vite preview`   | `tests/web/app-{routes,notfound}.spec.ts`, `tests/web-build` |
+| `api`         | No browser                     | `tsx watch`                    | `tests/api`                                            |
+| `cross`       | Desktop Chrome, 1280x720       | the dev servers                | `tests/cross`: journeys that span the site, app and API |
+| `visual`      | Chromium, 1440x900, reduced motion | `vite` dev server          | `tests/visual`                                         |
+
+Journeys that only build output can check run in the build projects: the SPA fallback on deep
+links and reloads (APP-ROUTES-01 and -03), the not-found screen on any path (APP-NOTFOUND), the
+dev harness staying out of production (X-HARNESS), and on the site the real 404 status
+(SITE-404), the meta tags and sitemap (SITE-SEO) and the OG images (SITE-OG). The build projects
+run `vite preview` and `astro preview`, which stand in for the static host's rewrite rules.
+
+Servers. The suite starts each server it needs on its own, for the projects named with
+`--project` (all of them when none is named), and stops them afterwards. It never reuses a server
+already on the port unless `CELLWISE_E2E_REUSE=1` is set, so a `pnpm dev` from another branch is
+never tested by accident. The web app, API and site use 8142 to 8144, the two preview servers
+8148 and 8149, and the scratchpad 8146. `CELLWISE_PORT_BASE` moves every one of them by the same
+offset for runs from a worktree.
 
 Tags in the journey tables:
 
 - **(desktop)** runs only in desktop projects: `test.skip(isMobile)`. Used for formats the
   design marks as desktop only (format, pivot, drill, run, building a chart) and for hover.
-- **(phone)** runs only in the mobile projects.
+- **(phone)** runs only at phone width, 640px and under (`web-mobile`, `site-mobile`). The iPad
+  Mini project also reports `isMobile`, so phone checks go by width, not by `isMobile`.
+- **(tablet)** runs only where the window is 641 to 1000px wide, which is `web-tablet`.
 - **(mac)** and **(win)** seed that keyboard setting first; a journey without one runs with the
   default for the browser's platform.
 - **(stand-in)** needs a local stand-in for a third party (see below).
+- **(build)** needs build output and runs in `web-build` or `site-build`.
+- **(after X)** also waits on surface X, because it needs something X builds. The test calls
+  `pending("<its surface>", "X")`.
+- **(seed)** runs with `seedRandom(7)`, so shuffles and changed inputs come out the same each
+  time (see below).
 
 ### Live surfaces and pending tests
 
 `e2e/src/surfaces.ts` lists every surface id with its milestone and a `live` flag. A spec wraps its
 tests in `surface("APP-LIBRARY", () => { ... })` or calls `pending("APP-LIBRARY")`, and the tests
-stay `fixme` until that surface is live. `pending` also takes a milestone (`pending("M4")`),
-which is live once every surface in it is.
+stay `fixme` until that surface is live. `pending` takes surface ids only, never milestones, so
+specs don't go stale when the plan is renumbered; the milestone of each surface lives in
+`surfaces.ts` and this file. A journey that needs a second surface names both:
+`pending("API-CONTENT", "BILL-GATE")`.
+
+A journey that is listed but not written yet uses `notWritten` as its body:
+`test("APP-LIBRARY-03 filters to started units", notWritten)`. It fails as soon as it runs, so
+forcing a surface or flipping it live can't go green on placeholders.
 
 A milestone writes its journeys as specs while it builds, then flips `live: true` for each surface
-it finishes, in the same commit as the code. Only M1 surfaces are live today: `APP-SHELL`,
-`APP-ROUTES`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`.
+it finishes, in the same commit as the code. The live surfaces today are `APP-SHELL`,
+`APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `A11Y-SHELL`, `X-HARNESS`, `SITE-SKELETON`,
+`API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
+surface through **(after X)**.
 
-`CELLWISE_E2E_FORCE=APP-LIBRARY,M4 pnpm e2e` runs pending tests anyway, so a worker can watch
-its surface go green before flipping it. `CELLWISE_E2E_FORCE=all` runs everything.
+`pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
+test title doesn't start with a journey id, when a test's id isn't in this file, and when a live
+surface has a journey here with no test.
+
+`CELLWISE_E2E_FORCE=APP-LIBRARY,M4 pnpm e2e` runs pending tests anyway (surface ids or
+milestones), so a worker can watch its surface go green before flipping it.
+`CELLWISE_E2E_FORCE=all` runs everything.
 
 ### Test ids and attributes
 
@@ -66,7 +104,9 @@ Journeys still prefer roles and accessible names where they exist (`getByRole("b
 lists where the text changes with content.
 
 The contract file imports nothing, so the web app and the site can use it once their packages
-depend on it. Wiring that import is part of M4 (web) and M7 (site).
+depend on it. Wiring that import is part of M4 (web) and M7 (site). Until then the web app keeps
+its own copy of the ids it renders in `apps/web/src/testids.ts`, and `scripts/testids.test.ts`
+fails if any of them differs from the contract.
 
 ### Routes
 
@@ -106,11 +146,19 @@ serves two harness routes in dev and test builds only, never in production:
 
 - `/dev/grid?fixture=<name>` mounts one grid on a named fixture sheet (`orders`, `budget`,
   `blank`, `locked`, `two-sheets`, `spill`, `formats`). It logs the grid's events into
-  `HARNESS.events` so journeys can assert on commands such as `fillDown`.
+  `HARNESS.events` so journeys can assert on commands such as `fillDown`. `GRID.root` carries
+  `data-state="fitting"` while it sizes itself and `"ready"` once it takes input; `SheetGrid`
+  waits for `"ready"` before it measures or clicks cells.
 - `/dev/formats/<format>` plays the format's sample exercise from `packages/exercises` inside
   the real player, with its checks.
 
-`X-SMOKE` confirms the harness routes return the app's 404 in a production build.
+Both harnesses read the same browser storage as the app: the keyboard setting in
+`cellwise.settings.v1` (so the M3 drill journeys can run as Mac or Windows before the settings
+screen exists) and the test seed in `cellwise.e2e.seed`.
+
+`X-HARNESS` confirms in the `web-build` project that the harness routes show the app's not-found
+screen in a production build, from the first milestone on. `X-SMOKE-03` checks the same against
+staging after a deploy.
 
 ### Signed-out progress, personas and keyboard
 
@@ -120,6 +168,19 @@ keys in `e2e/src/support/progress.ts`:
 - `cellwise.progress.v1`: `{ version: 1, started: { [exerciseId]: isoTime }, done:
   { [exerciseId]: { finishedAt, hints, seconds, firstTry } } }`
 - `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`
+- `cellwise.ui.v1`: `{ version: 1, stepStrip: "open" | "closed" }`. Choices that only matter in
+  this browser. Never merged or synced.
+- `cellwise.runs.v1`: `{ version: 1, best: { [exerciseId]: seconds } }`. Personal bests on task
+  runs. Merged into the account on sign-in by keeping the faster time, then synced.
+- `cellwise.drill.v1`: `{ version: 1, keys: { [shortcutId]: { seen, missed, lastAt } } }`. Drill
+  history for weakest-first ordering. Stays in this browser; never merged or synced.
+
+Rules for every key: a value that doesn't parse, or has the wrong shape, is ignored and replaced
+on the next save. A value with a `version` the app doesn't know (written by a newer deploy) is
+left as it is: the app runs on defaults for the session without writing over it and shows the
+same notice as blocked storage. A failed write (`QuotaExceededError` or blocked storage) keeps the
+session working and shows that notice once. Writes read the stored value first and merge into it,
+so two tabs don't lose each other's completions.
 
 The fixtures in `e2e/src/support/fixtures.ts` seed these before the app's first script runs, once
 per tab, so a reload keeps what the app saved since. Personas follow the demo's Sample progress
@@ -133,14 +194,30 @@ panel (the panel itself doesn't ship):
 | `complete` | Every badge                                                                 |
 | `oneLeft`  | Every exercise in the first unit but its last, to reach the unit badge moment |
 
-Seeded dates count back from a fixed clock, 20 November 2026, so postmark dates are stable.
+Seeded dates count back from a fixed clock, 20 November 2026, so postmark dates are stable. The
+browser runs on the same clock: the `page` fixture installs `page.clock` at that time before the
+first navigation, in every browser project, so "3 days ago", "dated today", the `today` key and
+trial days don't move from one day to the next. Time then runs on from there. Timer journeys (case
+clocks, task runs, the bento cycles) move it with `page.clock.runFor()` instead of waiting. A test
+that needs the real clock sets `test.use({ clockAt: null })`.
+
+Randomness is seeded the same way. In dev and test builds the app, the harness and the site read a
+seed from `?seed=<n>` or from `cellwise.e2e.seed` (`seedRandom(n)` writes it), and the engine takes
+that seed and the clock for its volatile functions (RAND, RANDBETWEEN, RANDARRAY, NOW, TODAY).
+Token banks, drill order, a challenge's changed inputs and the bento's changing inputs then come
+out the same on every run. Production builds ignore both.
+
+Every test also fails on an uncaught page error or a console error. A test that expects one passes
+it to `test.use({ allowedErrors: [...] })` with a reason.
 Personas are built from the catalogue outline (unit slugs and exercise ids), which journeys read
 from `GET /api/v1/catalog` once it exists, or from `@cellwise/content` before then.
 
 ### Stand-ins for third parties
 
 Journeys never call Google, Stripe or a mail provider. Like Tondo's suite, the API starts with
-stand-ins when `CELLWISE_STAND_INS=1`:
+stand-ins when `CELLWISE_STAND_INS=1`. With stand-ins on, the API also reads its clock from an
+`X-Cellwise-Test-Now` header (an ISO time), so trial, lapse and session journeys can move server
+time forward (BILL-TRIAL-02 "advance 13 days") without waiting:
 
 - **Auth:** a stand-in for Neon Auth that accepts any email, sends no mail and accepts the fixed
   code `000000`, and a Google stand-in that completes the redirect for a named test account.
@@ -154,11 +231,18 @@ stand-ins when `CELLWISE_STAND_INS=1`:
 - `expectNoAxeViolations(page)` in `support/axe.ts` runs axe with the WCAG 2.2 AA tags and fails
   with a readable list. Every screen and state in this file gets one axe pass in `A11Y-AXE`.
 - `snapshot(page, surface, name)` in `support/visual.ts` compares against the stored snapshot
-  with that surface's masks (timers, the hero canvas, the tour iframe, animated bento cards) and
-  reduced motion on. `attachReference(page, path, name)` opens the same view in `.scratchpad`
-  (served by `pnpm scratchpad`, or `CELLWISE_SCRATCHPAD_URL`) and attaches it to the report. A
-  reviewer approves a new baseline by comparing the two; snapshots don't compare against the
-  references pixel for pixel, because the references load extra fonts and a demo panel.
+  with that surface's masks (timers, the hero canvas, the tour iframe, animated bento cards). The
+  `visual` project sets reduced motion in the browser context, so scripts that read
+  `matchMedia` at startup see it too, and runs at 1440x900. `attachReference(page, path, name)`
+  opens the same view from `.scratchpad` and attaches it to the report; it fails if the reference
+  doesn't load. `CELLWISE_E2E_REFERENCES=1` starts the scratchpad server for the run (or point
+  `CELLWISE_SCRATCHPAD_URL` at one); without either, the test notes that no reference was
+  attached. A reviewer approves a new baseline by comparing the two; snapshots don't compare
+  against the references pixel for pixel, because the references load extra fonts and a demo
+  panel.
+- Baselines come from CI only: Linux, the bundled Chromium, the fixed clock and the seed. Fonts
+  render differently on macOS and in installed Chrome, so a baseline made locally won't match.
+  The `e2e-baselines` workflow (run by hand) updates them and uploads the new images for review.
 - Performance journeys read the build output and the browser's performance entries, with the
   budgets stated in each journey. Budgets are measured in CI on desktop Chrome and a throttled
   Pixel 7 profile; they don't claim anything about other devices.
@@ -168,6 +252,7 @@ stand-ins when `CELLWISE_STAND_INS=1`:
 - Specs live in `e2e/tests/<project>/<surface-id-lowercase>.spec.ts`, such as
   `tests/web/app-library.spec.ts`. Cross-app journeys go in `tests/cross`.
 - Each test's title starts with its journey id: `test("APP-LIBRARY-03 filters to started units", ...)`.
+  One test per journey; a journey that needs a second test gets its own id here first.
 - Helpers live in `e2e/src/support`, imported through `e2e/src/support/index.ts`. Use
   `SheetGrid` for every grid interaction.
 
@@ -198,8 +283,9 @@ billing, M8 production. Later means after launch.
 | APP-SETTINGS   | M4        | `simple/more.js` `initProfile` `.mo-settings`                           | Settings section                             |
 | APP-KEYBOARD   | M4        | `simple/app.js` `isMac`, `K`, `MOD`; `data-os` on `body`                | Mac and Windows keys                         |
 | APP-PROGRESS   | M4        | `app/demo.js` `DEMO.save`, `SP.complete` wrapper                         | Progress in the browser                      |
-| APP-NOTFOUND   | M4        | Not designed                                                            | Unknown routes and ids                       |
-| APP-PHONE      | M4        | `simple/style.css` and `lt-skill.js` `mobile` notes per format          | Phone width                                  |
+| APP-NOTFOUND   | M1        | Not designed                                                            | Unknown routes and ids (parts after their screens) |
+| APP-PHONE      | M1        | `simple/style.css` and `lt-skill.js` `mobile` notes per format          | Phone width (parts after their screens)      |
+| APP-LOADING    | M6        | Not designed                                                            | Loading, slow and API-down states            |
 
 ### Exercise formats
 
@@ -241,6 +327,9 @@ until M4 puts them in the exercise page. References are the step types in
 | GRID-FIT    | M2        | `Grid.fit`                                        | Sizing to free space                     |
 | GRID-SHEETS | M2        | `build-plan.md` M2; `lt-skill.js` `initProject` sheet tabs | Several sheets, cross-sheet references |
 | GRID-SPILL  | M2        | `build-plan.md` M2 function list                  | Spill, `#SPILL!`, `A2#`                  |
+| GRID-TABLES | M2        | `catalog-review.md` section 5, Tables unit        | Tables and structured references         |
+| GRID-CONDFMT | M2       | `catalog-review.md` section 5, Conditional formatting unit | Conditional formatting rules   |
+| GRID-TOOLS  | M2        | `catalog-review.md` section 5, Wave 1 and Tiers   | Freeze panes, find and replace, data tools, sort and filter, notes, checkboxes, print preview |
 
 ### Accounts and sync
 
@@ -298,6 +387,7 @@ until M4 puts them in the exercise page. References are the step types in
 | Id            | Milestone | Reference                                        | Covers                                  |
 | ------------- | --------- | ------------------------------------------------ | --------------------------------------- |
 | API-HEALTH    | M1        | `apps/api/src/app.ts`                            | `GET /health`                           |
+| API-DB        | M6        | `build-plan.md` M6; `packages/db`                | Database connection and its health      |
 | API-CONTENT   | M6        | `implementation-plan.md` data model; M7 plan limits | Catalogue and exercise delivery      |
 | API-ME        | M6        | `implementation-plan.md` `users`                 | Account and settings                    |
 | API-PROGRESS  | M6        | `exercise_starts`, `exercise_completions`        | Starts and completions                  |
@@ -313,7 +403,9 @@ until M4 puts them in the exercise page. References are the step types in
 | Id                    | Milestone | Reference                                      | Covers                                 |
 | --------------------- | --------- | ---------------------------------------------- | -------------------------------------- |
 | CONTENT-CATALOG       | M5        | `catalog-review.md` section 5, Wave 1          | 15 units, launch courses               |
+| CONTENT-FORMULAS      | M3        | `build-plan.md` M3: Formulas as the model unit | The Formulas unit played through       |
 | CONTENT-PLAYTHROUGH   | M5        | `build-plan.md` M5 and M8                      | Every exercise played in the browser   |
+| A11Y-SHELL            | M1        | `build-plan.md` M8, started early              | axe on the shell and not-found screen  |
 | A11Y-AXE              | M8        | `build-plan.md` M8                             | axe on every page and state            |
 | A11Y-KEYBOARD         | M8        | `build-plan.md` M8                             | Keyboard-only journeys                 |
 | A11Y-GRID             | M8        | `build-plan.md` M8                             | Grid screen-reader labels              |
@@ -321,16 +413,18 @@ until M4 puts them in the exercise page. References are the step types in
 | A11Y-MOTION           | M8        | `site/index.html` `prefers-reduced-motion`     | Reduced motion                         |
 | A11Y-ZOOM             | M8        | WCAG 1.4.4 and 1.4.10                          | Zoom and reflow                        |
 | VIS-APP               | M4        | `.scratchpad/app/`                             | App snapshots                          |
-| VIS-FORMATS           | M4        | `.scratchpad/simple/` formats                  | Format snapshots                       |
+| VIS-FORMATS           | M3        | `.scratchpad/simple/` formats                  | Format snapshots                       |
 | VIS-BADGES            | M4        | `.scratchpad/badges/`                          | Badge art snapshots                    |
 | VIS-SITE              | M7        | `.scratchpad/site/index.html?bg=green`         | Site snapshots                         |
 | PERF-BUNDLE           | M8        | `build-plan.md` M8                             | Bundle budgets                         |
 | PERF-SHEET            | M8        | `build-plan.md` M8                             | First sheet render                     |
 | PERF-SITE             | M8        | Not designed                                   | Site load budgets                      |
 | PERF-API              | M8        | Not designed                                   | API latency                            |
-| OBS-ERRORS            | M8        | `build-plan.md` M6 and M8 (Sentry)             | Error tracking and error screens       |
+| OBS-API               | M6        | `build-plan.md` M6 (Sentry on the API)         | API error capture                      |
+| OBS-ERRORS            | M8        | `build-plan.md` M8 (Sentry in the app)         | App error tracking and error screens   |
 | OBS-ANALYTICS         | M8        | `build-plan.md` M8                             | Product analytics                      |
-| X-REACHABLE           | M1        | `e2e/tests/cross/reachable.spec.ts`            | Both apps answer                       |
+| X-REACHABLE           | M1        | `e2e/tests/cross/x-reachable.spec.ts`          | Both apps answer                       |
+| X-HARNESS             | M1        | `build-plan.md` M2 harness, dev builds only    | Harness routes absent from production  |
 | X-SITE-TO-APP         | M7        | Site links into `../app/index.html?screen=...` | Site to app                            |
 | X-TRY-TO-APP          | M7        | `#trystatus` Keep going link                   | Try-it into the app                    |
 | X-PRICING-TO-CHECKOUT | M7        | Site plans to Checkout                         | Upgrade from the site                  |
@@ -350,8 +444,8 @@ The explorer bar (`.xbar`), the Demo panel (`#dm`) and the role switch don't shi
 
 | Id           | Steps                                                       | Expected                                                                                     |
 | ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| APP-SHELL-01 | Open `/`                                                    | Title contains "Cellwise". `SHELL.topbar` shows the logo mark and "Cellwise", the location box, the badge count and the account button. `SHELL.rail` shows Library, Badges and Reference with their icons |
-| APP-SHELL-02 | Open `/`, read `SHELL.nameBox` and `SHELL.formulaText`      | Name box reads `Library!A1`; the formula text describes the screen, such as `=COUNTA(exercises) 183` |
+| APP-SHELL-01 | Open `/`                                                    | Title contains "Cellwise". `SHELL.topbar` shows the logo mark and "Cellwise", the location box (visible above phone width), the badge count and the account button. `SHELL.rail` shows Library, Badges and Reference with their icons |
+| APP-SHELL-02 | Open each screen, read `SHELL.nameBox` and `SHELL.formulaText` | Name box reads `<Screen>!A1`; the formula text is the screen's own formula from a table: `=COUNTA(exercises)` on Library and Unit, `=COUNTA(units)` on Course, `=COUNTIF(badges, "earned")` on Badges, `=FUNCTIONS()` on Reference, `=PROFILE()` on Profile, followed by the count once content exists, such as `=COUNTA(exercises) 183` |
 | APP-SHELL-03 | Click each rail tab in turn                                 | The matching screen shows; that tab has `data-state="on"` and `aria-current="page"`; the name box follows (`Badges!A1`, `Reference!...`) |
 | APP-SHELL-04 | Open a unit, then look at the rail                          | Library stays highlighted, because unit, course and exercise sit under it                    |
 | APP-SHELL-05 | Click `SHELL.badgeCount`                                    | Badges screen opens                                                                          |
@@ -359,9 +453,15 @@ The explorer bar (`.xbar`), the Demo panel (`#dm`) and the role switch don't shi
 | APP-SHELL-07 | Click `SHELL.accountButton`, then click outside             | `SHELL.accountMenu` opens with Profile and settings (and Sign in once M6 is live), then closes |
 | APP-SHELL-08 | Open the account menu, press Escape                         | Menu closes and focus returns to the account button                                          |
 | APP-SHELL-09 | Open an exercise                                            | The shell enters focus mode: rail hidden, top bar kept, as `body.focus` in the reference     |
-| APP-SHELL-10 | Fresh persona: read `SHELL.badgeCount`                      | "0 badges"                                                                                   |
+| APP-SHELL-10 | Seed the fresh persona, read `SHELL.badgeCount`             | "0 badges"                                                                                   |
 | APP-SHELL-11 | Midway persona: read `SHELL.badgeCount`, finish an exercise | Count matches the seeded badges, then goes up by one without a reload                        |
-| APP-SHELL-12 | Press Tab once on any screen                                | `SHELL.skipLink` appears and moves focus to the screen's main content                        |
+| APP-SHELL-12 | Focus the start of the page, press Tab                      | `SHELL.skipLink` is focused and visible; Enter moves focus to the screen's h1. WebKit reaches links with Option+Tab, so either chord is accepted |
+| APP-SHELL-13 | Open the account menu, choose Profile and settings          | Profile opens, the menu closes, and Badges stays highlighted in the rail (profile sits under Badges, as `parent: "badges"` in the reference) |
+| APP-SHELL-14 | Open `/`, wait for fonts                                    | Manrope and Roboto Mono load, every font file answers 200 from the app's own origin; `--primary` is `#1f4d3a` and the shell's background is the paper token `#f5f7f1` |
+| APP-SHELL-15 | (tablet) Open `/`                                           | Between 641 and 1000px the formula text and fx hide; the name box stays; the rail stays at the side |
+| APP-SHELL-16 | Focus the account button, press Enter                       | The menu opens with focus on its first item; ArrowDown and ArrowUp move between items and wrap; Tab closes the menu and moves on |
+| APP-SHELL-17 | Focus the account button, press ArrowDown                   | The menu opens with focus on its first item                                                  |
+| APP-SHELL-18 | Open the menu, click its padding (not an item)              | The menu stays open                                                                          |
 
 ### APP-ROUTES
 
@@ -369,13 +469,15 @@ Reference: `app/demo.js` (every screen change is a history entry, document title
 
 | Id            | Steps                                                         | Expected                                                                         |
 | ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| APP-ROUTES-01 | Open each path in the route table directly                    | Each answers 200 and renders its screen in `SHELL.screen` with the matching `data-screen` |
-| APP-ROUTES-02 | Library, then a unit, then an exercise; press Back twice      | Unit, then Library; Forward returns to the unit                                  |
+| APP-ROUTES-01 | Open every path in the route table directly, including `/sign-in`, `/billing` and `/u/:handle` | Each answers 200 and renders its screen in `SHELL.screen` with the matching `data-screen`. Also runs in `web-build`, where it proves the SPA fallback |
+| APP-ROUTES-02 | Move between screens through the rail, then press Back and Forward | Each step changes screen without a page load (a value set on `window` survives); Back and Forward walk the history |
 | APP-ROUTES-03 | Open `/unit/formulas` and reload                              | The same unit renders after the reload                                           |
-| APP-ROUTES-04 | Visit each screen                                             | Title is "<Screen> · Cellwise", such as "Badges · Cellwise", and "<Exercise title> · Cellwise" on an exercise |
-| APP-ROUTES-05 | Navigate between screens                                      | The page scrolls to the top and focus moves to the new screen's heading          |
+| APP-ROUTES-04 | Visit every screen in the route table                         | Title is "<Screen> · Cellwise", such as "Badges · Cellwise"; "Not found · Cellwise" on an unknown path |
+| APP-ROUTES-05 | Scroll a tall screen to the bottom, then move to another screen | The new screen starts at the top (window and `SHELL.screen` both at 0) and focus is on its h1 |
 | APP-ROUTES-06 | Open `/exercise/formulas/lock-it-with-dollar` in a new tab    | The exercise opens straight away, with its close button going to its unit        |
 | APP-ROUTES-07 | Open a path with a trailing slash or upper-case slug          | It resolves to the canonical path                                                |
+| APP-ROUTES-08 | (after APP-EXERCISE) Open an exercise                         | Title is "<Exercise title> · Cellwise", not the generic "Exercise · Cellwise"    |
+| APP-ROUTES-09 | `GET /health` on the web app's own origin                     | 200 `{ ok: true }`: the dev server and `vite preview` proxy `/health` and `/api` to the API |
 
 ### APP-LIBRARY
 
@@ -465,6 +567,11 @@ steps without a Check button.
 | APP-EXERCISE-12 | (desktop) Resize the window while on a step                   | The sheet keeps fitting the free space; no double scrollbars                                  |
 | APP-EXERCISE-13 | Open `/exercise/formulas/not-real`                            | `NOTFOUND.root` with a link to the Formulas unit                                              |
 | APP-EXERCISE-14 | Open an exercise whose format is desktop only on a phone      | See APP-PHONE-05                                                                              |
+| APP-EXERCISE-15 | Pass step 1, type into step 2, reload                         | The exercise opens again at step 1 with the starting sheet: work inside an exercise isn't saved, only that it was started. It stays listed as started |
+| APP-EXERCISE-16 | Press browser Back in the middle of a step                    | Returns to the screen before, as the close button does; the exercise is recorded as started; Forward opens it again at step 1 |
+| APP-EXERCISE-17 | Footer menu: Start over                                       | After a confirm, step 1 with the starting sheet; hints and the timer reset; an earned badge stays |
+| APP-EXERCISE-18 | Footer menu: Reset this step                                  | The current step's starting sheet comes back; earlier steps stay done              |
+| APP-EXERCISE-19 | A started exercise whose content changed in a new release     | Opens on the new content at step 1; still listed as started. A removed exercise follows APP-NOTFOUND-04 |
 
 ### APP-STEPSTRIP
 
@@ -570,7 +677,7 @@ Reference: `simple/more.js` `initProfile`.
 | APP-PROFILE-04 | By unit                                           | Every unit with badge and `k/t`; click opens the unit                                      |
 | APP-PROFILE-05 | Recent badges                                     | Up to 8 rows with badge, title, unit and when                                              |
 | APP-PROFILE-06 | Signed in (M6): read handle and joined date       | "@handle. Joined <date>."                                                                  |
-| APP-PROFILE-07 | Open from the account menu                        | Profile opens; Badges stays highlighted in the rail                                        |
+| APP-PROFILE-07 | Open from the account menu                        | Profile opens; Badges stays highlighted in the rail (the shell part is checked live in APP-SHELL-13) |
 
 ### APP-SETTINGS
 
@@ -615,30 +722,58 @@ Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`).
 | APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works for the session; a one-line notice says progress won't be saved in this browser |
 | APP-PROGRESS-07 | Two tabs: finish an exercise in one                     | The other tab's badge count updates through the storage event                                |
 | APP-PROGRESS-08 | Finish an exercise                                      | The completion records hints, seconds and first-try                                          |
+| APP-PROGRESS-09 | Seed `cellwise.settings.v1` with malformed JSON         | The app opens with the default keyboard and replaces the bad value on the next settings change |
+| APP-PROGRESS-10 | Seed `cellwise.progress.v1` with `version: 2`           | The app opens as fresh, shows the not-saved notice, and leaves the stored value untouched after finishing an exercise |
+| APP-PROGRESS-11 | Make `localStorage.setItem` throw `QuotaExceededError`, finish an exercise | The badge shows for the session; the not-saved notice appears once; nothing throws |
+| APP-PROGRESS-12 | Two tabs finish different exercises at the same time    | After a reload both completions are stored: writes merge into the stored value rather than replace it |
+| APP-PROGRESS-13 | Collapse the step strip, finish a task run, play a drill | `cellwise.ui.v1`, `cellwise.runs.v1` and `cellwise.drill.v1` hold the shapes in "Signed-out progress" |
 
 ### APP-NOTFOUND
 
-Not designed. Proposed: a calm screen in the shell, in the sheet's language.
+Not designed. Proposed: a calm screen in the shell, in the sheet's language. Built in M1; the
+journeys about content wait on the screens that know the content.
 
 | Id              | Steps                                       | Expected                                                                                 |
 | --------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| APP-NOTFOUND-01 | Open `/nothing-here`                        | `NOTFOUND.root` inside the shell, name box `#REF!`, heading "This page doesn't exist", a button back to the library |
-| APP-NOTFOUND-02 | Unknown course, unit or exercise            | Same screen, with a line naming what wasn't found and a link to the closest parent        |
-| APP-NOTFOUND-03 | Read the document title and status          | Title "Not found · Cellwise"; the static host serves the app shell with 200 (single-page app), so this is checked in the DOM |
-| APP-NOTFOUND-04 | Retired exercise id (M5 onward)             | A page that says the exercise was retired, shows the badge if earned and links to the unit |
+| APP-NOTFOUND-01 | Open `/nothing-here`                        | `NOTFOUND.root` inside the shell, name box `#REF!`, formula text `=#REF!`, heading "This page doesn't exist", a link back to the library that opens it |
+| APP-NOTFOUND-02 | (after APP-COURSE, APP-UNIT, APP-EXERCISE) Unknown course, unit or exercise | Same screen, with a line naming what wasn't found and a link to the closest parent |
+| APP-NOTFOUND-03 | Read the document title and status          | Title "Not found · Cellwise"; the static host serves the app shell with 200 (single-page app), checked in `web-build` |
+| APP-NOTFOUND-04 | (after CONTENT-CATALOG) Retired exercise id | A page that says the exercise was retired, shows the badge if earned and links to the unit |
 
 ### APP-PHONE
 
-Reference: `simple/style.css` breakpoints and each format's `mobile` note in `lt-skill.js`.
+Reference: `simple/style.css` breakpoints and each format's `mobile` note in `lt-skill.js`. The
+shell's phone layout is built in M1; the other journeys wait on their screens.
 
 | Id           | Steps                                                  | Expected                                                                                    |
 | ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | APP-PHONE-01 | (phone) Open `/`                                       | Rail moves to the bottom with icons and labels; no horizontal page scroll; 16px side gutter |
-| APP-PHONE-02 | (phone) Library                                        | Side column (search, continue, badges) stacks above the courses                              |
-| APP-PHONE-03 | (phone) Tap a cell in a guided exercise and type       | The cell edits; the on-screen keyboard doesn't cover the cell or the footer                  |
-| APP-PHONE-04 | (phone) Predict, choice and chart-pick steps           | Work fully by tap                                                                            |
-| APP-PHONE-05 | (phone) Open a format, pivot, drill, run or chart-build exercise | `PLAYER.desktopOnly` explains it needs a computer with a keyboard, and offers the unit's other exercises; nothing is recorded |
-| APP-PHONE-06 | (phone) Badges and profile                             | Badges wrap; tallies stack                                                                  |
+| APP-PHONE-02 | (phone) (after APP-LIBRARY) Library                    | Side column (search, continue, badges) stacks above the courses                              |
+| APP-PHONE-03 | (phone) (after APP-EXERCISE) Tap a cell in a guided exercise and type | The cell edits; the on-screen keyboard doesn't cover the cell or the footer   |
+| APP-PHONE-04 | (phone) (after FMT-PREDICT, FMT-CHOICE, FMT-CHART) Predict, choice and chart-pick steps | Work fully by tap                                           |
+| APP-PHONE-05 | (phone) (after APP-EXERCISE) Open a format, pivot, drill, run or chart-build exercise | `PLAYER.desktopOnly` explains it needs a computer with a keyboard, and offers the unit's other exercises; nothing is recorded |
+| APP-PHONE-06 | (phone) (after APP-BADGES, APP-PROFILE) Badges and profile | Badges wrap; tallies stack                                                              |
+| APP-PHONE-07 | (phone) (after APP-EXERCISE, APP-STEPSTRIP) An exercise in layout B | Task, then sheet, then how-to stack in one column; the step strip stays collapsible; the footer stays on screen |
+| APP-PHONE-08 | (phone) (after APP-DONE) Finish an exercise            | The completion moment fits the width: postmark, stats and Next stack                        |
+| APP-PHONE-09 | (phone) (after APP-REFERENCE) Reference                | The function list comes first; choosing one shows its detail with a way back to the list    |
+| APP-PHONE-10 | (phone) Open the account menu                          | The menu fits inside the window, with nothing cut off at the right edge                     |
+| APP-PHONE-11 | (phone) (after APP-EXERCISE) Turn the phone to landscape on a guided step | The sheet keeps fitting the short height and scrolls inside itself     |
+| APP-PHONE-12 | (phone) (after ACCT-SIGNIN, BILL-CHECKOUT) Sign-in and billing | Both fit the width with no horizontal scroll                                        |
+
+### APP-LOADING
+
+Not designed. Once M6 serves the catalogue and exercises from the API, every screen that fetches
+has a loading state, a slow state and an API-down state. Journeys block or delay requests with
+`page.route`.
+
+| Id             | Steps                                                       | Expected                                                                         |
+| -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| APP-LOADING-01 | Delay `GET /api/v1/catalog` by 2 s, open Library            | The shell shows at once with a placeholder for the courses; no layout jump when they arrive |
+| APP-LOADING-02 | Same on a unit page and an exercise                         | Each shows its placeholder; the exercise focuses the grid once it loads          |
+| APP-LOADING-03 | Signed out, abort every `/api` request, open Library        | A line says the library couldn't be loaded, with Try again; local progress still shows |
+| APP-LOADING-04 | Signed in, abort every `/api` request, open a unit           | Cached data shows if there is any; otherwise the same message with Try again    |
+| APP-LOADING-05 | Abort, then allow, then press Try again                     | The screen loads without a page reload                                           |
+| APP-LOADING-06 | Abort the request for one exercise                          | The exercise page says it couldn't be loaded and links back to its unit          |
 
 ## Journeys: exercise formats
 
@@ -705,16 +840,16 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | FMT-CHALLENGE-01 | Open the sample                                             | "How it's checked" rules; footer "Any correct method passes. Press Check when you're ready." and a Check button (no live pass) |
 | FMT-CHALLENGE-02 | Check with the target empty                                 | "<cell> is empty." with "Start with = and build your formula."                        |
 | FMT-CHALLENGE-03 | Type the right number by hand                               | "<cell> holds a typed value." Write a formula                                         |
-| FMT-CHALLENGE-04 | A formula that's right only for the current inputs (hard-coded constant) | "Right answer, but it doesn't follow the data." naming the changed input |
+| FMT-CHALLENGE-04 | (seed) A formula that's right only for the current inputs (hard-coded constant) | "Right answer, but it doesn't follow the data." naming the changed input, which the seed fixes |
 | FMT-CHALLENGE-05 | Banned pattern from the step                                | That pattern's message                                                                |
 | FMT-CHALLENGE-06 | Fill the formula only in the first target cell              | "<cell> is empty." telling you to fill from the first target                          |
-| FMT-CHALLENGE-07 | A correct formula different from the model answer           | "Solved, and it holds up with changed inputs."; `FMT.challenge.solutions` shows the length histogram and other solutions |
+| FMT-CHALLENGE-07 | A correct formula different from the model answer           | "Solved, and it holds up with changed inputs."; `FMT.challenge.solutions` lists the other solutions the author wrote into the exercise. No player counts or histograms: nothing records other players' answers |
 
 ### FMT-ASSEMBLE
 
 | Id              | Steps                                         | Expected                                                                                  |
 | --------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| FMT-ASSEMBLE-01 | Open the sample                               | Target cell, empty slots with `=`, preview "The result appears here as you build.", shuffled token bank including distractors |
+| FMT-ASSEMBLE-01 | (seed) Open the sample                        | Target cell, empty slots with `=`, preview "The result appears here as you build.", the token bank in the seeded order, including distractors |
 | FMT-ASSEMBLE-02 | Click tokens                                  | They move to the slots and disable in the bank; the preview shows the formula and its live value |
 | FMT-ASSEMBLE-03 | Click a placed token                          | It returns to the bank                                                                    |
 | FMT-ASSEMBLE-04 | Focus the slots, press Backspace              | Last token removed                                                                        |
@@ -787,13 +922,13 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 
 | Id           | Steps                                                       | Expected                                                                                |
 | ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| FMT-DRILL-01 | Open the sample                                             | Queue weakest first, progress "0 / N", the first card with its combo, "Keys you press appear here." |
+| FMT-DRILL-01 | (seed) Open the sample with drill history seeded in `cellwise.drill.v1` | Queue weakest first (most missed, then least seen), progress "0 / N", the first card with its combo, "Keys you press appear here." |
 | FMT-DRILL-02 | (win) Press Control+D on "Fill down"                        | Counts as right; "You pressed Ctrl+D"; the next card                                    |
 | FMT-DRILL-03 | Press the wrong combo                                       | "You pressed X. <name> is <combo>. Try it now."; the item comes back soon               |
 | FMT-DRILL-04 | Press a plain letter                                        | Ignored                                                                                 |
 | FMT-DRILL-05 | Press Skip                                                  | The current card moves to the end                                                       |
 | FMT-DRILL-06 | Finish the queue                                            | Passes; the stats table shows reps, misses, best and average per shortcut               |
-| FMT-DRILL-07 | (mac) Same drill                                            | Expects Cmd combos and shows Mac labels                                                 |
+| FMT-DRILL-07 | (mac) Same drill                                            | Expects Cmd combos and shows Mac labels. In M3 the harness reads the setting from `cellwise.settings.v1` |
 | FMT-DRILL-08 | A browser-reserved combo (such as Ctrl+W)                   | Never part of a drill; the list only uses keys the page can capture                     |
 
 ### FMT-RUN (desktop)
@@ -804,7 +939,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | FMT-RUN-02 | Press the first key                                         | Timer starts                                                                              |
 | FMT-RUN-03 | Complete each task by keyboard                              | Each split records with its difference from the best; the next task shows                 |
 | FMT-RUN-04 | Click a cell with the mouse                                 | The Mouse-free chip changes to say the mouse was used                                     |
-| FMT-RUN-05 | Finish faster than the best                                 | "New personal best: Xs" and how much faster                                               |
+| FMT-RUN-05 | Seed a best in `cellwise.runs.v1`, finish faster            | "New personal best: Xs" and how much faster; the new best is stored                       |
 | FMT-RUN-06 | Finish slower                                               | "Run complete: Xs"                                                                        |
 
 ### FMT-CASE
@@ -812,7 +947,7 @@ land. Journeys use the format's sample exercise, whose data matches the referenc
 | Id          | Steps                                                       | Expected                                                                                  |
 | ----------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | FMT-CASE-01 | Open a case                                                 | Intro card: where, title, text, rules grid and the mix of formats; `PLAYER.clock` starts at the case's minutes |
-| FMT-CASE-02 | Wait a second                                               | Clock counts down m:ss                                                                    |
+| FMT-CASE-02 | Move the clock on one second (`page.clock.runFor`)          | Clock counts down m:ss                                                                    |
 | FMT-CASE-03 | Under one minute left                                       | Clock gets `data-state="bad"`                                                             |
 | FMT-CASE-04 | Clock reaches zero                                          | Clock stops at 0:00; you can still finish (a case isn't failed by time)                    |
 | FMT-CASE-05 | Work through mixed steps                                    | Each step uses its own format; hints follow the case's rule                               |
@@ -841,6 +976,12 @@ Checks the catalogue review adds. Each runs in a guided or exam-task sample.
 | FMT-SHEETCHECKS-04 | Define a named range and use it in a formula            | The names check passes; the formula bar shows the name                      |
 | FMT-SHEETCHECKS-05 | Protect a sheet leaving input cells unlocked            | The protection check passes; editing a locked cell shows the locked message |
 | FMT-SHEETCHECKS-06 | Set orientation, print area and fit to one page         | The page-setup check passes                                                 |
+| FMT-SHEETCHECKS-07 | Format a range as a table and name it                   | The table check passes on the name, range and header row                    |
+| FMT-SHEETCHECKS-08 | Add a conditional formatting rule (greater than, colour scale) | The rule check passes on the range, rule type and threshold, in any order of steps |
+| FMT-SHEETCHECKS-09 | Remove duplicates from a list                           | The result check passes on the remaining rows, however they were removed    |
+| FMT-SHEETCHECKS-10 | Split a column with Text to Columns                     | The result check passes on the new columns                                  |
+| FMT-SHEETCHECKS-11 | Add a note to a cell                                    | The notes check passes on the cell and text                                 |
+| FMT-SHEETCHECKS-12 | Freeze the top row and first column (outside exam tasks) | The frozen-panes check passes                                              |
 
 ## Journeys: grid
 
@@ -853,10 +994,13 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | -------------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
 | GRID-RENDER-01 | Open fixture `orders`                         | Column letters and row numbers; header cells styled; numbers right-aligned            |
 | GRID-RENDER-02 | Fixture `formats`                             | Currency `$1,240.00`, percent `62%`, integer with thousands separators, date `20 Nov 2026` |
-| GRID-RENDER-03 | Cells with errors                             | `#DIV/0!`, `#N/A`, `#REF!`, `#NAME?`, `#VALUE!` shown with the error style            |
+| GRID-RENDER-03 | Cells with errors                             | `#DIV/0!`, `#N/A`, `#REF!`, `#NAME?`, `#VALUE!`, `#NUM!`, `#NULL!`, `#CALC!` and `#SPILL!` shown with the error style |
 | GRID-RENDER-04 | Fixture `locked`: type into a locked cell     | Nothing changes; the grid shakes; a locked event fires                                |
 | GRID-RENDER-05 | Number stored as text                         | Left-aligned, with the stored-as-text marker the content uses                         |
 | GRID-RENDER-06 | Long text in a narrow column                  | Spills into the empty neighbour, clipped when the neighbour has a value               |
+| GRID-RENDER-07 | Enter `=A1+1` in A1, then a loop across two cells | A circular reference warning naming the cells; the cells show 0, as Excel does    |
+| GRID-RENDER-08 | Switch calculation to manual, change an input, press F9 | Dependent cells keep their old values until F9, then update; the status bar says Calculate while values are stale |
+| GRID-RENDER-09 | (seed) `=RAND()` and `=RANDBETWEEN(1,6)`, then run the step's check twice | The same values on every load and every check; they change only on an edit or F9 |
 
 ### GRID-SELECT
 
@@ -902,6 +1046,12 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-KEYS-12 | `undo` after an edit, a fill and a clear                      | Each is undone in turn, up to 50 steps                                         |
 | GRID-KEYS-13 | `revealActive` after scrolling away                           | The active cell scrolls to the centre                                          |
 | GRID-KEYS-14 | Every command                                                 | The harness event log records the command name and the keys pressed (used by drills and hints) |
+| GRID-KEYS-15 | Copy E2 (`=C2*D2`) and paste into E5                          | E5 reads `=C5*D5`: relative references shift, absolute ones stay; a marching border marks the copied cell until Escape |
+| GRID-KEYS-16 | Cut B2:B4 and paste at F2                                     | The values move; formulas that pointed at B2:B4 now point at F2:F4                |
+| GRID-KEYS-17 | With clipboard permission granted, paste plain text copied from the task (tabs and new lines) | Fills a block of cells from the active cell; numbers parse as numbers  |
+| GRID-KEYS-18 | Undo, then redo with Ctrl+Y (win) or Cmd+Shift+Z (mac)        | The undone change comes back; a new edit clears the redo list                    |
+| GRID-KEYS-19 | Paste onto a range with a locked cell                         | Locked cells are skipped and the grid shakes, as in GRID-RENDER-04                |
+| GRID-KEYS-20 | Every drill                                                   | Copy, cut, paste and redo may appear in drills, since the grid supports them; no drill asks for a key the grid doesn't handle |
 
 ### GRID-POINT
 
@@ -933,6 +1083,8 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-FBAR-02 | Select a value cell                         | Formula bar shows the raw value                                  |
 | GRID-FBAR-03 | Select a range                              | Name box shows `B2:D5`                                           |
 | GRID-FBAR-04 | Grid configured without a formula bar       | No `GRID.formulaBar`                                             |
+| GRID-FBAR-05 | Type `D7` into the name box, press Enter    | The cursor jumps to D7 and scrolls it into view                   |
+| GRID-FBAR-06 | Type a range or a defined name into the name box | The range, or the named range, is selected; an unknown name shows a message and changes nothing |
 
 ### GRID-FIT
 
@@ -964,6 +1116,46 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-SPILL-04 | Select a spilled cell                                  | Formula bar shows the formula greyed                                  |
 | GRID-SPILL-05 | Type into a spilled cell                               | The spill source shows `#SPILL!`                                      |
 
+### GRID-TABLES
+
+Tables unit. The grid draws a table's banding and header, and the engine resolves structured
+references.
+
+| Id             | Steps                                                  | Expected                                                              |
+| -------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| GRID-TABLES-01 | Select a range with headers, Format as table           | Header row, banded rows and filter buttons; the table gets a name such as `Table1` |
+| GRID-TABLES-02 | In a new column, type `=[@Price]*[@Qty]`               | The formula fills the whole column; each row uses its own values       |
+| GRID-TABLES-03 | Elsewhere, `=SUM(Table1[Total])`                       | Sums the column; follows the table when a row is added                |
+| GRID-TABLES-04 | Type in the row under the table                        | The table grows to include it; calculated columns fill in             |
+
+### GRID-CONDFMT
+
+Conditional formatting unit.
+
+| Id              | Steps                                                 | Expected                                                              |
+| --------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| GRID-CONDFMT-01 | Add a "greater than 100" highlight rule to a range    | Cells above 100 take the rule's fill; others don't                    |
+| GRID-CONDFMT-02 | Change a value across the threshold                   | Its fill follows straight away                                        |
+| GRID-CONDFMT-03 | Colour scale and data bars on a range                 | Drawn from the range's minimum to maximum                              |
+| GRID-CONDFMT-04 | A formula rule such as `=$C2="Late"`                  | Whole rows highlight where the formula is true                         |
+
+### GRID-TOOLS
+
+The grid-simulated features the Wave 1 units use (`catalog-review.md` section 5 and the Tiers
+table). Each is reached from the small ribbon or its Excel key.
+
+| Id            | Steps                                                  | Expected                                                              |
+| ------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| GRID-TOOLS-01 | Freeze panes at B2, scroll down and right              | Row 1 and column A stay in place                                      |
+| GRID-TOOLS-02 | Find and Replace "N." with "North"                     | Every match changes; the count of replacements shows                  |
+| GRID-TOOLS-03 | Go To Special, Blanks, in a range                      | Only the empty cells are selected                                     |
+| GRID-TOOLS-04 | Remove Duplicates on a list                            | Duplicates removed; a message says how many were removed and how many remain |
+| GRID-TOOLS-05 | Text to Columns on "Last, First" with a comma          | Splits into two columns                                               |
+| GRID-TOOLS-06 | Sort by a column from the ribbon; filter a column from its header button | Rows reorder; filtered rows hide and the row numbers show the gap |
+| GRID-TOOLS-07 | Add a note to a cell, hover or select it               | A note marker in the corner; the note shows                           |
+| GRID-TOOLS-08 | Click a checkbox cell                                  | It toggles between TRUE and FALSE; formulas that read it update       |
+| GRID-TOOLS-09 | Open print preview after setting orientation and print area | The preview shows the print area on pages in that orientation, drawn from page setup |
+
 ## Journeys: accounts and sync
 
 All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
@@ -976,6 +1168,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | ACCT-SIGNIN-02 | Open `/sign-in`                                | `ACCOUNT.signIn` with Continue with Google, email field and a line saying progress in this browser will be kept |
 | ACCT-SIGNIN-03 | Signed in: open `/sign-in`                     | Redirects to the library                                                                |
 | ACCT-SIGNIN-04 | Sign in from an exercise page                  | Returns to that exercise afterwards                                                      |
+| ACCT-SIGNIN-05 | Signed in: open the account menu               | The menu starts with a header showing the name and email, and the avatar shows the name's initials |
 
 ### ACCT-EMAIL (stand-in)
 
@@ -1050,7 +1243,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | -------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | ACCT-DELETE-01 | Delete account, cancel the confirm                     | Nothing changes                                                              |
 | ACCT-DELETE-02 | Delete account, type the confirm phrase                | Signed out; `GET /api/v1/me` 401; signing in with the same email creates a new, empty account |
-| ACCT-DELETE-03 | Pro subscriber deletes                                 | The subscription is cancelled first (stand-in records it)                    |
+| ACCT-DELETE-03 | (after BILL-WEBHOOK) Pro subscriber deletes            | The subscription is cancelled first (stand-in records it)                    |
 
 ### ACCT-WEEKLY (Later)
 
@@ -1127,8 +1320,8 @@ unit.
 | Id            | Steps                                                 | Expected                                                                      |
 | ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | BILL-LAPSE-01 | Pro with Pro badges, plan ends                        | Every badge kept on badges, profile and public profile                        |
-| BILL-LAPSE-02 | Open a finished Pro exercise                          | Read-only with `PLAYER.readOnly` and the upgrade link                         |
-| BILL-LAPSE-03 | Open an unfinished Pro exercise                       | Locked as in BILL-GATE                                                        |
+| BILL-LAPSE-02 | Open a finished Pro exercise                          | Read-only with `PLAYER.readOnly` and the upgrade link; the badge shows as earned |
+| BILL-LAPSE-03 | Open an unfinished Pro exercise                       | Also read-only with `PLAYER.readOnly` and the upgrade link: the task and sheet show but nothing can be checked. This matches the pricing FAQ (SITE-PRICINGPAGE-03) |
 | BILL-LAPSE-04 | Started Pro exercise                                  | Leaves Continue                                                               |
 
 ### BILL-TEAMS (Later)
@@ -1144,12 +1337,17 @@ unit.
 Reference: `.scratchpad/site/index.html` with the Green background. The background switcher
 (`.bgsw`), the other backgrounds and the live reference boxes don't ship.
 
+Sections fade in with the `.in` entrance animation (with `d2` and `d3` delays), so a section is
+at opacity 0 until it scrolls into view. Site journeys run with reduced motion, which shows every
+section at once, or wait for the animation to finish before checking visibility.
+
 ### SITE-SKELETON
 
 | Id               | Steps       | Expected                                                    |
 | ---------------- | ----------- | ----------------------------------------------------------- |
 | SITE-SKELETON-01 | Open `/`    | Title contains "Cellwise"; the h1 contains the mark and "Cellwise" (replaced by SITE-HERO-01 in M7) |
-| SITE-SKELETON-02 | Open `/`    | Fonts are self-hosted: no request to Google Fonts           |
+| SITE-SKELETON-02 | Open `/`, wait for fonts | Fonts are self-hosted: no request to Google Fonts; Manrope and Roboto Mono load, and every font file answers 200 from the site's own origin |
+| SITE-SKELETON-03 | Read the tokens          | `--primary` is `#1f4d3a` and the page background is the paper token `#f5f7f1` |
 
 ### SITE-NAV
 
@@ -1160,6 +1358,7 @@ Reference: `.scratchpad/site/index.html` with the Green background. The backgrou
 | SITE-NAV-03 | Scroll down 10px                               | Nav gains its scrolled border                                                  |
 | SITE-NAV-04 | Log in, Start for free                         | App sign-in, app library (X-SITE-TO-APP)                                       |
 | SITE-NAV-05 | (phone) Open `/`                               | Links fold into `SITE.menuToggle`; the menu opens, traps nothing, closes on Escape and on a link |
+| SITE-NAV-06 | Open `/` at the top, over the green band       | The nav is inverted, white on green; after scrolling past the band it turns dark on paper |
 
 ### SITE-HERO
 
@@ -1200,12 +1399,14 @@ Reference: `.scratchpad/site/index.html` with the Green background. The backgrou
 | Id            | Steps                                         | Expected                                                                                  |
 | ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | SITE-BENTO-01 | Read `#features`                              | "How it works", "Built like the tool you're learning", seven cards: Checked on the result, Every unit is open, The same keys as Excel, A badge for each exercise, Mac or Windows, Hints in three steps, Cases at the end of a unit |
-| SITE-BENTO-02 | Watch "Checked on the result"                 | Inputs change every few seconds; the formula row passes with a check and the typed 54 fails with an x |
+| SITE-BENTO-02 | (seed) Move the clock on through "Checked on the result" | Inputs change every few seconds; the formula row passes with a check and the typed 54 fails with an x |
 | SITE-BENTO-03 | "Every unit is open"                          | A chip per unit in its colour and icon, then "Start anywhere"                             |
 | SITE-BENTO-04 | Click Mac, then Windows in "Mac or Windows"   | Combos switch between Cmd and Ctrl                                                        |
 | SITE-BENTO-05 | "Hints in three steps"                        | Nudge, More specific, The answer, with the visitor's platform keys                        |
 | SITE-BENTO-06 | "Cases at the end of a unit"                  | A small messy sheet with seven cells marked bad                                           |
 | SITE-BENTO-07 | Reduced motion                                | Cycling cards stop on their final state                                                   |
+| SITE-BENTO-08 | "The same keys as Excel": move the clock on 1.4 s at a time (`page.clock.runFor`) | `#keyseq` steps through its key sequence one key per tick and loops |
+| SITE-BENTO-09 | "A badge for each exercise"                   | `#bstack` shows a stack of earned postmarks with their names; decorative art is `aria-hidden` |
 
 ### SITE-TRY
 
@@ -1219,6 +1420,9 @@ Reference: `.scratchpad/site/index.html` with the Green background. The backgrou
 | SITE-TRY-06 | After passing, edit D2 again                                | Status stays passed                                                                       |
 | SITE-TRY-07 | (phone) Tap D2 and type the formula                         | Works with the on-screen keyboard                                                        |
 | SITE-TRY-08 | Keyboard only: Tab into the grid, arrow to D2, type         | Works without a mouse                                                                    |
+| SITE-TRY-09 | Type `=B2*` in D2 and press Enter                           | The cell shows the formula error and the status says the formula isn't finished; nothing passes |
+| SITE-TRY-10 | Type `=B2*Price` or plain text such as `total`              | `#NAME?` or the text shows; the status explains what D2 holds and how to fix it          |
+| SITE-TRY-11 | Pass, then reload                                           | The try-it starts fresh: it doesn't save, and the app's progress is untouched            |
 
 ### SITE-UNITS
 
@@ -1292,7 +1496,7 @@ Reference: `.scratchpad/site/index.html` with the Green background. The backgrou
 | Id          | Steps                                    | Expected                                                                       |
 | ----------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
 | SITE-SEO-01 | Every site page                          | Unique title and description, canonical link, `lang="en"`                      |
-| SITE-SEO-02 | `/sitemap-index.xml`                     | Lists home, pricing, every unit page and the legal pages; no app routes        |
+| SITE-SEO-02 | (build) `/sitemap-index.xml`             | Lists home, pricing, every unit page and the legal pages on the `SITE_URL` origin; no app routes |
 | SITE-SEO-03 | `/robots.txt`                            | Allows the site, points to the sitemap; staging disallows everything           |
 | SITE-SEO-04 | App pages                                | `noindex` on the app's signed-in screens and harness routes                    |
 
@@ -1308,7 +1512,7 @@ Reference: `.scratchpad/site/index.html` with the Green background. The backgrou
 
 | Id          | Steps                  | Expected                                                                  |
 | ----------- | ---------------------- | ------------------------------------------------------------------------- |
-| SITE-404-01 | Open `/nothing-here`   | Status 404; the site nav and footer; a line and links home and to the app |
+| SITE-404-01 | (build) Open `/nothing-here` | Status 404; the site nav and footer; a line and links home and to the app |
 
 ### SITE-PHONE
 
@@ -1327,7 +1531,13 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | Id            | Steps              | Expected                                           |
 | ------------- | ------------------ | -------------------------------------------------- |
 | API-HEALTH-01 | `GET /health`      | 200 `{ ok: true }`                                 |
-| API-HEALTH-02 | Database down (M6) | 503 `{ ok: false }` so Render restarts or alerts   |
+| API-HEALTH-02 | (after API-DB) Database down | 503 `{ ok: false }` so Render restarts or alerts |
+
+### API-DB
+
+| Id        | Steps                                                       | Expected                                                     |
+| --------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| API-DB-01 | Start the API against the test database from `DATABASE_URL` | It connects, every migration is applied, and `/health` reads the database |
 
 ### API-CONTENT
 
@@ -1336,8 +1546,8 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-CONTENT-01 | `GET /api/v1/catalog`                                | 200; courses, units and exercise outlines (id, title, format, level, minutes, free flag); no solutions or checks; cacheable with an ETag |
 | API-CONTENT-02 | Same request with `If-None-Match`                    | 304                                                                            |
 | API-CONTENT-03 | `GET /api/v1/exercises/<free id>` signed out         | 200 with the full exercise                                                     |
-| API-CONTENT-04 | `GET /api/v1/exercises/<pro id>` as Free             | 403 `{ error: "plan_required" }`                                              |
-| API-CONTENT-05 | Same as Pro or trial                                 | 200                                                                            |
+| API-CONTENT-04 | (after BILL-GATE) `GET /api/v1/exercises/<pro id>` as Free | 403 `{ error: "plan_required" }`                                        |
+| API-CONTENT-05 | (after BILL-TRIAL) Same as Pro or trial              | 200                                                                            |
 | API-CONTENT-06 | Unknown id                                           | 404 `{ error: "not_found" }`                                                  |
 | API-CONTENT-07 | Response carries the content version                 | Matches the version recorded on completions                                    |
 
@@ -1359,7 +1569,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-PROGRESS-02 | `POST /api/v1/progress/completions` with hints, seconds, firstTry, content version | 201; start cleared; badge in API-BADGES                |
 | API-PROGRESS-03 | Second completion for the same exercise                     | 201; one more completion row; the badge date stays the first             |
 | API-PROGRESS-04 | Completion for an unknown id                                | 400                                                                       |
-| API-PROGRESS-05 | Completion for a Pro exercise as Free                       | 403                                                                       |
+| API-PROGRESS-05 | (after BILL-GATE) Completion for a Pro exercise as Free     | 403                                                                       |
 | API-PROGRESS-06 | `POST /api/v1/progress/merge` with a browser progress body  | 200 with the merged state; idempotent (ACCT-MERGE)                        |
 | API-PROGRESS-07 | Body larger than the limit                                  | 413                                                                       |
 
@@ -1405,7 +1615,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | ------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
 | API-ERRORS-01 | Invalid body on any POST           | 400 `{ error: "invalid", issues: [...] }` from the zod schema                    |
 | API-ERRORS-02 | Unknown path                       | 404 JSON `{ error: "not_found" }`                                               |
-| API-ERRORS-03 | Unhandled error                    | 500 `{ error: "server" }` with no stack; reported to Sentry (OBS-ERRORS)        |
+| API-ERRORS-03 | Unhandled error                    | 500 `{ error: "server" }` with no stack; reported to Sentry (OBS-API)           |
 | API-ERRORS-04 | Every response                     | Validates against its `@cellwise/contract` schema                               |
 
 ### API-SECURITY
@@ -1429,6 +1639,17 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | CONTENT-CATALOG-04 | Every unit's last exercise             | A case, where the review lists one                                                        |
 | CONTENT-CATALOG-05 | Every exercise                         | Unique stable id, title, format with an icon, level, minutes, unit colour and icon        |
 
+### CONTENT-FORMULAS
+
+M3 writes the Formulas unit in full as the model unit, so it's played through as soon as the
+formats exist, through the format harness, and through the exercise page once M4 is live.
+
+| Id                  | Steps                                                       | Expected                                                     |
+| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| CONTENT-FORMULAS-01 | Each Formulas exercise in the harness: apply its reference solution step by step | Every step passes                     |
+| CONTENT-FORMULAS-02 | Same, typing the expected values instead of formulas        | Steps that check formulas don't pass                         |
+| CONTENT-FORMULAS-03 | (after APP-EXERCISE) Each Formulas exercise through the exercise page | The completion moment appears and the badge is stored |
+
 ### CONTENT-PLAYTHROUGH
 
 | Id                     | Steps                                                       | Expected                                                                  |
@@ -1440,6 +1661,16 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | CONTENT-PLAYTHROUGH-05 | Against staging (M8)                                        | Same as 01, through `X-SMOKE` settings                                    |
 
 ## Journeys: accessibility
+
+### A11Y-SHELL
+
+The first axe passes, on what M1 builds. A11Y-AXE covers every screen later.
+
+| Id            | Steps                                         | Expected                         |
+| ------------- | --------------------------------------------- | -------------------------------- |
+| A11Y-SHELL-01 | Open `/` with the account menu closed         | No WCAG 2.2 AA violations        |
+| A11Y-SHELL-02 | Open the account menu                         | No violations                    |
+| A11Y-SHELL-03 | Open `/nothing-here`                          | No violations on the not-found screen |
 
 ### A11Y-AXE
 
@@ -1482,6 +1713,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | A11Y-CONTRAST-02 | Site green band                               | White and muted text on `--primary` pass                                         |
 | A11Y-CONTRAST-03 | Focus rings, cell cursor, form borders        | 3:1 against adjacent colours                                                     |
 | A11Y-CONTRAST-04 | Not-yet badges and muted labels               | Still 3:1 for the shapes that carry meaning                                      |
+| A11Y-CONTRAST-05 | Site nav over the green band, before scrolling | The inverted nav's links and buttons pass 4.5:1 on `--primary`                  |
 
 ### A11Y-MOTION
 
@@ -1499,8 +1731,11 @@ Run in the `api` project against the API, with the stand-ins and a test database
 
 ## Journeys: visual regression
 
-Snapshots use `snapshot()` with the surface's masks, the midway persona and the fixed clock, at
-1440x900 desktop and Pixel 7. `attachReference()` attaches the matching `.scratchpad` view.
+Snapshots run in the `visual` project: Chromium at 1440x900 with reduced motion set in the
+context, plus a Pixel 7 pass for the phone journeys. They use `snapshot()` with the surface's
+masks, the midway persona, the fixed clock and the seed. Baselines come from CI only (see
+"Accessibility, visual and performance checks"). `attachReference()` attaches the matching
+`.scratchpad` view. VIS-FORMATS starts in M3, when the formats and their harness land.
 
 | Id             | Steps                                                         | Expected                                                    |
 | -------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -1534,8 +1769,10 @@ Snapshots use `snapshot()` with the surface's masks, the midway persona and the 
 | ---------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | OBS-ERRORS-01    | Throw inside a screen (test hook)                           | `ERROR.root` with "Something went wrong on this screen" and Try again; the error is sent to the Sentry stand-in with release and route |
 | OBS-ERRORS-02    | Try again                                                   | The screen re-renders                                                               |
-| OBS-ERRORS-03    | API error                                                   | Captured with the request id; no personal data in the event                         |
-| OBS-ERRORS-04    | Error events                                                | Never include cell contents, answers or email                                       |
+| OBS-ERRORS-03    | Error events                                                | Never include cell contents, answers or email                                       |
+| OBS-ERRORS-04    | Block a format's chunk with `page.route`, open an exercise of that format | `ERROR.root` says the app was updated or the connection dropped, with a Reload button that loads the new version |
+| OBS-API-01       | Make the API throw (test hook)                              | Captured by the Sentry stand-in with the request id, route and release              |
+| OBS-API-02       | Error events from the API                                   | No email, session, cell contents or answers in the event                            |
 | OBS-ANALYTICS-01 | Start, finish, earn unit badge, start trial, start checkout | One event each to the analytics stand-in, with exercise id and plan only            |
 | OBS-ANALYTICS-02 | Visitor declines non-essential cookies                      | No analytics events                                                                 |
 | OBS-ANALYTICS-03 | Site try-it solved                                          | One `try_solved` event                                                              |
@@ -1544,7 +1781,9 @@ Snapshots use `snapshot()` with the surface's masks, the midway persona and the 
 
 | Id                       | Steps                                                       | Expected                                                                           |
 | ------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| X-REACHABLE-01           | Open the site, then the app                                 | Both titles contain "Cellwise"                                                     |
+| X-REACHABLE-01           | Open the site, then the app                                 | Both titles contain "Cellwise"; the site's h1 and the app's `SHELL.topbar` render, with no page errors |
+| X-HARNESS-01             | (build) Open `/dev/grid?fixture=orders` on the built web app | The app's not-found screen; no harness on the page                               |
+| X-HARNESS-02             | (build) Open `/dev/formats/guided` on the built web app      | The app's not-found screen; no harness on the page                               |
 | X-SITE-TO-APP-01         | Site Start for free, nav and closing band                   | App library                                                                        |
 | X-SITE-TO-APP-02         | Site Log in                                                 | App sign-in                                                                        |
 | X-SITE-TO-APP-03         | Footer course link                                          | App course page for that course                                                    |
@@ -1556,7 +1795,7 @@ Snapshots use `snapshot()` with the surface's masks, the midway persona and the 
 | X-APP-TO-SITE-02         | Account menu or settings legal links                        | Site privacy and terms                                                              |
 | X-SMOKE-01               | Against staging: health, site home, app library, one free exercise played through | All pass                                                    |
 | X-SMOKE-02               | Against staging: sign in with a test account, see synced badges | Pass                                                                          |
-| X-SMOKE-03               | Production build of the web app                             | `/dev/grid` and `/dev/formats/guided` show the app's not-found screen              |
+| X-SMOKE-03               | Against staging: `/dev/grid` and `/dev/formats/guided`      | The app's not-found screen, as X-HARNESS checks on every build                     |
 
 ## Journeys: teacher side (Later)
 

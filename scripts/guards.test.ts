@@ -7,8 +7,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkBoundaries } from "./check-boundaries";
 import type { Rule } from "./check-boundaries";
+import { checkJourneys, inventoryJourneys, specTests, surfaceOf } from "./check-e2e-journeys";
 import { checkPorts, findPortProblems } from "./check-ports";
 import { checkSuppressions, findSuppressions } from "./check-suppressions";
+import { PORTS } from "./ports";
+import { DEFAULT_PORTS } from "../e2e/urls";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -17,6 +20,12 @@ describe("this repo", () => {
         expect(checkBoundaries(REPO)).toEqual([]);
         expect(checkSuppressions(REPO)).toEqual([]);
         expect(checkPorts(REPO)).toEqual([]);
+        expect(checkJourneys(REPO)).toEqual([]);
+    });
+
+    it("starts e2e servers only on listed ports", () => {
+        const listed = new Set<number>(Object.values(PORTS));
+        expect(Object.values(DEFAULT_PORTS).filter((port) => !listed.has(port))).toEqual([]);
     });
 });
 
@@ -169,6 +178,44 @@ describe("boundaries", () => {
         expect(checkBoundaries(root).join()).toContain(message);
     });
 
+    it("limits a subpath entry to that subpath", () => {
+        workspace("packages/low", {
+            name: "@cellwise/low",
+            exports: { ".": "./src/index.ts", "./model": "./src/model.ts" },
+            dependencies: { zod: "catalog:" },
+        });
+        rules({
+            "packages/low": { internal: [], external: ["zod"], node: false },
+            "packages/high": { internal: ["@cellwise/low/model"], external: [], node: false },
+            "apps/site": { internal: ["@cellwise/high"], external: [], node: false },
+        });
+        source("packages/high/src/index.ts", 'export * from "@cellwise/low/model";\n');
+        expect(checkBoundaries(root)).toEqual([]);
+        source("packages/high/src/index.ts", 'export * from "@cellwise/low";\n');
+        expect(checkBoundaries(root).join()).toContain("may import only @cellwise/low/model");
+    });
+
+    it("checks the e2e workspace, which may import no other workspace", () => {
+        mkdirSync(join(root, "e2e"));
+        writeFileSync(
+            join(root, "e2e/package.json"),
+            JSON.stringify({ name: "@cellwise/e2e", devDependencies: { "@playwright/test": "1" } }),
+        );
+        writeFileSync(
+            join(root, "e2e/tsconfig.json"),
+            JSON.stringify({ extends: "../tsconfig.base.json" }),
+        );
+        source("e2e/a.ts", 'import "@playwright/test";\nimport "node:fs";\n');
+        const value = JSON.parse(readFileSync(join(root, "boundaries.json"), "utf8")) as Record<
+            string,
+            Rule
+        >;
+        rules({ ...value, e2e: { internal: [], external: [], node: true } });
+        expect(checkBoundaries(root)).toEqual([]);
+        source("e2e/a.ts", 'import "@cellwise/low";\n');
+        expect(checkBoundaries(root).join()).toContain("e2e may not import @cellwise/low");
+    });
+
     it("sees imports in Astro frontmatter", () => {
         mkdirSync(join(root, "apps/site/src/pages"));
         source("apps/site/src/pages/a.astro", '---\nimport "@cellwise/low";\n---\n<p>hi</p>\n');
@@ -235,6 +282,17 @@ describe("ports", () => {
             [],
         );
     });
+    it("requires strictPort in Astro, including shorthand ports", () => {
+        const text = 'server: { host: "127.0.0.1", port },';
+        expect(findPortProblems("astro.config.mjs", text, known).join()).toContain("strictPort");
+        expect(
+            findPortProblems(
+                "astro.config.mjs",
+                `${text} vite: { server: { strictPort: true } }`,
+                known,
+            ),
+        ).toEqual([]);
+    });
     it("finds an unlisted port in local.yaml", () => {
         const text = "hosts:\n    cellwise: 8142\n    api.cellwise: 8300 # API\n";
         expect(findPortProblems("local.yaml", text, known).join()).toContain("8300");
@@ -255,6 +313,56 @@ describe("the compose file", () => {
         expect(checkPorts(dir)).toEqual([]);
         writeFileSync(join(dir, "docker-compose.yml"), '    ports:\n      - "8300:5432"\n');
         expect(checkPorts(dir).length).toBe(2);
+        rmSync(dir, { recursive: true, force: true });
+    });
+});
+
+describe("journeys", () => {
+    it("reads journey ids from inventory rows only", () => {
+        const md =
+            "| Id | Steps |\n| --- | --- |\n| APP-SHELL-01 | Open |\n| A11Y-AXE-02 | x |\nAPP-SHELL-09 in prose\n";
+        expect([...inventoryJourneys(md)]).toEqual(["APP-SHELL-01", "A11Y-AXE-02"]);
+    });
+
+    it("reads test titles and their ids, ignoring describe blocks", () => {
+        const text = [
+            'test.describe("APP-SHELL Top bar", () => {',
+            '    test("APP-SHELL-01 opens", async () => {});',
+            "    test(",
+            '        "APP-SHELL-02 wraps onto its own line",',
+            "        notWritten,",
+            "    );",
+            '    test("an untitled check", notWritten);',
+            "});",
+        ].join("\n");
+        expect(specTests("a.spec.ts", text).map((t) => t.id)).toEqual([
+            "APP-SHELL-01",
+            "APP-SHELL-02",
+            null,
+        ]);
+    });
+
+    it("maps a journey to its surface", () => {
+        expect(surfaceOf("X-SMOKE-03")).toBe("X-SMOKE");
+        expect(surfaceOf("A11Y-AXE-01")).toBe("A11Y-AXE");
+    });
+
+    it("finds a test without an id and a live journey without a test", () => {
+        const dir = mkdtempSync(join(tmpdir(), "cellwise-journeys-"));
+        mkdirSync(join(dir, ".docs"));
+        mkdirSync(join(dir, "e2e/tests"), { recursive: true });
+        writeFileSync(
+            join(dir, ".docs/e2e-surfaces.md"),
+            "| APP-SHELL-01 | a |\n| APP-SHELL-02 | b |\n",
+        );
+        writeFileSync(
+            join(dir, "e2e/tests/a.spec.ts"),
+            'test("APP-SHELL-01 a", f);\ntest("no id here", f);\ntest("APP-SHELL-77 c", f);\n',
+        );
+        const errors = checkJourneys(dir).join("\n");
+        expect(errors).toContain("doesn't start with a journey id");
+        expect(errors).toContain("APP-SHELL-77 isn't in");
+        expect(errors).toContain("APP-SHELL-02: APP-SHELL is live");
         rmSync(dir, { recursive: true, force: true });
     });
 });

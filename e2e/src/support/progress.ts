@@ -6,6 +6,14 @@ import type { Os } from "./keys";
 export const STORAGE = {
     progress: "cellwise.progress.v1",
     settings: "cellwise.settings.v1",
+    /** Interface choices that only matter in this browser, such as the step strip. */
+    ui: "cellwise.ui.v1",
+    /** Personal bests on task runs. */
+    runs: "cellwise.runs.v1",
+    /** Shortcut drill history, for weakest-first ordering. */
+    drill: "cellwise.drill.v1",
+    /** A fixed random seed. Read by dev and test builds only. */
+    seed: "cellwise.e2e.seed",
 } as const;
 
 export interface Completion {
@@ -27,6 +35,23 @@ export interface LocalProgress {
 export interface LocalSettings {
     version: 1;
     keyboard: Os;
+}
+
+export interface LocalUi {
+    version: 1;
+    stepStrip: "open" | "closed";
+}
+
+export interface LocalRuns {
+    version: 1;
+    /** Exercise id to the fastest finish in seconds. */
+    best: Record<string, number>;
+}
+
+export interface LocalDrill {
+    version: 1;
+    /** Shortcut id to how often it was asked and missed, and when it was last asked. */
+    keys: Record<string, { seen: number; missed: number; lastAt: string }>;
 }
 
 /** The outline a persona is built from: unit slugs in catalogue order with their exercise ids. */

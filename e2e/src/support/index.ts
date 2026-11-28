@@ -5,5 +5,6 @@ export * from "./keys";
 export * from "./pending";
 export * from "./progress";
 export * from "./routes";
+export * from "./shell";
 export * from "./testid";
 export * from "./visual";

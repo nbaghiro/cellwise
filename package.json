@@ -30,9 +30,10 @@
         "check:boundaries": "tsx scripts/check-boundaries.ts",
         "check:suppressions": "tsx scripts/check-suppressions.ts",
         "check:ports": "tsx scripts/check-ports.ts",
+        "check:journeys": "tsx scripts/check-e2e-journeys.ts",
         "scratchpad": "tsx scripts/serve-scratchpad.ts",
         "ports:audit": "tsx scripts/audit-ports.ts",
-        "check": "pnpm format:check && pnpm check:suppressions && pnpm check:boundaries && pnpm check:ports && pnpm lint && pnpm typecheck && pnpm test"
+        "check": "pnpm format:check && pnpm check:suppressions && pnpm check:boundaries && pnpm check:ports && pnpm check:journeys && pnpm lint && pnpm typecheck && pnpm test"
     },
     "devDependencies": {
         "@cellwise/brand": "workspace:*",

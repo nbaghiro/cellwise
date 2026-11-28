@@ -6,23 +6,23 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 
 ## Layout
 
-| Workspace            | What it holds                                                               |
-| -------------------- | --------------------------------------------------------------------------- |
-| `apps/web`           | Learner app in Solid 1.9 on Vite: shell, pages, exercise player, state      |
-| `apps/api`           | Hono on Node: accounts, progress, badges, billing, content delivery         |
-| `apps/site`          | Astro marketing site: home, pricing, unit pages, legal                      |
-| `packages/engine`    | Formula engine. No DOM and no Node                                          |
-| `packages/grid`      | Spreadsheet component on the DOM, with no framework                         |
-| `packages/exercises` | Exercise formats (step types) and their checks                              |
-| `packages/content`   | Courses, units and exercises as typed data, plus the content checker        |
-| `packages/badges`    | Postmark badge art as SVG strings                                           |
-| `packages/brand`     | Tokens (Treasury green), Manrope and Roboto Mono, the logo mark, icons      |
-| `packages/contract`  | zod schemas shared by the API and the web app                               |
-| `packages/db`        | Drizzle schema, migrations and the database client                          |
-| `e2e`                | Playwright suite for every surface (`site`, `web`, `api`, `cross` projects) |
-| `scripts`            | Port registry and the `check:*` guards                                      |
-| `.scratchpad`        | Design references: the source of truth for every visual. Not shipped        |
-| `.docs`              | Plans, specs and the catalog review                                         |
+| Workspace            | What it holds                                                            |
+| -------------------- | ------------------------------------------------------------------------ |
+| `apps/web`           | Learner app in Solid 1.9 on Vite: shell, pages, exercise player, state   |
+| `apps/api`           | Hono on Node: accounts, progress, badges, billing, content delivery      |
+| `apps/site`          | Astro marketing site: home, pricing, unit pages, legal                   |
+| `packages/engine`    | Formula engine. No DOM and no Node                                       |
+| `packages/grid`      | Spreadsheet component on the DOM, with no framework                      |
+| `packages/exercises` | Exercise formats (step types) and their checks                           |
+| `packages/content`   | Courses, units and exercises as typed data, plus the content checker     |
+| `packages/badges`    | Postmark badge art as SVG strings                                        |
+| `packages/brand`     | Tokens (Treasury green), Manrope and Roboto Mono, the logo mark, icons   |
+| `packages/contract`  | zod schemas shared by the API and the web app                            |
+| `packages/db`        | Drizzle schema, migrations and the database client                       |
+| `e2e`                | Playwright suite for every surface, on dev servers and production builds |
+| `scripts`            | Port registry and the `check:*` guards                                   |
+| `.scratchpad`        | Design references: the source of truth for every visual. Not shipped     |
+| `.docs`              | Plans, specs and the catalog review                                      |
 
 ## Commands
 
@@ -32,27 +32,27 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 | `pnpm db:migrate`  | Applies migrations                                             |
 | `pnpm dev`         | Runs the web app, the API and the site                         |
 | `pnpm scratchpad`  | Serves the design references in `.scratchpad`                  |
-| `pnpm e2e`         | Runs the Playwright suite, starting any dev server it needs    |
+| `pnpm e2e`         | Runs the Playwright suite, starting the servers it needs       |
 | `pnpm check`       | Runs every check. The pre-commit hook and CI run the same ones |
 
-`pnpm e2e -- --project=site` runs one project. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging.
+`pnpm e2e --project=site` runs one project (without `--`: pnpm passes a `--` through, and Playwright then ignores the flags after it). The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
 
 ## Ports
 
 Every host port is listed in `scripts/ports.ts`, inside 8142 to 8149, and `pnpm check:ports` enforces it. Run `pnpm ports:audit` before adding one.
 
-| Port | Service                   |
-| ---- | ------------------------- |
-| 8142 | Web app                   |
-| 8143 | API                       |
-| 8144 | Site                      |
-| 8145 | Postgres (Docker Compose) |
-| 8146 | Scratchpad server         |
-| 8147 | Drizzle Studio            |
-| 8148 | Spare                     |
-| 8149 | Spare                     |
+| Port | Service                    |
+| ---- | -------------------------- |
+| 8142 | Web app                    |
+| 8143 | API                        |
+| 8144 | Site                       |
+| 8145 | Postgres (Docker Compose)  |
+| 8146 | Scratchpad server          |
+| 8147 | Drizzle Studio             |
+| 8148 | e2e: web app build preview |
+| 8149 | e2e: site build preview    |
 
-Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_BASE` to the base you were given and the e2e suite starts the web app, API and site on base, base + 1 and base + 2. The apps also read `CELLWISE_WEB_PORT`, `PORT` and `CELLWISE_SITE_PORT` directly.
+Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_BASE` to the base you were given and the e2e suite moves every server by the same offset from 8142: the web app, API and site on base to base + 2, the scratchpad on base + 4 and the two build previews on base + 6 and base + 7. The apps also read `CELLWISE_WEB_PORT`, `PORT`, `CELLWISE_SITE_PORT` and `CELLWISE_SCRATCHPAD_PORT` directly, and `turbo.json` passes those through to `pnpm dev`. `CELLWISE_WEB_API_PROXY` points the web app's `/api` and `/health` proxy at another API.
 
 `local.yaml` gives the apps local hostnames (`cellwise.localhost`, `app.cellwise.localhost`, `api.cellwise.localhost`) through `~/Documents/code/dev-proxy`.
 
@@ -64,7 +64,7 @@ Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_
 | ----------- | ------------------------------------------------ |
 | `engine`    | nothing                                          |
 | `grid`      | engine                                           |
-| `exercises` | engine, grid                                     |
+| `exercises` | engine, `grid/model`                             |
 | `content`   | exercises, engine (and zod)                      |
 | `brand`     | nothing (fonts and Lucide only)                  |
 | `badges`    | brand                                            |
@@ -73,8 +73,9 @@ Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_
 | `web`       | every package except db                          |
 | `api`       | contract, db, content, exercises, engine, badges |
 | `site`      | brand, badges, content, grid, engine             |
+| `e2e`       | no workspace; Playwright and Node only           |
 
-`exercises` and `content` also run on the server, so they import only `@cellwise/grid/model` from the grid, never its DOM code.
+`exercises` also runs on the server, so it may import only `@cellwise/grid/model` from the grid, never its DOM code. A subpath entry in `boundaries.json`, such as `"@cellwise/grid/model"`, allows that subpath and nothing else from the package.
 
 ## Conventions
 

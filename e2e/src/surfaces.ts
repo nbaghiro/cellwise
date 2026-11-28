@@ -1,6 +1,7 @@
 // Every product surface the suite covers, with the milestone that builds it. A test calls
 // pending(id) and stays fixme until its surface is marked live here. .docs/e2e-surfaces.md holds
-// the journeys for each id.
+// the journeys for each id. Specs name surface ids only; the milestone column is read by
+// CELLWISE_E2E_FORCE and the docs, never by a spec.
 
 export type Milestone = "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | "M7" | "M8" | "Later";
 
@@ -70,8 +71,9 @@ export const SURFACES = {
         "M4",
         "Progress saved in the browser, and what happens without storage",
     ),
-    "APP-NOTFOUND": s("app", "M4", "Unknown routes, units and exercises inside the app"),
-    "APP-PHONE": s("app", "M4", "The app at phone width"),
+    "APP-NOTFOUND": s("app", "M1", "Unknown routes, units and exercises inside the app", true),
+    "APP-PHONE": s("app", "M1", "The app at phone width", true),
+    "APP-LOADING": s("app", "M6", "Loading, slow and API-down states"),
 
     "FMT-CONCEPT": s("format", "M3", "Concept card"),
     "FMT-GUIDED": s("format", "M3", "Guided build in a live sheet"),
@@ -105,6 +107,13 @@ export const SURFACES = {
     "GRID-FIT": s("grid", "M2", "Sheet sizes itself to the free space"),
     "GRID-SHEETS": s("grid", "M2", "Several sheets and cross-sheet references"),
     "GRID-SPILL": s("grid", "M2", "Spilled arrays, #SPILL! and the A2# reference"),
+    "GRID-TABLES": s("grid", "M2", "Tables and structured references"),
+    "GRID-CONDFMT": s("grid", "M2", "Conditional formatting rules"),
+    "GRID-TOOLS": s(
+        "grid",
+        "M2",
+        "Freeze panes, find and replace, data tools, sort and filter, notes, print preview",
+    ),
 
     "ACCT-SIGNIN": s("account", "M6", "Sign-in screen with email and Google"),
     "ACCT-EMAIL": s("account", "M6", "Email sign-up, verification, sign-in and reset"),
@@ -146,6 +155,7 @@ export const SURFACES = {
     "SITE-PHONE": s("site", "M7", "The site at phone width"),
 
     "API-HEALTH": s("api", "M1", "Health check", true),
+    "API-DB": s("api", "M6", "Database connection and its health"),
     "API-CONTENT": s("api", "M6", "Catalogue and exercise delivery, gated by plan"),
     "API-ME": s("api", "M6", "Current account and settings"),
     "API-PROGRESS": s("api", "M6", "Starts and completions"),
@@ -157,8 +167,10 @@ export const SURFACES = {
     "API-SECURITY": s("api", "M6", "CORS, cookies and origin checks"),
 
     "CONTENT-CATALOG": s("content", "M5", "Launch catalogue: 15 units and the launch courses"),
+    "CONTENT-FORMULAS": s("content", "M3", "The Formulas model unit played through"),
     "CONTENT-PLAYTHROUGH": s("content", "M5", "Every exercise played through in the browser"),
 
+    "A11Y-SHELL": s("a11y", "M1", "axe on the shell and the not-found screen", true),
     "A11Y-AXE": s("a11y", "M8", "axe on every page and state"),
     "A11Y-KEYBOARD": s("a11y", "M8", "Keyboard-only journeys"),
     "A11Y-GRID": s("a11y", "M8", "Screen-reader labels on the grid"),
@@ -167,7 +179,7 @@ export const SURFACES = {
     "A11Y-ZOOM": s("a11y", "M8", "200% zoom and 320px reflow"),
 
     "VIS-APP": s("visual", "M4", "App screens against .scratchpad/app"),
-    "VIS-FORMATS": s("visual", "M4", "Exercise formats against .scratchpad/simple"),
+    "VIS-FORMATS": s("visual", "M3", "Exercise formats against .scratchpad/simple"),
     "VIS-BADGES": s("visual", "M4", "Postmark art against .scratchpad/badges"),
     "VIS-SITE": s("visual", "M7", "Site against .scratchpad/site with the Green background"),
 
@@ -176,10 +188,12 @@ export const SURFACES = {
     "PERF-SITE": s("perf", "M8", "Site load budgets"),
     "PERF-API": s("perf", "M8", "API latency budgets"),
 
-    "OBS-ERRORS": s("obs", "M8", "Error tracking and the error screens"),
+    "OBS-API": s("obs", "M6", "API error capture"),
+    "OBS-ERRORS": s("obs", "M8", "App error tracking and the error screens"),
     "OBS-ANALYTICS": s("obs", "M8", "Product analytics events"),
 
     "X-REACHABLE": s("cross", "M1", "Site and app both answer", true),
+    "X-HARNESS": s("cross", "M1", "Dev harness routes stay out of production builds", true),
     "X-SITE-TO-APP": s("cross", "M7", "Site links land on the right app screen"),
     "X-TRY-TO-APP": s("cross", "M7", "Finishing the try-it exercise leads into the app"),
     "X-PRICING-TO-CHECKOUT": s("cross", "M7", "Pricing to sign-in to Checkout to Pro in the app"),

@@ -1,4 +1,4 @@
-import { API_ROUTES, expect, pending, test } from "../../src/support";
+import { API_ROUTES, expect, notWritten, pending, test } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-HEALTH.
 
@@ -11,8 +11,8 @@ test.describe("API-HEALTH Health check", () => {
         expect(await res.json()).toEqual({ ok: true });
     });
 
-    test("API-HEALTH-02 a database outage answers 503", ({ request }) => {
-        pending("M6");
-        expect(request).toBeTruthy();
+    test("API-HEALTH-02 a database outage answers 503", () => {
+        pending("API-DB");
+        notWritten();
     });
 });

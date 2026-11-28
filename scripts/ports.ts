@@ -10,4 +10,7 @@ export const PORTS = {
     postgres: 8145,
     scratchpad: 8146,
     drizzleStudio: 8147,
+    /** The e2e suite's production builds: `vite preview` and `astro preview`. */
+    e2eWebPreview: 8148,
+    e2eSitePreview: 8149,
 } as const;

@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { ATTR, DONE, FMT, PLAYER, SHELL, SITE } from "../contract/testids";
 import type { SurfaceId } from "../surfaces";
 import { selector } from "./testid";
+import { referencesOn, URLS } from "../../urls";
 
 // Regions that change between runs (timers, animation, the tour, toasts), masked per surface so
 // a snapshot only fails on a real change.
@@ -31,23 +32,21 @@ export const MASKS: Partial<Record<SurfaceId, readonly string[]>> = {
     "VIS-SITE": site,
 };
 
-// The design reference for each visual surface, served by `pnpm scratchpad`.
+// The design reference for each visual surface, as paths on the server `pnpm scratchpad` runs.
 export const REFERENCES: Partial<Record<SurfaceId, readonly string[]>> = {
     "VIS-APP": [
-        "app/index.html?screen=explore",
-        "app/index.html?screen=course",
-        "app/index.html?screen=unit",
-        "app/index.html?screen=exercise",
-        "app/index.html?screen=badges",
-        "app/index.html?screen=reference",
-        "app/index.html?screen=profile",
+        ".scratchpad/app/index.html?screen=explore",
+        ".scratchpad/app/index.html?screen=course",
+        ".scratchpad/app/index.html?screen=unit",
+        ".scratchpad/app/index.html?screen=exercise",
+        ".scratchpad/app/index.html?screen=badges",
+        ".scratchpad/app/index.html?screen=reference",
+        ".scratchpad/app/index.html?screen=profile",
     ],
-    "VIS-FORMATS": ["simple/index.html?screen=formats"],
-    "VIS-BADGES": ["badges/index.html"],
-    "VIS-SITE": ["site/index.html?bg=green"],
+    "VIS-FORMATS": [".scratchpad/simple/index.html?screen=formats"],
+    "VIS-BADGES": [".scratchpad/badges/index.html"],
+    "VIS-SITE": [".scratchpad/site/index.html?bg=green"],
 };
-
-const scratchpad = process.env["CELLWISE_SCRATCHPAD_URL"] ?? "http://127.0.0.1:8146";
 
 export interface SnapshotOptions {
     /** Snapshot one region instead of the page. */
@@ -58,8 +57,9 @@ export interface SnapshotOptions {
     maxDiffPixelRatio?: number;
 }
 
+// The visual project turns reduced motion on in the context, before the first script reads it;
+// this only waits for the fonts.
 async function settle(page: Page): Promise<void> {
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.evaluate(async () => {
         await document.fonts.ready;
     });
@@ -96,12 +96,21 @@ export async function snapshot(
 
 /**
  * Opens a design reference from .scratchpad at the current viewport and attaches its screenshot
- * to the report, so a reviewer can put it beside the product's snapshot.
+ * to the report, so a reviewer can put it beside the product's snapshot. It needs the scratchpad
+ * server (CELLWISE_E2E_REFERENCES=1 starts it); without one it notes that on the test instead.
  */
 export async function attachReference(page: Page, path: string, name: string): Promise<void> {
+    if (!referencesOn) {
+        test.info().annotations.push({
+            type: "reference",
+            description: `${name} not attached: set CELLWISE_E2E_REFERENCES=1 to serve .scratchpad`,
+        });
+        return;
+    }
     const reference = await page.context().newPage();
     await reference.setViewportSize(page.viewportSize() ?? { width: 1440, height: 900 });
-    await reference.goto(`${scratchpad}/${path}`);
+    const res = await reference.goto(`${URLS.scratchpad}/${path}`);
+    expect(res?.ok(), `reference ${path} answered ${String(res?.status())}`).toBe(true);
     await settle(reference);
     const body = await reference.screenshot({ animations: "disabled", caret: "hide" });
     await reference.close();

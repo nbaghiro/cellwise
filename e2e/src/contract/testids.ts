@@ -42,7 +42,8 @@ export const ATTR = {
      * State of an item. Values used: "earned" | "not-yet" (badges), "done" | "now" | "todo"
      * (steps), "ok" | "bad" | "idle" | "live" (feedback), "on" | "off" (toggles and segments),
      * "started" | "new" | "complete" (units and exercises), "locked" (plan gate),
-     * "ok" | "wrong" | "target" | "suspect" (grid cell marks).
+     * "ok" | "wrong" | "target" | "suspect" (grid cell marks), "fitting" | "ready" (GRID.root,
+     * "ready" once the sheet has sized itself and takes input).
      */
     state: "data-state",
 } as const;
