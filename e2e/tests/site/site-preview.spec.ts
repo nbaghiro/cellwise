@@ -1,16 +1,17 @@
-import type { Frame, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { SITE } from "../../src/contract/testids";
 import { box, expect, openHome, STORAGE, surface, test, tid } from "../../src/support";
 
-// Ids from .docs/e2e-surfaces.md, SITE-PREVIEW. The tour posts { cwTour: stage } to the page
-// at each stage (0 library, 1 unit, 2 exercise, 3 badges), as simple/tour.js does.
+// Ids from .docs/e2e-surfaces.md, SITE-PREVIEW. The preview is drawn in the page on the real grid
+// and engine, scaled into the window frame. It posts { cwTour: stage } on the window at each stage
+// (0 library, 1 unit, 2 exercise, 3 badges).
 
-const TITLE = "The Cellwise app, running a short tour";
 const ANSWER = '=SUMIF(A2:A8,"North",C2:C8)';
 
-const iframe = (page: Page) => tid(page, SITE.preview).locator(`iframe[title="${TITLE}"]`);
+const frame = (page: Page) => tid(page, SITE.previewFrame);
+const app = (page: Page) => frame(page).locator(":scope > *").first();
 
-/** Records the tour's stage messages on the top page. */
+/** Records the tour's stage messages on the page. */
 async function recordStages(page: Page): Promise<void> {
     await page.addInitScript(() => {
         if (window !== window.top) return;
@@ -27,12 +28,6 @@ async function recordStages(page: Page): Promise<void> {
 
 const stages = (page: Page) => page.evaluate(() => window.tourStages ?? []);
 
-async function tourFrame(page: Page): Promise<Frame> {
-    const frame = await (await iframe(page).elementHandle()).contentFrame();
-    if (!frame) throw new Error("The tour iframe has no frame");
-    return frame;
-}
-
 /** Moves the clock on in small steps until the check passes. */
 async function runUntil(page: Page, check: () => Promise<boolean>, limit = 60_000): Promise<void> {
     for (let spent = 0; spent <= limit; spent += 100) {
@@ -43,13 +38,17 @@ async function runUntil(page: Page, check: () => Promise<boolean>, limit = 60_00
 }
 
 surface("SITE-PREVIEW", () => {
-    test("SITE-PREVIEW-01 a flat window shows the app in a titled iframe", async ({ page }) => {
+    test("SITE-PREVIEW-01 a flat window shows the app preview, hidden from readers", async ({
+        page,
+    }) => {
         await openHome(page);
         const preview = tid(page, SITE.preview);
         await expect(preview).toBeVisible();
         await expect(preview).toContainText("cellwise");
-        await expect(iframe(page)).toHaveCount(1);
-        await expect(iframe(page)).toBeVisible();
+        await expect(app(page)).toBeVisible();
+        await expect(app(page)).toHaveAttribute("aria-hidden", "true");
+        await expect(app(page)).toHaveAttribute("inert", "");
+        await expect(page.locator("iframe")).toHaveCount(0);
     });
 
     test("SITE-PREVIEW-02 the tour runs library, unit, an exercise and badges, then loops", async ({
@@ -57,15 +56,11 @@ surface("SITE-PREVIEW", () => {
     }) => {
         await recordStages(page);
         await openHome(page);
-        const frame = await tourFrame(page);
         const typed = () =>
-            frame.evaluate((answer) => {
-                const fields = [...document.querySelectorAll<HTMLInputElement>("input, textarea")];
-                return (
-                    fields.some((field) => field.value.includes(answer)) ||
-                    document.body.innerText.includes(answer)
-                );
-            }, ANSWER);
+            app(page).evaluate(
+                (el, answer) => (el as HTMLElement).innerText.includes(answer),
+                ANSWER,
+            );
         const seen = async (list: number[]) => {
             const got = await stages(page);
             return list.every((stage, i) => got[i] === stage);
@@ -76,37 +71,40 @@ surface("SITE-PREVIEW", () => {
         await runUntil(page, () => seen([0, 1, 2, 3, 0]));
     });
 
-    test("SITE-PREVIEW-03 the iframe and its contents never take focus", async ({ page }) => {
+    test("SITE-PREVIEW-03 nothing in the preview takes focus", async ({ page }) => {
         await openHome(page);
-        await expect(iframe(page)).toHaveAttribute("tabindex", "-1");
         const features = tid(page, SITE.features);
         for (let i = 0; i < 60; i++) {
             await page.keyboard.press("Tab");
-            const where = await page.evaluate((id) => {
-                const active = document.activeElement;
-                const section = document.querySelector(`[data-testid="${id}"]`);
-                const past =
-                    !!active &&
-                    !!section &&
-                    (section.contains(active) ||
-                        Boolean(
-                            section.compareDocumentPosition(active) &
-                            Node.DOCUMENT_POSITION_FOLLOWING,
-                        ));
-                return { tag: active?.tagName ?? "", past };
-            }, SITE.features);
-            expect(where.tag, `Tab ${String(i + 1)}`).not.toBe("IFRAME");
+            const where = await page.evaluate(
+                ([previewId, featuresId]) => {
+                    const active = document.activeElement;
+                    const preview = document.querySelector(`[data-testid="${previewId}"]`);
+                    const section = document.querySelector(`[data-testid="${featuresId}"]`);
+                    const past =
+                        !!active &&
+                        !!section &&
+                        (section.contains(active) ||
+                            Boolean(
+                                section.compareDocumentPosition(active) &
+                                Node.DOCUMENT_POSITION_FOLLOWING,
+                            ));
+                    return { inPreview: !!active && !!preview?.contains(active), past };
+                },
+                [SITE.preview, SITE.features] as const,
+            );
+            expect(where.inPreview, `Tab ${String(i + 1)}`).toBe(false);
             if (where.past) break;
         }
         await expect(features.locator(":focus")).toHaveCount(1);
     });
 
-    test("SITE-PREVIEW-04 the iframe scales to the frame width", async ({ page }) => {
+    test("SITE-PREVIEW-04 the preview scales to the frame width", async ({ page }) => {
         await openHome(page);
         const fits = async () => {
-            const frame = await box(iframe(page));
-            const parent = await box(iframe(page).locator("xpath=.."));
-            return Math.abs(frame.width - parent.width) <= 1;
+            const inner = await box(app(page));
+            const outer = await box(frame(page));
+            return Math.abs(inner.width - outer.width) <= 1;
         };
         await expect.poll(fits).toBe(true);
         const size = page.viewportSize();
@@ -137,7 +135,7 @@ surface("SITE-PREVIEW", () => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await recordStages(page);
         await openHome(page);
-        await expect(iframe(page)).toBeVisible();
+        await expect(app(page)).toBeVisible();
         await page.clock.runFor(20_000);
         expect((await stages(page)).filter((stage) => stage > 0)).toEqual([]);
     });
@@ -145,10 +143,9 @@ surface("SITE-PREVIEW", () => {
     test("SITE-PREVIEW-07 the tour never writes to the visitor's progress", async ({ page }) => {
         await recordStages(page);
         await openHome(page);
-        const frame = await tourFrame(page);
         await runUntil(page, async () => (await stages(page)).includes(3));
         await page.clock.runFor(1000);
-        const stored = await frame.evaluate((key) => localStorage.getItem(key), STORAGE.progress);
+        const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE.progress);
         expect(stored).toBeNull();
     });
 });

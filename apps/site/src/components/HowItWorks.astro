@@ -1,0 +1,665 @@
+---
+import "@cellwise/grid/grid.css";
+import { icon } from "@cellwise/brand";
+import { ATTR, SITE } from "../testids";
+import { postmark } from "./home/badge";
+import { EARNED, stampDate, UNITS, unitBySlug } from "./home/catalog";
+import { combo, hintSteps, keyRows, osRows } from "./home/keys";
+
+// The bento under "How it works". Cards that cycle stop on their final state with reduced motion;
+// keys follow the visitor's platform once the script has read it.
+
+const today = new Date();
+const stack = [
+    [2, 70, 104, -10],
+    [30, 0, 136, 4],
+    [62, 60, 112, 9],
+    [56, -6, 70, -6],
+    [10, 6, 66, 8],
+] as const;
+const badges = stack.map(([x, y, size, turn], i) => {
+    const earned = EARNED[i] ?? EARNED[0];
+    if (!earned) throw new Error("No earned badges to show");
+    const unit = unitBySlug(earned.unit);
+    return {
+        style: `left:${String(x)}%;top:${String(y)}px;transform:rotate(${String(turn)}deg)`,
+        svg: postmark({
+            icon: earned.icon,
+            color: unit.color,
+            size,
+            unit: unit.name,
+            date: stampDate(today, earned.ago),
+        }),
+    };
+});
+const card = (value: string) => ({ "data-testid": SITE.featureCard, [ATTR.value]: value });
+---
+
+<div class="bento">
+    <article class="card w4" {...card("checked")}>
+        <div class="vis">
+            <div class="chk" id="chk"></div>
+        </div>
+        <div class="txt">
+            <h3>Checked on the result</h3>
+            <p>
+                Your formula runs again with new inputs. If the answer follows them, it passes,
+                whichever correct method you used. A typed-in number stays put, so it doesn't.
+            </p>
+        </div>
+    </article>
+    <article class="card" {...card("open")}>
+        <div class="vis">
+            <div class="uchips">
+                {UNITS.map((u) => (
+                    <span class="uchip" style={`--uc:${u.color}`}>
+                        <Fragment set:html={icon(u.icon, { size: "16px" })} />
+                        <span>{u.name}</span>
+                    </span>
+                ))}
+                <span class="uchip go">Start anywhere</span>
+            </div>
+        </div>
+        <div class="txt">
+            <h3>Every unit is open</h3>
+            <p>
+                Start with lookups or PivotTables if that's what you need this week. Courses suggest
+                a route, and you can ignore them.
+            </p>
+        </div>
+    </article>
+    <article class="card" {...card("keys")}>
+        <div class="vis">
+            <div class="keyseq" id="keyseq">
+                {keyRows(false).map(([keys, label], i) => (
+                    <div class="row" data-state={i === 0 ? "on" : null}>
+                        <Fragment set:html={combo(keys)} />
+                        <span class="l">{label}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+        <div class="txt">
+            <h3>The same keys as Excel</h3>
+            <p>Exercises teach the shortcut along with the formula, so the habits carry over.</p>
+        </div>
+    </article>
+    <article class="card" {...card("badges")}>
+        <div class="vis">
+            <div class="bstack" id="bstack" aria-hidden="true">
+                {badges.map((b) => (
+                    <span style={b.style} set:html={b.svg} />
+                ))}
+            </div>
+        </div>
+        <div class="txt">
+            <h3>A badge for each exercise</h3>
+            <p>
+                A postmark in the unit's colour, dated the day you earned it. Finish a unit or a
+                course for its stamp.
+            </p>
+        </div>
+    </article>
+    <article class="card" {...card("os")}>
+        <div class="vis">
+            <div class="os">
+                <div
+                    class="os-toggle"
+                    data-testid={SITE.osToggle}
+                    role="group"
+                    aria-label="Keyboard"
+                >
+                    <button type="button" data-os="mac" aria-pressed="false">
+                        Mac
+                    </button>
+                    <button type="button" data-os="win" aria-pressed="true" class="on">
+                        Windows
+                    </button>
+                </div>
+                <div id="osrows">
+                    {osRows(false).map(([keys, label]) => (
+                        <div class="row">
+                            <Fragment set:html={combo(keys)} />
+                            <span>{label}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+        <div class="txt">
+            <h3>Mac or Windows</h3>
+            <p>Pick your keyboard once. Hints and shortcuts follow it everywhere.</p>
+        </div>
+    </article>
+    <article class="card w3" {...card("hints")}>
+        <div class="vis">
+            <div class="hints" id="hints" set:html={hintSteps(false)} />
+        </div>
+        <div class="txt">
+            <h3>Hints in three steps</h3>
+            <p>
+                A nudge, then a more specific hint, then the answer. You decide when to ask, and the
+                badge is yours either way.
+            </p>
+        </div>
+    </article>
+    <article class="card w3" {...card("cases")}>
+        <div class="vis">
+            <div class="casegrid" id="casegrid" inert></div>
+        </div>
+        <div class="txt">
+            <h3>Cases at the end of a unit</h3>
+            <p>
+                A longer task with a messy sheet and a short brief, so you practise picking the
+                method as well as writing it.
+            </p>
+        </div>
+    </article>
+</div>
+
+<script>
+    import { icon } from "@cellwise/brand";
+    import { Grid } from "@cellwise/grid";
+    import { EngineWorkbook } from "@cellwise/grid/model";
+    import { combo, hintSteps, isMac, keyRows, osRows } from "./home/keys";
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mac = isMac();
+
+    // Checked on the result: the inputs change, the formula follows and the typed 54 doesn't.
+    const chk = document.getElementById("chk");
+    const sets = [
+        [4.5, 12],
+        [7, 3],
+        [2.25, 20],
+        [9.8, 5],
+    ] as const;
+    const money = (v: number) => `$${v.toFixed(2)}`;
+    const drawChk = (i: number) => {
+        if (!chk) return;
+        const [b, c] = sets[i] ?? sets[0];
+        const first = i === 0;
+        const state = (s: string) => (first ? "" : ` data-state="${s}"`);
+        const flip = first ? "" : " flip";
+        chk.innerHTML = `<div class="chk-h"><span></span><span>Price</span><span>Qty</span><span>Subtotal</span><span></span></div>
+            <div class="chk-row"${state("ok")}><span>=B2*C2</span><span class="v${flip}">${money(b)}</span><span class="v${flip}">${String(c)}</span><span class="r">${money(b * c)}</span><span class="st">${first ? "" : icon("check", { label: "Passes" })}</span></div>
+            <div class="chk-row"${state("bad")}><span>54</span><span class="v${flip}">${money(b)}</span><span class="v${flip}">${String(c)}</span><span class="r">$54.00</span><span class="st">${first ? "" : icon("x", { label: "Fails" })}</span></div>
+            <div class="chk-note">${first ? "Both show $54.00 with the original inputs" : "Inputs changed: the formula follows, the typed number doesn't"}</div>`;
+    };
+    if (still) drawChk(1);
+    else {
+        let si = 0;
+        drawChk(si);
+        setInterval(() => {
+            si = (si + 1) % sets.length;
+            drawChk(si);
+        }, 2200);
+    }
+
+    // The same keys as Excel: one row lights at a time.
+    const keyseq = document.getElementById("keyseq");
+    if (keyseq) {
+        const rows = keyRows(mac);
+        keyseq.innerHTML = rows
+            .map(
+                ([keys, label], i) =>
+                    `<div class="row"${i === 0 ? ' data-state="on"' : ""}>${combo(keys)}<span class="l">${label}</span></div>`,
+            )
+            .join("");
+        if (!still) {
+            let ki = 0;
+            setInterval(() => {
+                ki = (ki + 1) % rows.length;
+                keyseq.querySelectorAll<HTMLElement>(".row").forEach((row, i) => {
+                    if (i === ki) row.dataset["state"] = "on";
+                    else delete row.dataset["state"];
+                });
+            }, 1400);
+        }
+    }
+
+    // Mac or Windows.
+    const osrows = document.getElementById("osrows");
+    const toggle = document.querySelector<HTMLElement>(".os-toggle");
+    const setOs = (m: boolean) => {
+        if (osrows)
+            osrows.innerHTML = osRows(m)
+                .map(
+                    ([keys, label]) => `<div class="row">${combo(keys)}<span>${label}</span></div>`,
+                )
+                .join("");
+        toggle?.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+            const on = (b.dataset["os"] === "mac") === m;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-pressed", String(on));
+        });
+    };
+    setOs(mac);
+    toggle?.addEventListener("click", (e) => {
+        const b = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-os]") : null;
+        if (b) setOs(b.dataset["os"] === "mac");
+    });
+
+    const hints = document.getElementById("hints");
+    if (hints) hints.innerHTML = hintSteps(mac);
+
+    // Cases: a small messy export with the problem cells marked.
+    const casegrid = document.getElementById("casegrid");
+    if (casegrid) {
+        const cells: Record<string, string> = {
+            A1: "Order",
+            B1: "Region",
+            C1: "Amount",
+            D1: "Date",
+            E1: "Rep",
+            A2: "'#1042",
+            B2: "north ",
+            C2: "'1,240",
+            D2: "'03/11",
+            E2: "Sam",
+            A3: "'#1043",
+            B3: "North",
+            C3: "980",
+            D3: "'2026-11-04",
+            E3: "sam",
+            A4: "'#1044",
+            B4: "SOUTH",
+            C4: "n/a",
+            D4: "4 Nov",
+            E4: "Priya",
+            A5: "'#1044",
+            B5: "South",
+            C5: "1630",
+            D5: "'05/11",
+            E5: "Priya",
+        };
+        const grid = new Grid(casegrid, {
+            workbook: new EngineWorkbook({ sheets: [{ name: "Sheet1", cells }] }),
+            rows: 6,
+            cols: 5,
+            pad: false,
+            fill: false,
+            formulaBar: false,
+            statusBar: false,
+            headers: ["A1:E1"],
+            widths: { A: 120, B: 100, C: 90, D: 90, E: 90 },
+        });
+        for (const addr of ["B2", "C2", "D3", "B4", "C4", "D4", "A5"]) grid.mark(addr, "wrong");
+    }
+</script>
+
+<style>
+    .bento {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+        margin-top: 52px;
+    }
+    .card {
+        position: relative;
+        grid-column: span 2;
+        border-radius: var(--r-lg);
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        min-height: 370px;
+        transition: border-color 0.15s;
+    }
+    .card:hover {
+        border-color: var(--rule);
+    }
+    .card.w3 {
+        grid-column: span 3;
+    }
+    .card.w4 {
+        grid-column: span 4;
+    }
+    .vis {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        position: relative;
+        background: var(--band);
+        border-bottom: 1px solid var(--grid);
+        min-width: 0;
+    }
+    .txt {
+        padding: 22px 26px 26px;
+    }
+    h3 {
+        font-size: 20px;
+        letter-spacing: -0.02em;
+    }
+    .txt p {
+        margin: 6px 0 0;
+        color: var(--ink2);
+        font-size: 15px;
+        max-width: 460px;
+    }
+
+    /* Checked on the result */
+    .chk {
+        width: 100%;
+        max-width: 520px;
+        display: grid;
+        gap: 10px;
+        font: 14px var(--fm);
+    }
+    .chk :global(.chk-row),
+    .chk :global(.chk-h) {
+        display: grid;
+        grid-template-columns: 110px 1fr 1fr 1.2fr 34px;
+        align-items: center;
+    }
+    .chk :global(.chk-row) {
+        border: 1px solid var(--rule);
+        border-radius: var(--r);
+        background: var(--panel);
+        overflow: hidden;
+    }
+    .chk :global(.chk-row > span) {
+        padding: 11px 14px;
+        border-right: 1px solid var(--grid);
+        white-space: nowrap;
+    }
+    .chk :global(.chk-row > span:first-child) {
+        color: var(--ink2);
+        font-size: 12.5px;
+        background: var(--head);
+    }
+    .chk :global(.v) {
+        color: var(--num);
+        text-align: right;
+        transition: background 0.3s;
+    }
+    .chk :global(.v.flip) {
+        background: color-mix(in srgb, var(--hi) 55%, var(--panel));
+    }
+    .chk :global(.r) {
+        text-align: right;
+    }
+    .chk :global(.chk-row > .st) {
+        display: grid;
+        place-items: center;
+        border-right: 0;
+        font-size: 18px;
+        padding: 0;
+    }
+    .chk :global([data-state="ok"] :is(.r, .st)) {
+        color: var(--good);
+    }
+    .chk :global([data-state="ok"] .r) {
+        background: var(--good-bg);
+    }
+    .chk :global([data-state="bad"] :is(.r, .st)) {
+        color: var(--bad);
+    }
+    .chk :global([data-state="bad"] .r) {
+        background: var(--bad-bg);
+    }
+    .chk :global(.chk-h) {
+        font-size: 11.5px;
+        color: var(--ink3);
+        padding: 0 1px;
+    }
+    .chk :global(.chk-h span) {
+        padding: 0 14px;
+    }
+    .chk :global(.chk-h span:nth-child(n + 2)) {
+        text-align: right;
+    }
+    .chk :global(.chk-note) {
+        font: 12.5px var(--fm);
+        color: var(--ink3);
+        text-align: center;
+        margin-top: 4px;
+    }
+
+    /* Every unit is open */
+    .uchips {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+    .uchip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 11px;
+        border-radius: var(--r);
+        border: 1px solid var(--grid);
+        background: var(--panel);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .uchip span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .uchip :global(svg) {
+        color: var(--uc);
+        flex: none;
+    }
+    .uchip.go {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+
+    /* Keys */
+    .vis :global(.combo) {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    .vis :global(.plus) {
+        color: var(--ink3);
+        font-size: 11px;
+    }
+    .vis :global(.kbd) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 6px;
+        font: 500 12px/1 var(--fm);
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        border-bottom-width: 3px;
+        border-radius: 5px;
+        white-space: nowrap;
+    }
+    .keyseq {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+    }
+    .keyseq :global(.row) {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        opacity: 0.45;
+        transition: opacity 0.3s;
+    }
+    .keyseq :global(.row[data-state="on"]) {
+        opacity: 1;
+    }
+    .keyseq :global(.kbd) {
+        min-width: 48px;
+        height: 48px;
+        font-size: 15px;
+        border-radius: 8px;
+        border-bottom-width: 4px;
+        padding: 0 12px;
+        transition:
+            transform 0.1s,
+            background 0.2s;
+    }
+    .keyseq :global(.row[data-state="on"] .kbd) {
+        background: var(--hi);
+        color: var(--hi-ink);
+        border-color: var(--ink);
+        transform: translateY(2px);
+    }
+    .keyseq :global(.l) {
+        font-size: 14px;
+        color: var(--ink2);
+        font-weight: 600;
+    }
+
+    /* Badges */
+    .bstack {
+        position: relative;
+        width: 100%;
+        max-width: 330px;
+        height: 200px;
+    }
+    .bstack span {
+        position: absolute;
+        line-height: 0;
+        filter: drop-shadow(0 6px 12px rgba(11, 31, 51, 0.12));
+    }
+
+    /* Mac or Windows */
+    .os {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        align-items: center;
+    }
+    .os :global(.row) {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 14px;
+        color: var(--ink2);
+        font-weight: 600;
+    }
+    #osrows {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        align-items: center;
+    }
+    .os-toggle {
+        display: flex;
+        padding: 3px;
+        border-radius: var(--r);
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        font-size: 13.5px;
+    }
+    .os-toggle button {
+        border: 0;
+        background: transparent;
+        color: var(--ink2);
+        padding: 6px 18px;
+        border-radius: 3px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .os-toggle button.on {
+        background: var(--primary);
+        color: #fff;
+    }
+
+    /* Hints */
+    .hints {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .hints :global(.hint) {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        padding: 12px 16px;
+        border-radius: var(--r);
+        border: 1px solid var(--grid);
+        background: var(--panel);
+        font-size: 14.5px;
+        color: var(--ink2);
+    }
+    .hints :global(.hint b) {
+        color: var(--ink);
+        display: block;
+        font-size: 13px;
+        margin-bottom: 2px;
+    }
+    .hints :global(.hint em) {
+        font: normal 12px var(--fm);
+        color: var(--ink3);
+        padding-top: 2px;
+        flex: none;
+        width: 16px;
+    }
+    .hints :global(.hint:nth-child(2)) {
+        margin-left: 24px;
+    }
+    .hints :global(.hint:nth-child(3)) {
+        margin-left: 48px;
+        border-color: var(--primary);
+        box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .hints :global(code) {
+        font: 13px var(--fm);
+        background: var(--head);
+        border: 1px solid var(--grid);
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+
+    /* Cases */
+    .casegrid {
+        width: 100%;
+        max-width: 560px;
+        min-width: 0;
+    }
+
+    @media (max-width: 1000px) {
+        .bento {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .card,
+        .card.w3,
+        .card.w4 {
+            grid-column: auto;
+            min-height: 0;
+        }
+        .vis {
+            padding: 20px 16px;
+        }
+        .chk :global(.chk-row),
+        .chk :global(.chk-h) {
+            grid-template-columns: 70px 1fr 1fr 1.1fr 30px;
+            font-size: 12px;
+        }
+        .chk :global(.chk-row > span) {
+            padding: 10px 8px;
+        }
+        .casegrid {
+            overflow-x: auto;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .keyseq :global(.row),
+        .keyseq :global(.kbd) {
+            transition: none;
+        }
+    }
+</style>
