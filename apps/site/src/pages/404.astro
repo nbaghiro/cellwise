@@ -1,0 +1,17 @@
+---
+import { APP } from "../links";
+import Page from "../layouts/Page.astro";
+import { SITE } from "../testids";
+---
+
+<Page
+    title="Page not found · Cellwise"
+    description="There is no page at this address."
+    heading="Page not found"
+    testid={SITE.notFound}
+>
+    <p>
+        There's no page at this address. It may have moved, or the link may have a typo. Go to the{" "}
+        <a href="/">home page</a> or <a href={APP.library}>open the exercises</a>.
+    </p>
+</Page>
