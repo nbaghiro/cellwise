@@ -1,0 +1,653 @@
+/* Shared by the hands-on formats: fix, challenge, clean, format, chart and pivot. */
+.hands-cap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    color: var(--ink2);
+    font: 700 12px var(--fu);
+}
+.hands-card {
+    padding: 14px 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.hands-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    font: 700 15px var(--fu);
+}
+.hands-card h3 svg {
+    width: 17px;
+    height: 17px;
+    color: var(--primary);
+}
+.hands-card p {
+    margin: 0;
+    color: var(--ink2);
+    font-size: 13.5px;
+}
+.hands-tip {
+    margin: 0;
+    color: var(--ink2);
+    font-size: 13px;
+}
+.hands-question {
+    margin: 0;
+    font: 700 18px var(--fd);
+    letter-spacing: -0.01em;
+}
+.hands-empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px;
+    border: 1px dashed var(--rule);
+    border-radius: var(--r);
+    color: var(--ink2);
+    font-size: 13.5px;
+}
+.hands-empty svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Cell states drawn as attributes on the grid's cells. */
+.cw-grid .cw-table td[data-bb] {
+    box-shadow: inset 0 -2px 0 var(--ink);
+}
+.cw-grid .cw-table td[data-fill] {
+    background-color: color-mix(in srgb, var(--ref1) 18%, var(--panel));
+}
+.cw-grid .cw-table td[data-cf] {
+    background-color: color-mix(in srgb, var(--ref5) 28%, var(--panel));
+    color: color-mix(in srgb, var(--ref5) 60%, var(--ink));
+}
+.cw-grid .cw-table td[data-ghost]::after {
+    content: attr(data-ghost);
+    color: var(--ink3);
+    font-style: italic;
+}
+
+/* fix */
+.fix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+.fix-issues {
+    flex: 1 1 260px;
+    max-width: 360px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.fix-issues header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--grid);
+    font-size: 13.5px;
+}
+.fix-issues header span {
+    color: var(--ink2);
+    font: 12px var(--fm);
+}
+.fix-issues ol {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+}
+.fix-issues li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 4px 8px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+.fix-issues li + li {
+    border-top: 1px solid var(--grid);
+}
+.fix-issues li > svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--ink3);
+}
+.fix-issues li[data-state="done"] > svg {
+    color: var(--good);
+}
+.fix-issues li[data-state="done"] .fix-symptom {
+    color: var(--ink3);
+    text-decoration: line-through;
+    text-decoration-color: var(--rule);
+}
+.fix-why {
+    grid-column: 2;
+    color: var(--good);
+    font-size: 12.5px;
+}
+.fix-sheet {
+    flex: 1 1 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+.fix-sheet .sheet-view {
+    max-width: 100%;
+}
+
+/* challenge */
+.challenge {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.challenge .sheet-view {
+    align-self: flex-start;
+    max-width: 100%;
+}
+.challenge-rules {
+    max-width: 640px;
+    padding: 10px 12px;
+    border-radius: var(--r);
+    background: var(--band);
+    color: var(--ink2);
+    font-size: 13px;
+}
+.challenge-rules b {
+    color: var(--ink);
+}
+.challenge-rules ul {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+.challenge-solutions {
+    max-width: 640px;
+    padding: 14px 16px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+}
+.challenge-solutions h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font: 700 15px var(--fu);
+}
+.challenge-solutions h3 svg {
+    width: 17px;
+    height: 17px;
+    color: var(--primary);
+}
+.challenge-solutions table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.challenge-solutions th {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink3);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+.challenge-solutions td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--grid);
+}
+.challenge-solutions td:last-child {
+    font-family: var(--fm);
+}
+.challenge-mine td {
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+    font-weight: 600;
+}
+.challenge-mine span {
+    margin-left: 6px;
+    color: var(--ink3);
+    font-weight: 400;
+}
+
+/* clean */
+.clean {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.clean-ff {
+    max-width: 640px;
+}
+.clean-sheet {
+    align-self: flex-start;
+    max-width: 100%;
+}
+.clean-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 640px;
+    padding: 10px 14px;
+    border-radius: var(--r);
+    background: color-mix(in srgb, var(--hi) 55%, var(--panel));
+    color: var(--hi-ink);
+    font-size: 13.5px;
+}
+.clean-bar[hidden] {
+    display: none;
+}
+.clean-bar span {
+    flex: 1;
+}
+.clean-bar > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+.player .clean-bar .btn.primary {
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+/* format */
+.format {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.format-split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    align-items: flex-start;
+}
+.format-pane {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+.format-target .cw-body {
+    pointer-events: none;
+}
+.format-target .cw-cursor {
+    display: none;
+}
+.format-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    color: var(--ink2);
+    font-weight: 500;
+}
+/* The selection is drawn over the cell here, so fills and highlights keep their own colour. */
+.format-yours .cw-table td.insel {
+    box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.format-yours .cw-table td.insel:not([data-cf], [data-fill]) {
+    background: none;
+}
+.format-legend {
+    display: flex;
+    gap: 14px;
+    color: var(--ink2);
+    font-size: 12.5px;
+}
+.format-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.format-legend svg {
+    width: 14px;
+    height: 14px;
+}
+.format-legend span:first-child svg {
+    color: var(--good);
+}
+.format-legend span:last-child svg {
+    color: var(--bad);
+}
+.format-diff p {
+    margin: 0;
+    color: var(--ink2);
+    font-size: 13px;
+}
+.format-diff ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+.format-more {
+    color: var(--ink3);
+}
+.format-same {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--good);
+    font-weight: 600;
+}
+.format-same svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* chart */
+.chart-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.chart-mini {
+    align-self: flex-start;
+    border: 1px solid var(--grid);
+    border-collapse: collapse;
+    background: var(--panel);
+    font: 12.5px var(--fm);
+}
+.chart-mini th,
+.chart-mini td {
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--grid);
+    text-align: left;
+}
+.chart-mini th {
+    background: var(--head);
+    font-family: var(--fu);
+}
+.chart-picks {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    gap: 10px;
+    max-width: 860px;
+}
+.chart-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.chart-card:hover {
+    border-color: var(--ink3);
+}
+.chart-card[data-state="on"] {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 5%, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+.chart-card:disabled {
+    cursor: default;
+}
+.chart-card svg {
+    width: 30px;
+    height: 30px;
+    color: var(--primary);
+}
+.chart-card > span:last-child {
+    color: var(--ink2);
+    font-size: 12.5px;
+}
+.chart-key {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    color: var(--ink3);
+    font: 12px var(--fm);
+}
+.chart-build {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+}
+.chart-grid {
+    flex: none;
+    max-width: 100%;
+}
+.chart-box {
+    flex: 1;
+    min-width: 320px;
+    max-width: 520px;
+}
+.chart-range {
+    color: var(--ink3);
+    font: 400 12px var(--fm);
+}
+.chart-types {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+.player .chart-types .btn {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+.player .chart-types .btn.on {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.chart-types svg {
+    width: 15px;
+    height: 15px;
+}
+.chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.chart-svg-g {
+    stroke: var(--grid);
+    stroke-width: 1;
+}
+.chart-svg-m {
+    fill: var(--ink3);
+    font: 10.5px var(--fm);
+}
+.chart-svg-t {
+    fill: var(--ink2);
+    font: 11.5px var(--fu);
+}
+@media (max-width: 760px) {
+    .chart-picks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chart-box {
+        min-width: 0;
+    }
+}
+
+/* pivot */
+.pivot {
+    display: grid;
+    grid-template-columns: 200px 300px minmax(0, 1fr);
+    grid-template-areas:
+        "f z o"
+        "f z a";
+    gap: 18px;
+    align-items: start;
+}
+.pivot-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    grid-area: f;
+}
+.pivot-zones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    grid-area: z;
+}
+.pivot-out {
+    grid-area: o;
+    min-width: 0;
+}
+.pivot-answer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    grid-area: a;
+}
+.pivot-fl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.pivot-fl.used .pivot-field {
+    opacity: 0.55;
+}
+.pivot-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    font-size: 13px;
+    cursor: grab;
+    user-select: none;
+}
+.pivot-field > svg {
+    width: 14px;
+    height: 14px;
+    color: var(--ink3);
+}
+.pivot-field.num > svg {
+    color: var(--ref1);
+}
+.pivot-field:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+.pivot-field button {
+    display: grid;
+    margin-left: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink3);
+    cursor: pointer;
+}
+.pivot-field button svg {
+    width: 13px;
+    height: 13px;
+}
+.pivot-zone {
+    min-height: 92px;
+    padding: 8px;
+    border: 1px dashed var(--rule);
+    border-radius: var(--r);
+    background: var(--paper);
+}
+.pivot-zone.over {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.pivot-zl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+.pivot-drop {
+    color: var(--ink3);
+    font-size: 12.5px;
+}
+.pivot-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+.pivot-filter select {
+    font: 12.5px var(--fu);
+}
+.pivot-table {
+    min-width: 320px;
+    border: 1px solid var(--rule);
+    border-collapse: collapse;
+    background: var(--panel);
+    font-size: 13px;
+}
+.pivot-table th,
+.pivot-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--grid);
+    text-align: right;
+}
+.pivot-table th:first-child {
+    text-align: left;
+}
+.pivot-table thead th {
+    background: var(--head);
+    font-weight: 700;
+}
+.pivot-table tbody th {
+    font-weight: 600;
+}
+.pivot-table td {
+    color: var(--ink);
+    font-family: var(--fm);
+}
+.pivot-table td.max {
+    background: var(--good-bg);
+    color: var(--good);
+    font-weight: 700;
+}
+.pivot-table .pivot-rowtotal {
+    font-weight: 700;
+}
+.pivot-table tfoot th,
+.pivot-table tfoot td {
+    border-top: 2px solid var(--ink);
+    border-bottom: 0;
+    font-weight: 800;
+}
+.pivot-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.player .pivot-answers .btn.on {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+}
+@media (max-width: 1250px) {
+    .pivot {
+        grid-template-columns: 200px minmax(0, 1fr);
+        grid-template-areas:
+            "f z"
+            "o o"
+            "a a";
+    }
+}
