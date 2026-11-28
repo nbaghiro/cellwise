@@ -1,5 +1,5 @@
 // Fails if a config file uses a host port outside the list in ports.ts, publishes a Docker port beyond
-// loopback, or lets Vite move to another port when its own is taken.
+// loopback, or lets Vite or Astro move to another port when its own is taken.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -36,8 +36,12 @@ export function findPortProblems(file: string, text: string, known: ReadonlySet<
             }
         }
     }
-    if (file.includes("vite.config") && /\bport:/.test(text) && !/strictPort:\s*true/.test(text)) {
-        errors.push(`${file}: set strictPort so Vite can't drift onto a sibling's port`);
+    if (
+        /(vite|astro)\.config/.test(file) &&
+        /\bport\b/.test(text) &&
+        !/strictPort:\s*true/.test(text)
+    ) {
+        errors.push(`${file}: set strictPort so the dev server can't drift onto a sibling's port`);
     }
     return errors;
 }

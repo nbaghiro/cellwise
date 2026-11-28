@@ -9,5 +9,7 @@ export default defineConfig({
     output: "static",
     integrations: [sitemap()],
     server: { host: "127.0.0.1", port },
+    // Astro moves to the next port when its own is taken, which lands on Postgres or a sibling.
+    vite: { server: { strictPort: true }, preview: { strictPort: true } },
     devToolbar: { enabled: false },
 });
