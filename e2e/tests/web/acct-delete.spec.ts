@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { SETTINGS, SHELL } from "../../src/contract/testids";
+import { ACCOUNT, SETTINGS, SHELL } from "../../src/contract/testids";
 import {
     API_ROUTES,
     APP_ROUTES,
@@ -19,6 +19,9 @@ import {
     test,
     testEmail,
     tid,
+    expectBadgeCount,
+    playById,
+    signUpInForm,
 } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-DELETE.
@@ -92,5 +95,38 @@ surface("ACCT-DELETE", () => {
         const record = await stripeRecord(stripe, { customer: customerOf(user) });
         expect(record.cancellations.map((c) => c.subscription)).toEqual([subscriptionOf(user)]);
         await stripe.dispose();
+    });
+
+    test.describe("an unsent finish", () => {
+        // The completion is refused at the network on purpose, so it waits in this browser.
+        test.use({
+            allowedErrors: [
+                /(net::ERR_(CONNECTION_REFUSED|FAILED)|Could not connect to the server|WebKit encountered an internal error) \S+\/api\/v1\/progress\/completions/,
+            ],
+        });
+
+        test("ACCT-DELETE-04 signing up again in the same browser starts empty", async ({
+            page,
+        }) => {
+            const email = testEmail(test.info());
+            await signIn(page, test.info());
+            await page.route(`**${API_ROUTES.completions}`, (route) =>
+                route.abort("connectionrefused"),
+            );
+            await page.goto(APP_ROUTES.exercise(IDS.firstOfUnit));
+            await playById(page, IDS.firstOfUnit);
+            await page.unroute(`**${API_ROUTES.completions}`);
+            await openDelete(page);
+            await confirmDelete(page);
+            await expect(page).toHaveURL(/\/$/);
+
+            await page.goto(APP_ROUTES.signIn);
+            await signUpInForm(page, email);
+            await expect(page).toHaveURL(/\/$/);
+            await expect(tid(page, SHELL.accountButton)).toBeVisible();
+            await expectBadgeCount(page, 0);
+            expect(await progress(page.request)).toEqual([]);
+            await expect(tid(page, ACCOUNT.mergeNotice)).toHaveCount(0);
+        });
     });
 });

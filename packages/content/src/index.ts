@@ -11,6 +11,13 @@ export type {
     ExportedStep,
     ExportedUnit,
 } from "./checker";
+export { outlineOf } from "./catalog-outline";
+export type {
+    CatalogOutline,
+    OutlineCourse,
+    OutlineExercise,
+    OutlineUnit,
+} from "./catalog-outline";
 export { COURSES, UNITS } from "./outline";
 export type { CourseOutline, UnitOutline, UnitSlug } from "./outline";
 export {

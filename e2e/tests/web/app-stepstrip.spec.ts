@@ -14,6 +14,7 @@ import {
     surface,
     test,
     tid,
+    tabFromTo,
 } from "../../src/support";
 import type { Os } from "../../src/support";
 import type { Page } from "@playwright/test";
@@ -113,17 +114,10 @@ surface("APP-STEPSTRIP", () => {
 
     test("APP-STEPSTRIP-07 Enter expands the strip from the keyboard and Space collapses it", async ({
         page,
-        browserName,
     }) => {
         await openExercise(page, LOCK.id);
         // Focus opens in the grid, where Tab moves between cells, so start from the close button.
-        await tid(page, PLAYER.close).focus();
-        // WebKit reaches buttons with Option+Tab unless full keyboard access is on.
-        const chord = browserName === "webkit" ? "Alt+Tab" : "Tab";
-        for (let i = 0; i < 40; i++) {
-            if (await toggle(page).evaluate((el) => el === document.activeElement)) break;
-            await page.keyboard.press(chord);
-        }
+        await tabFromTo(page, tid(page, PLAYER.close), toggle(page));
         await expect(toggle(page)).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");

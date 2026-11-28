@@ -15,7 +15,7 @@ import {
     SHELL,
     UNIT,
 } from "../contract/testids";
-import { expect } from "./fixtures";
+import { expect, isSignedIn } from "./fixtures";
 import type { Fixtures } from "./fixtures";
 import { SheetGrid } from "./grid";
 import type { Os } from "./keys";
@@ -258,16 +258,21 @@ export async function readProgress(page: Page): Promise<LocalProgress | null> {
 }
 
 /**
- * The learner's progress wherever the app keeps it: the account's once a session is signed in
- * (as proWhenGated does), otherwise browser storage. Waits for the account to hold the exercise
- * when one is named, since the app syncs in the background.
+ * The learner's progress wherever the app keeps it: the account's when proWhenGated signed the
+ * context in, otherwise browser storage. Signed in, the account must answer; nothing falls back to
+ * storage. Waits for the account to hold the exercise in the given state, since the app syncs in
+ * the background.
  */
-export async function learnerProgress(page: Page, waitFor?: string): Promise<LocalProgress | null> {
-    const res = await page.request.get(API_ROUTES.progress, { failOnStatusCode: false });
-    if (res.status() !== 200) return readProgress(page);
+export async function learnerProgress(
+    page: Page,
+    waitFor?: { id: string; state: "started" | "done" },
+): Promise<LocalProgress | null> {
+    if (!isSignedIn(page)) return readProgress(page);
     const iso = (at: string) => new Date(at).toISOString().replace(".000Z", "Z");
     const read = async (): Promise<LocalProgress> => {
-        const rows = (await (await page.request.get(API_ROUTES.progress)).json()) as {
+        const res = await page.request.get(API_ROUTES.progress, { failOnStatusCode: false });
+        expect(res.status(), "the signed-in account's progress").toBe(200);
+        const rows = (await res.json()) as {
             exerciseId: string;
             openedAt: string | null;
             finishedAt: string | null;
@@ -280,12 +285,7 @@ export async function learnerProgress(page: Page, waitFor?: string): Promise<Loc
         return out;
     };
     if (waitFor) {
-        await expect
-            .poll(async () => {
-                const p = await read();
-                return waitFor in p.started || waitFor in p.done;
-            })
-            .toBe(true);
+        await expect.poll(async () => waitFor.id in (await read())[waitFor.state]).toBe(true);
     }
     return read();
 }

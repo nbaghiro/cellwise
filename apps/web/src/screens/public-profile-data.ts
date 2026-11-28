@@ -1,7 +1,6 @@
 // The public profile as the API answers it, turned into a catalogue view. Badges are worked out
 // from the exercise badges against this app's catalogue, the same way as the learner's own.
-import { catalog } from "@cellwise/content";
-import type { Catalog } from "@cellwise/content";
+import type { CatalogOutline } from "@cellwise/content/catalog-outline";
 import { buildView } from "../state/catalog-view";
 import type { LibraryView } from "../state/catalog-view";
 import type { Completion, Progress } from "../state/progress-model";
@@ -28,7 +27,7 @@ export function exerciseBadges(badges: unknown): Record<string, Completion> {
     return done;
 }
 
-export function parsePublicProfile(value: unknown, source: Catalog = catalog()): PublicProfileData {
+export function parsePublicProfile(value: unknown, source: CatalogOutline): PublicProfileData {
     if (!isRecord(value)) throw new TypeError("Expected a profile");
     const { name, handle, badges } = value;
     if (typeof handle !== "string") throw new TypeError("Expected a handle");
@@ -39,5 +38,3 @@ export function parsePublicProfile(value: unknown, source: Catalog = catalog()):
         view: buildView(source, progress),
     };
 }
-
-export const PublicProfileAnswer = { parse: (value: unknown) => parsePublicProfile(value) };

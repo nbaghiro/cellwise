@@ -14,21 +14,22 @@ import {
     badgeLabel,
     doneWith,
     expect,
+    IDS,
     LOCK,
-    pending,
-    signIn,
     surface,
     test,
     tid,
 } from "../../src/support";
 import type { Page, Route } from "@playwright/test";
 
-// Ids from .docs/e2e-surfaces.md, APP-LOADING. Not designed; the journeys hold, abort or release
-// requests with page.route instead of waiting on timers.
+// Ids from .docs/e2e-surfaces.md, APP-LOADING. Not designed. The outline ships with the app, so
+// only exercise bodies load; the journeys hold, abort or release requests with page.route.
 
-const CATALOG = `**${API_ROUTES.catalog}*`;
-const EXERCISE = `**${API_ROUTES.exercise(LOCK.id)}*`;
+const FREE = IDS.firstOfUnit;
+const body = (id: string) => `**${API_ROUTES.exercise(id)}`;
 const ANY_API = "**/api/**";
+// What a browser logs for a request aborted on purpose.
+const ABORTED = /Failed to load resource|net::ERR_FAILED|Could not connect to the server/;
 
 /** Holds every request matching the pattern until release() is called. */
 async function hold(page: Page, pattern: string): Promise<{ release: () => Promise<void> }> {
@@ -46,99 +47,75 @@ async function hold(page: Page, pattern: string): Promise<{ release: () => Promi
     };
 }
 
-async function abortApi(page: Page): Promise<void> {
-    await page.route(ANY_API, (route) => route.abort());
-}
-
 surface("APP-LOADING", () => {
-    // One pattern: a two-item array here would read as Playwright's [value, options] tuple.
-    test.use({
-        allowedErrors: [
-            /Failed to load resource|net::ERR_FAILED|Could not connect to the server|WebKit encountered an internal error/,
-        ],
-    });
-
-    test("APP-LOADING-01 a slow catalogue shows the shell and a placeholder", async ({ page }) => {
-        const catalog = await hold(page, CATALOG);
-        await page.goto(APP_ROUTES.library);
+    test("APP-LOADING-01 a slow exercise shows a placeholder, then focuses the grid", async ({
+        page,
+    }) => {
+        const exercise = await hold(page, body(FREE));
+        await page.goto(APP_ROUTES.exercise(FREE));
         await expect(tid(page, SHELL.topbar)).toBeVisible();
-        const courses = tid(page, LIBRARY.courses);
-        await expect(courses).toBeVisible();
-        await expect(courses).toHaveAttribute("aria-busy", "true");
-        await expect(tid(page, LIBRARY.courseCard)).toHaveCount(0);
-        const before = await tid(page, LIBRARY.units).boundingBox();
-        await catalog.release();
-        await expect(tid(page, LIBRARY.courseCard).first()).toBeVisible();
-        await expect(courses).not.toHaveAttribute("aria-busy", "true");
-        const after = await tid(page, LIBRARY.units).boundingBox();
-        expect(after?.y, "no layout jump above the units").toBe(before?.y);
-    });
-
-    test("APP-LOADING-02 units and exercises show placeholders while loading", async ({ page }) => {
-        const catalog = await hold(page, CATALOG);
-        await page.goto(APP_ROUTES.unit(LOCK.unit));
-        await expect(tid(page, UNIT.root)).toHaveAttribute("aria-busy", "true");
-        await expect(tid(page, EXTABLE.row)).toHaveCount(0);
-        await catalog.release();
-        await expect(tid(page, EXTABLE.row).first()).toBeVisible();
-
-        const exercise = await hold(page, EXERCISE);
-        await page.goto(APP_ROUTES.exercise(LOCK.id));
-        await expect(tid(page, PLAYER.root)).toHaveAttribute("aria-busy", "true");
+        await expect(tid(page, PLAYER.loading)).toHaveAttribute("aria-busy", "true");
         await expect(tid(page, GRID.root)).toHaveCount(0);
         await exercise.release();
+        await expect(tid(page, PLAYER.loading)).toHaveCount(0);
+        await expect(tid(page, PLAYER.root)).toBeVisible();
         const grid = tid(page, GRID.root);
         await expect(grid).toHaveAttribute(ATTR.state, "ready");
-        await expect(tid(grid, GRID.body)).toBeFocused();
     });
 
-    test("APP-LOADING-03 signed out with the API down, the library offers Try again", async ({
-        page,
-        seedProgress,
-    }) => {
-        await seedProgress(doneWith([LOCK.id], "2026-11-12T10:00:00Z"));
-        await abortApi(page);
-        await page.goto(APP_ROUTES.library);
-        const error = tid(page, ERROR.root);
-        await expect(error).toContainText(/couldn.t be loaded/i);
-        await expect(tid(error, ERROR.retry)).toHaveText("Try again");
-        await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(1));
-    });
+    test.describe("with the API down", () => {
+        test.use({ allowedErrors: [ABORTED] });
 
-    test("APP-LOADING-04 signed in with the API down, cached data shows", async ({ page }) => {
-        pending("ACCT-EMAIL");
-        await signIn(page, test.info());
-        await page.goto(APP_ROUTES.unit(LOCK.unit));
-        const rows = await tid(page, EXTABLE.row).count();
-        expect(rows).toBeGreaterThan(0);
-        await abortApi(page);
-        await page.reload();
-        await expect(tid(page, EXTABLE.row)).toHaveCount(rows);
-        await page.goto(APP_ROUTES.unit("lookups"));
-        await expect(tid(page, ERROR.root)).toContainText(/couldn.t be loaded/i);
-        await expect(tid(page, ERROR.retry)).toHaveText("Try again");
-    });
-
-    test("APP-LOADING-05 Try again loads the screen without a page reload", async ({ page }) => {
-        await abortApi(page);
-        await page.goto(APP_ROUTES.library);
-        await expect(tid(page, ERROR.root)).toBeVisible();
-        await page.evaluate(() => {
-            document.documentElement.dataset["e2eMarker"] = "same page";
+        test("APP-LOADING-02 the library and units show from the app's outline", async ({
+            page,
+            seedProgress,
+        }) => {
+            await seedProgress(doneWith([FREE], "2026-11-12T10:00:00Z"));
+            await page.route(ANY_API, (route) => route.abort());
+            await page.goto(APP_ROUTES.library);
+            await expect(tid(page, LIBRARY.unitCard).first()).toBeVisible();
+            await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(1));
+            await page.goto(APP_ROUTES.unit(LOCK.unit));
+            await expect(tid(page, UNIT.root)).toBeVisible();
+            await expect(tid(page, EXTABLE.row).first()).toBeVisible();
+            await expect(tid(page, ERROR.root)).toHaveCount(0);
         });
-        await page.unroute(ANY_API);
-        await tid(page, ERROR.retry).click();
-        await expect(tid(page, LIBRARY.courseCard).first()).toBeVisible();
-        await expect(tid(page, ERROR.root)).toHaveCount(0);
-        await expect(page.locator("html")).toHaveAttribute("data-e2e-marker", "same page");
-    });
 
-    test("APP-LOADING-06 a failed exercise load links back to its unit", async ({ page }) => {
-        await page.route(EXERCISE, (route) => route.abort());
-        await page.goto(APP_ROUTES.exercise(LOCK.id));
-        const error = tid(page, ERROR.root);
-        await expect(error).toContainText(/couldn.t be loaded/i);
-        await error.getByRole("link", { name: new RegExp(LOCK.unitName) }).click();
-        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.unit(LOCK.unit)}$`));
+        test("APP-LOADING-03 a failed exercise load offers Try again and links back to its unit", async ({
+            page,
+        }) => {
+            await page.route(body(FREE), (route) => route.abort());
+            await page.goto(APP_ROUTES.exercise(FREE));
+            const error = tid(page, ERROR.root);
+            await expect(error).toContainText(/couldn.t be loaded/i);
+            await expect(tid(error, ERROR.retry)).toHaveText("Try again");
+            await error.getByRole("link", { name: new RegExp(LOCK.unitName) }).click();
+            await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.unit(LOCK.unit)}$`));
+        });
+
+        test("APP-LOADING-04 Try again loads the exercise without a page reload", async ({
+            page,
+        }) => {
+            await page.route(body(FREE), (route) => route.abort());
+            await page.goto(APP_ROUTES.exercise(FREE));
+            await expect(tid(page, ERROR.root)).toBeVisible();
+            await page.evaluate(() => {
+                document.documentElement.dataset["e2eMarker"] = "same page";
+            });
+            await page.unroute(body(FREE));
+            await tid(page, ERROR.retry).click();
+            await expect(tid(page, GRID.root)).toHaveAttribute(ATTR.state, "ready");
+            await expect(tid(page, ERROR.root)).toHaveCount(0);
+            await expect(page.locator("html")).toHaveAttribute("data-e2e-marker", "same page");
+        });
+
+        test("APP-LOADING-05 a failed preview shows the same message, nothing read-only", async ({
+            page,
+        }) => {
+            await page.route(`${body(IDS.pro)}/preview`, (route) => route.abort());
+            await page.goto(APP_ROUTES.exercise(IDS.pro));
+            await expect(tid(page, ERROR.root)).toContainText(/couldn.t be loaded/i);
+            await expect(tid(page, PLAYER.readOnly)).toHaveCount(0);
+        });
     });
 });

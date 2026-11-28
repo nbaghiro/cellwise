@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { ATTR, PLAYER } from "../contract/testids";
+import { ATTR, DONE, PLAYER } from "../contract/testids";
 import { expect } from "./fixtures";
 import { SheetGrid } from "./grid";
 import { chord } from "./keys";
@@ -23,6 +23,7 @@ export type Action =
 
 export interface ExportedStep {
     format: string;
+    title: string;
     /** False for steps that pass without a check, such as a concept card. */
     checked: boolean;
     /** True when the step checks for a formula, so typed values must not pass. */
@@ -38,6 +39,7 @@ export interface ExportedStep {
 export interface ExportedExercise {
     id: string;
     title: string;
+    access: "free" | "pro";
     format: string;
     formatIcon: string;
     level: string;
@@ -65,8 +67,12 @@ export function loadCatalog(): ExportedCatalog {
     return JSON.parse(readFileSync(CATALOG, "utf8")) as ExportedCatalog;
 }
 
+/**
+ * The keyboard the app picks for this browser with nothing stored: Mac on Apple devices by the user
+ * agent, the same test as apps/web's detectedKeyboard (APP-KEYBOARD-01).
+ */
 export const osOf = async (page: Page): Promise<Os> =>
-    (await page.evaluate(() => navigator.userAgent.includes("Mac"))) ? "mac" : "win";
+    (await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent))) ? "mac" : "win";
 
 /** Carries out one solution action in the current step. */
 export async function act(page: Page, action: Action, os: Os): Promise<void> {
@@ -140,9 +146,15 @@ export async function solveStep(page: Page, step: ExportedStep, os: Os): Promise
 }
 
 /** Plays every step of an exercise that's already open, pressing Continue between steps. */
-export async function playExercise(page: Page, exercise: ExportedExercise, os: Os): Promise<void> {
+export async function playExercise(
+    page: Page,
+    exercise: ExportedExercise,
+    os: Os,
+    options: { hintOnStep?: number } = {},
+): Promise<void> {
     for (const [i, step] of exercise.steps.entries()) {
         await atStep(page, i);
+        if (options.hintOnStep === i) await tid(page, PLAYER.hint).click();
         await solveStep(page, step, os);
         await tid(page, PLAYER.primary).click();
     }
@@ -153,3 +165,13 @@ export const harnessExercise = (exercise: ExportedExercise): string => {
     const format = exercise.steps[0]?.format ?? exercise.format;
     return `${APP_ROUTES.harnessFormat(format)}?exercise=${encodeURIComponent(exercise.id)}`;
 };
+
+/** Plays an exercise from the exported catalogue to its completion moment, on the open page. */
+export async function playById(page: Page, id: string): Promise<void> {
+    const exercise = loadCatalog()
+        .units.flatMap((u) => u.exercises)
+        .find((e) => e.id === id);
+    if (!exercise) throw new Error(`${id} is missing from the exported catalogue`);
+    await playExercise(page, exercise, await osOf(page));
+    await expect(tid(page, DONE.root)).toBeVisible();
+}

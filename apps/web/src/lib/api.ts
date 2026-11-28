@@ -1,6 +1,13 @@
 // The API client. Every call goes to /api/v1 on the app's own origin (Vite proxies it in dev),
 // sends the session cookie, and checks the response against the shared contract.
-import { ApiError as ApiErrorBody, BadgeAward, ProgressRecord, User } from "@cellwise/contract";
+import { ExerciseSchema } from "@cellwise/content/catalog-outline";
+import {
+    ApiError as ApiErrorBody,
+    Badges,
+    BillingRedirect,
+    ProgressRecord,
+    User,
+} from "@cellwise/contract";
 import type {
     BillingInterval,
     ErrorCode,
@@ -80,17 +87,6 @@ export async function request<T = undefined>(
     }
 }
 
-const Url: Schema<{ url: string }> = {
-    parse(value) {
-        if (typeof value === "object" && value !== null && "url" in value) {
-            const { url } = value;
-            if (typeof url === "string") return { url };
-        }
-        throw new TypeError("Expected { url }");
-    },
-};
-const Badges = BadgeAward.array();
-
 export interface MeChange {
     readonly name?: string;
     readonly keyboard?: Keyboard;
@@ -99,6 +95,12 @@ export interface MeChange {
 
 /** The calls the app makes, by area. */
 export const api = {
+    exercises: {
+        /** The whole exercise. Pro ones answer 403 plan_required unless the plan opens them. */
+        get: (id: string) => request(`/exercises/${id}`, { schema: ExerciseSchema }),
+        /** The read-only view: one step's task and starting sheet. */
+        preview: (id: string) => request(`/exercises/${id}/preview`, { schema: ExerciseSchema }),
+    },
     me: {
         get: () => request("/me", { schema: User }),
         update: (change: MeChange) =>
@@ -120,8 +122,12 @@ export const api = {
     },
     billing: {
         checkout: (interval: BillingInterval) =>
-            request("/billing/checkout", { method: "POST", body: { interval }, schema: Url }),
-        portal: () => request("/billing/portal", { method: "POST", schema: Url }),
+            request("/billing/checkout", {
+                method: "POST",
+                body: { interval },
+                schema: BillingRedirect,
+            }),
+        portal: () => request("/billing/portal", { method: "POST", schema: BillingRedirect }),
         /** Starts the 14-day trial; read the account again for its end date. */
         startTrial: () => request("/billing/trial", { method: "POST" }),
     },

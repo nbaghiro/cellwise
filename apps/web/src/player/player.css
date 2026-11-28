@@ -288,3 +288,26 @@
         flex-wrap: wrap;
     }
 }
+
+.exercise-failed {
+    padding: 32px 24px;
+}
+.exercise-failed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+.exercise-failed-retry {
+    padding: 9px 16px;
+    border: var(--bw) solid var(--primary);
+    border-radius: var(--r);
+    background: var(--primary);
+    color: var(--on-primary);
+    font: 600 14px var(--fu);
+    cursor: pointer;
+}
+.exercise-failed-retry:hover {
+    background: var(--primary-2);
+}

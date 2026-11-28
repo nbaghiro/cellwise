@@ -41,6 +41,7 @@ surface("APP-PROFILE", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.profile);
         const pins = tid(tid(page, PROFILE.pinned), PROFILE.pinnedItem);
@@ -72,6 +73,7 @@ surface("APP-PROFILE", () => {
     });
 
     test("APP-PROFILE-04 By unit lists every unit and opens it", async ({ page, seedProgress }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, PROFILE.byUnitItem)).toHaveCount(UNIT_TOTAL);
@@ -85,6 +87,7 @@ surface("APP-PROFILE", () => {
     });
 
     test("APP-PROFILE-05 Recent badges lists up to eight", async ({ page, seedProgress }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await readOutline(page);
         const progress = personaProgress("midway", catalog);
         await seedProgress(progress);

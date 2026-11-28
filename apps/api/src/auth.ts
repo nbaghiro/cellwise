@@ -60,6 +60,8 @@ export interface AppEnv {
 }
 
 export const SESSION_COOKIE = "cellwise_session";
+const GOOGLE_STATE_COOKIE = "cellwise_google_state";
+const GOOGLE_PATH = "/api/v1/auth/google";
 const SESSION_DAYS = 30;
 const TEST_NOW = "X-Cellwise-Test-Now";
 
@@ -201,8 +203,16 @@ export interface AuthProvider {
     remove(session: Session): Promise<void>;
     /** The name another account shows on its public profile. */
     publicName(id: string): Promise<string | null>;
-    /** Where Continue with Google goes; `back` is the callback that finishes the sign-in. */
-    googleStart(c: Context, back: string, returnTo: string): Response | Promise<Response>;
+    /**
+     * Where Continue with Google goes. `back` is the callback that finishes the sign-in, and
+     * `state` must come back to it unchanged.
+     */
+    googleStart(
+        c: Context,
+        back: string,
+        returnTo: string,
+        state: string,
+    ): Response | Promise<Response>;
     /** Finishes a Google sign-in from the callback, or null when it was cancelled. */
     googleFinish(c: Context): Promise<Signed | null>;
 }
@@ -319,8 +329,8 @@ export class StandInAuth implements AuthProvider {
         return Promise.resolve(this.byId.get(id)?.name ?? null);
     }
 
-    googleStart(c: Context, back: string, returnTo: string): Response {
-        return c.html(consentPage(back, returnTo));
+    googleStart(c: Context, back: string, returnTo: string, state: string): Response {
+        return c.html(consentPage(back, returnTo, state));
     }
 
     async googleFinish(c: Context): Promise<Signed | null> {
@@ -360,7 +370,7 @@ export class StandInAuth implements AuthProvider {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${String(ch.charCodeAt(0))};`);
 
 /** The stand-in's page in place of Google's consent screen. */
-function consentPage(back: string, returnTo: string): string {
+function consentPage(back: string, returnTo: string, state: string): string {
     return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -371,6 +381,7 @@ label{display:block;margin:12px 0 4px}input{width:100%;padding:8px;box-sizing:bo
 <body><h1>Sign in with Google</h1><p>This page stands in for Google in tests.</p>
 <form method="post" action="${escapeHtml(back)}">
 <input type="hidden" name="return" value="${escapeHtml(returnTo)}">
+<input type="hidden" name="state" value="${escapeHtml(state)}">
 <label for="g-email">Email</label><input id="g-email" name="email" type="email" required>
 <label for="g-name">Name</label><input id="g-name" name="name">
 <div class="row"><button name="choice" value="approve">Approve</button>
@@ -486,8 +497,9 @@ export class NeonAuth implements AuthProvider {
         return this.names(id);
     }
 
-    async googleStart(c: Context, back: string, returnTo: string) {
-        const callbackURL = `${back}?return=${encodeURIComponent(returnTo)}`;
+    async googleStart(c: Context, back: string, returnTo: string, state: string) {
+        const query = new URLSearchParams({ return: returnTo, state });
+        const callbackURL = `${back}?${query.toString()}`;
         const res = await this.call("/sign-in/social", { provider: "google", callbackURL });
         const url = z.object({ url: z.url() }).safeParse(res.json).data?.url;
         if (!url) throw new Error("Neon Auth gave no Google URL");
@@ -502,7 +514,11 @@ export class NeonAuth implements AuthProvider {
     }
 }
 
-/** Neon Auth from NEON_AUTH_URL, the stand-in under stand-ins, or none. */
+export class AuthConfigError extends Error {
+    override name = "AuthConfigError";
+}
+
+/** Neon Auth from NEON_AUTH_URL, the stand-in under stand-ins, or none outside production. */
 export function authFromEnv(
     config: Config,
     env: Record<string, string | undefined>,
@@ -510,6 +526,8 @@ export function authFromEnv(
 ): AuthProvider | null {
     if (config.standIns) return new StandInAuth();
     const url = env["NEON_AUTH_URL"];
+    if (!url && config.env === "production")
+        throw new AuthConfigError("Production needs NEON_AUTH_URL.");
     if (!url) return null;
     return new NeonAuth(url.replace(/\/+$/, ""), async (id) => {
         if (!db) return null;
@@ -540,6 +558,12 @@ const ResetBody = z.union([
 
 const codeMismatch = () =>
     new ApiFailure(400, "invalid", [{ path: ["code"], message: "That code didn't match." }]);
+
+const sameText = (a: string, b: string): boolean => {
+    const x = Buffer.from(a);
+    const y = Buffer.from(b);
+    return x.length === y.length && timingSafeEqual(x, y);
+};
 
 /** A path in the app to come back to, never another site. */
 const safeReturn = (value: unknown): string =>
@@ -630,15 +654,31 @@ export function authRoutes(deps: AccountDeps) {
     // The app reaches the API at its own origin, under /api, so the cookie lands where it reads it.
     const back = `${deps.config.webOrigin}/api/v1/auth/google/callback`;
 
-    app.get("/google", (c) =>
-        requireAuth(deps).googleStart(c, back, safeReturn(c.req.query("return"))),
-    );
+    // A state value in a short-lived cookie and in the callback ties the callback to a sign-in this
+    // browser started, so a link carrying someone else's token can't sign a visitor in.
+    app.get("/google", (c) => {
+        const auth = requireAuth(deps);
+        const state = randomBytes(18).toString("base64url");
+        setCookie(c, GOOGLE_STATE_COOKIE, state, {
+            httpOnly: true,
+            sameSite: "Lax",
+            secure: deps.config.env === "production" || deps.config.webOrigin.startsWith("https:"),
+            path: GOOGLE_PATH,
+            maxAge: 600,
+        });
+        return auth.googleStart(c, back, safeReturn(c.req.query("return")), state);
+    });
 
     const finishGoogle = async (c: Context<AppEnv>) => {
         limit(c);
         const auth = requireAuth(deps);
         const form = c.req.method === "POST" ? await c.req.parseBody() : {};
         const returnTo = safeReturn(form["return"] ?? c.req.query("return"));
+        const sent = form["state"] ?? c.req.query("state");
+        const expected = getCookie(c, GOOGLE_STATE_COOKIE);
+        deleteCookie(c, GOOGLE_STATE_COOKIE, { path: GOOGLE_PATH });
+        if (!expected || typeof sent !== "string" || !sameText(sent, expected))
+            return c.redirect(`${deps.config.webOrigin}/sign-in?google=failed`, 303);
         const signed = await auth.googleFinish(c);
         if (!signed) return c.redirect(`${deps.config.webOrigin}/sign-in?google=cancelled`, 303);
         await ensureAccount(requireStore(deps), signed.identity.id);

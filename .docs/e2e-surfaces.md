@@ -81,7 +81,8 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
 `FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
 `X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB`, `X-REACHABLE`, `APP-EXERCISE`,
-`APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `ACCT-SIGNIN`, `ACCT-GOOGLE`,
+`APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `APP-UNIT`, `APP-BADGES`,
+`APP-POSTMARK`, `APP-PROFILE`, `APP-LOADING`, `ACCT-SIGNIN`, `ACCT-SIGNOUT`, `ACCT-MERGE`, `ACCT-GOOGLE`,
 `ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
 `API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
 `API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
@@ -105,7 +106,7 @@ APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS) set `test.use({ pro: true })`, and sin
 elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`. Both do
 nothing until BILL-GATE or API-CONTENT is live, then sign the context in as Pro through the
 stand-in before the page opens; seeded browser progress reaches the account through the first
-sign-in merge (ACCT-MERGE). APP-PROGRESS stays signed out, since browser storage is what it tests,
+sign-in merge (ACCT-MERGE). They need the stand-ins, so without `CELLWISE_STAND_INS=1` they skip. APP-PROGRESS stays signed out, since browser storage is what it tests,
 so its journeys play the free `formulas/order-of-operations` from its scripted solution instead;
 only APP-PROGRESS-13 opens Lock it, read-only, for the step strip.
 
@@ -193,7 +194,11 @@ keys in `e2e/src/support/progress.ts`:
 
 - `cellwise.progress.v1`: `{ version: 1, started: { [exerciseId]: isoTime }, done:
   { [exerciseId]: { finishedAt } } }`. On sign-in the app sends started and done as one list of
-  `{ exerciseId, openedAt, finishedAt }` to the merge.
+  `{ exerciseId, openedAt, finishedAt }` to the merge, then empties it.
+- `cellwise.outbox.v1`: `{ version: 1, account, started, done }`. A signed-in account's opens and
+  finishes that couldn't reach the API yet, under that account's id. Only that account sends them
+  when it signs in again; another account signing in drops them. Never shown as signed-out
+  progress.
 - `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`
 - `cellwise.ui.v1`: `{ version: 1, stepStrip: "open" | "closed" }`. Choices that only matter in
   this browser. Never merged or synced.
@@ -565,9 +570,9 @@ Reference: `simple/simple.js` `initUnit`.
 | APP-UNIT-01 | Fresh: open `/unit/formulas`                           | "Unit n of 15", name, blurb, unit badge at 72px; "In <course links>" lists every course containing it |
 | APP-UNIT-02 | Read `EXTABLE.row`s                                    | One per exercise in order, with title, description, format, level, minutes, "Not yet" and a Start button |
 | APP-UNIT-03 | Read `UNIT.sideCard`                                   | "0 of N", "N exercises to go, in any order.", a badge row and `UNIT.stillToDo` listing every exercise with minutes |
-| APP-UNIT-04 | Midway: open a unit with some done and one started     | Done rows read "Do again" with the earned date; the started row reads "Started" with Continue; still-to-do excludes done ones |
+| APP-UNIT-04 | (after CONTENT-CATALOG) Midway: open a unit with some done and one started     | Done rows read "Do again" with the earned date; the started row reads "Started" with Continue; still-to-do excludes done ones |
 | APP-UNIT-05 | Complete: open any unit                                | Side card reads "Earned. Every exercise in this unit is done."; no still-to-do list               |
-| APP-UNIT-06 | Click Start, Continue, Do again, and a still-to-do item | Each opens that exercise                                                                         |
+| APP-UNIT-06 | (after CONTENT-CATALOG) Click Start, Continue, Do again, and a still-to-do item | Each opens that exercise                                                                         |
 | APP-UNIT-07 | Click a course link                                    | That course's page                                                                                |
 | APP-UNIT-08 | Open `/unit/not-a-unit`                                | `NOTFOUND.root`                                                                                   |
 | APP-UNIT-09 | (phone) Open a unit                                    | The side card sits above or below the table; the table drops level and format columns or scrolls inside itself, with no page-wide horizontal scroll |
@@ -587,7 +592,7 @@ steps without a Check button.
 | APP-EXERCISE-05 | Type the right formula                                        | Step passes: feedback `data-state="ok"`, cells marked ok, the primary button appears as Continue (Finish on the last step) |
 | APP-EXERCISE-06 | Press Continue                                                | Next step renders; progress marks step 1 done and step 2 now                                 |
 | APP-EXERCISE-07 | Step with a Check button (challenge, assemble): press Check with a wrong answer | Feedback `data-state="bad"` with the reason; the grid shakes (a running animation whose keyframes name contains "shake", not the reveal flashes); the miss is counted |
-| APP-EXERCISE-08 | Read-only step (concept)                                      | Button reads Continue straight away; feedback reads "Read it, then continue."                |
+| APP-EXERCISE-08 | Read-only step (concept)                                      | Button reads Continue straight away; feedback is the card's line ending "then continue.", such as "Read it, then continue." |
 | APP-EXERCISE-09 | Press `PLAYER.close` mid-exercise                             | Returns to the exercise's unit; the exercise shows as Started there and in Continue          |
 | APP-EXERCISE-10 | Open an already earned exercise                               | Badge chip reads "Badge earned"; the exercise plays normally                                  |
 | APP-EXERCISE-11 | Focus on open                                                 | Focus lands in the grid (or the step's autofocus control) without scrolling the page          |
@@ -613,7 +618,7 @@ on exercises with several steps (`build-plan.md` decision 4).
 | APP-STEPSTRIP-04 | Pass step 1, continue                       | Step 1 shows a check and `data-state="done"`; step 2 "now"                                   |
 | APP-STEPSTRIP-05 | Click a future step in the strip            | Nothing happens: steps run in order inside an exercise                                       |
 | APP-STEPSTRIP-06 | Collapse, reload, reopen                    | The strip's open or closed choice is remembered in this browser                              |
-| APP-STEPSTRIP-07 | Keyboard: from the close button, Tab to the toggle, press Enter (focus opens in the grid, where Tab moves between cells) | Strip expands; Space collapses it again |
+| APP-STEPSTRIP-07 | Keyboard: from the close button, Tab to the toggle, press Enter (focus opens in the grid, where Tab moves between cells) | Strip expands; Space collapses it again. As in APP-SHELL-12, Option+Tab is used only where Tab doesn't reach the button (WebKit on macOS) |
 
 ### APP-HINTS
 
@@ -653,10 +658,10 @@ Reference: `simple/simple.js` `initBadges`.
 | ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | APP-BADGES-01 | Fresh: open `/badges`                         | Heading and intro; tallies `0/N` exercise, `0/15` unit, `0/N` course                      |
 | APP-BADGES-02 | Fresh: recently earned                        | `BADGES.recentEmpty` says no badges yet and points to the library                        |
-| APP-BADGES-03 | Midway: recently earned                       | Up to 8 badges at 52px with title and when; click opens that exercise                     |
-| APP-BADGES-04 | Course and unit rows                          | One per course and unit with badge, name and `k/t`; earned ones in colour, others grey; click opens the course or unit |
+| APP-BADGES-03 | (after CONTENT-CATALOG) Midway: recently earned                       | Up to 8 badges at 52px with title and when; click opens that exercise                     |
+| APP-BADGES-04 | (after CONTENT-CATALOG) Course and unit rows                          | One per course and unit with badge, name and `k/t`; earned ones in colour, others grey; click opens the course or unit |
 | APP-BADGES-05 | Wall, All                                     | Grouped by unit with unit badge, name and count; every exercise badge, not-yet ones with `data-state="not-yet"` |
-| APP-BADGES-06 | Wall, Earned, then Not yet                    | Only earned, then only missing; units with nothing to show are left out                   |
+| APP-BADGES-06 | (after CONTENT-CATALOG) Wall, Earned, then Not yet                    | Only earned, then only missing; units with nothing to show are left out                   |
 | APP-BADGES-07 | Complete persona, Not yet                     | The wall is empty, with a line saying every badge is earned                               |
 | APP-BADGES-08 | Click a wall badge                            | That exercise opens                                                                       |
 
@@ -667,10 +672,10 @@ Reference: `.scratchpad/badges/`, `simplified.md` Badge design.
 | Id              | Steps                                                  | Expected                                                                                 |
 | --------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | APP-POSTMARK-01 | Earned exercise badge at 96px or more                  | Round postmark in the unit colour with the exercise icon, unit name along the top, date along the bottom, three cancellation waves |
-| APP-POSTMARK-02 | Earned exercise badge at 40px to 95px                  | Waves, no text                                                                           |
-| APP-POSTMARK-03 | Earned exercise badge under 40px                       | Icon and ring only                                                                       |
+| APP-POSTMARK-02 | (after CONTENT-CATALOG) Earned exercise badge at 40px to 95px                  | Waves, no text                                                                           |
+| APP-POSTMARK-03 | (after CONTENT-CATALOG) Earned exercise badge under 40px                       | Icon and ring only                                                                       |
 | APP-POSTMARK-04 | Not-yet exercise badge                                 | Dashed grey circle, `data-state="not-yet"`                                               |
-| APP-POSTMARK-05 | Unit badge and course badge at 96px                    | Perforated stamp, single frame for a unit, double frame for a course, name inside        |
+| APP-POSTMARK-05 | (after CONTENT-CATALOG) Unit badge and course badge at 96px                    | Perforated stamp, single frame for a unit, double frame for a course, name inside        |
 | APP-POSTMARK-06 | Any badge                                              | Has an accessible name: "<Title> badge, earned 12 Nov 2026" or "<Title> badge, not yet earned" |
 | APP-POSTMARK-07 | Date on a badge earned on 3 November                   | Printed in the learner's locale order, matching the reference format "3 Nov"             |
 
@@ -699,10 +704,10 @@ Reference: `simple/more.js` `initProfile`.
 | Id             | Steps                                             | Expected                                                                                   |
 | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | APP-PROFILE-01 | Signed out: open `/profile`                       | Avatar initials, name (default "You" until set), counts for exercise, unit and course badges |
-| APP-PROFILE-02 | Midway: Pinned                                    | Up to six: completed courses, then completed units, then recent exercise badges             |
+| APP-PROFILE-02 | (after CONTENT-CATALOG) Midway: Pinned                                    | Up to six: completed courses, then completed units, then recent exercise badges             |
 | APP-PROFILE-03 | Fresh: Pinned                                     | An empty line that points to the library                                                   |
-| APP-PROFILE-04 | By unit                                           | Every unit with badge and `k/t`; click opens the unit                                      |
-| APP-PROFILE-05 | Recent badges                                     | Up to 8 rows with badge, title, unit and when                                              |
+| APP-PROFILE-04 | (after CONTENT-CATALOG) By unit                                           | Every unit with badge and `k/t`; click opens the unit                                      |
+| APP-PROFILE-05 | (after CONTENT-CATALOG) Recent badges                                     | Up to 8 rows with badge, title, unit and when                                              |
 | APP-PROFILE-06 | Signed in (M6): read handle and joined date       | "@handle. Joined <date>."                                                                  |
 | APP-PROFILE-07 | Open from the account menu                        | Profile opens; Badges stays highlighted in the rail (the shell part is checked live in APP-SHELL-13) |
 
@@ -720,6 +725,7 @@ Reference: `simple/more.js` `.mo-settings`.
 | APP-SETTINGS-06 | Reload after each change                                    | Settings persist: browser storage signed out, the account signed in (M6)                     |
 | APP-SETTINGS-07 | Signed in (M7): plan row                                    | Shows Free, Trial with days left, or Pro; Manage billing opens the portal (BILL-PORTAL)      |
 | APP-SETTINGS-08 | Signed in (M6): Sign out and Delete account                 | Present; behaviour in ACCT-SIGNOUT and ACCT-DELETE                                           |
+| APP-SETTINGS-09 | Signed in: hold `PATCH /api/v1/me`, change the keyboard, type a new name while it's held, release | The name field keeps what was typed; once both saves settle, `/me` has the new keyboard and name |
 
 ### APP-KEYBOARD
 
@@ -727,7 +733,7 @@ Reference: `simple/app.js` (`isMac`, `K`, `keyStr`, `MOD`), `body[data-os]`.
 
 | Id              | Steps                                                        | Expected                                                                               |
 | --------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| APP-KEYBOARD-01 | First visit on macOS, no setting stored                      | Keyboard defaults to Mac; on Windows or Linux to Windows                                |
+| APP-KEYBOARD-01 | First visit on macOS, no setting stored                      | Keyboard defaults to Mac; on Windows or Linux to Windows. Read from the user agent (Mac, iPhone or iPad), unlike the demo's `navigator.platform`, which device emulation doesn't set |
 | APP-KEYBOARD-02 | (mac) Open a fix step                                        | Help line reads "Ctrl+U edits it, Cmd+T cycles $ while editing"                         |
 | APP-KEYBOARD-03 | (win) Same step                                              | "F2 edits it, F4 cycles $ while editing"                                                |
 | APP-KEYBOARD-04 | (mac) Open a drill                                           | Combos show Cmd, such as Fill down "Cmd+D"; "Mac keys are shown"                        |
@@ -748,7 +754,7 @@ Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`).
 | APP-PROGRESS-05 | Seed progress containing an unknown exercise id         | Ignored in counts; kept in storage, since it may be a retired exercise (shown as retired once M6 adds that) |
 | APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works for the session; a one-line notice says progress won't be saved in this browser |
 | APP-PROGRESS-07 | Two tabs: finish an exercise in one                     | The other tab's badge count updates through the storage event                                |
-| APP-PROGRESS-08 | Finish an exercise                                      | The completion records only finishedAt; hints and time show on the completion moment but aren't stored |
+| APP-PROGRESS-08 | Finish an exercise after about 1:30, using one hint     | The completion moment shows "1 hint" and about 1:30; the stored completion has only finishedAt |
 | APP-PROGRESS-09 | Seed `cellwise.settings.v1` with malformed JSON         | The app opens with the default keyboard and replaces the bad value on the next settings change |
 | APP-PROGRESS-10 | Seed `cellwise.progress.v1` with `version: 2`           | The app opens as fresh, shows the not-saved notice, and leaves the stored value untouched after finishing an exercise |
 | APP-PROGRESS-11 | Make `localStorage.setItem` throw `QuotaExceededError`, finish an exercise | The badge shows for the session; the not-saved notice appears once; nothing throws |
@@ -789,23 +795,18 @@ shell's phone layout is built in M1; the other journeys wait on their screens.
 
 ### APP-LOADING
 
-Not designed. Once M6 serves the catalogue and exercises from the API, every screen that fetches
-has a loading state, a slow state and an API-down state. Journeys block or delay requests with
-`page.route`.
+Not designed. The catalogue outline (ids, titles, format, level, minutes, access) ships with the
+app, so the library, courses and units never wait on the API. Exercise bodies come from the API
+when an exercise opens, so the exercise page has a loading state and a failure state. Journeys
+hold or abort requests with `page.route`.
 
 | Id             | Steps                                                       | Expected                                                                         |
 | -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| APP-LOADING-01 | Delay `GET /api/v1/catalog` by 2 s, open Library            | The shell shows at once with a placeholder for the courses; no layout jump when they arrive |
-| APP-LOADING-02 | Same on a unit page and an exercise                         | Each shows its placeholder; the exercise focuses the grid once it loads          |
-| APP-LOADING-03 | Signed out, abort every `/api` request, open Library        | A line says the library couldn't be loaded, with Try again; local progress still shows |
-| APP-LOADING-04 | Signed in, abort every `/api` request, open a unit           | Cached data shows if there is any; otherwise the same message with Try again    |
-| APP-LOADING-05 | Abort, then allow, then press Try again                     | The screen loads without a page reload                                           |
-| APP-LOADING-06 | Abort the request for one exercise                          | The exercise page says it couldn't be loaded and links back to its unit          |
-
-## Journeys: exercise formats
-
-Each format runs at `/dev/formats/<format>` in M3, and through a real exercise once M4 and M5
-land. Journeys use the format's sample exercise, whose data matches the reference demo.
+| APP-LOADING-01 | Hold `GET /api/v1/exercises/<id>`, open the exercise        | `PLAYER.loading` shows with `aria-busy`, no grid; once released the exercise shows with its grid ready |
+| APP-LOADING-02 | Signed out, abort every `/api` request, open Library and a unit | Both show from the outline in the app, with local progress; no error screen   |
+| APP-LOADING-03 | Abort the request for one exercise                          | `ERROR.root` says the exercise couldn't be loaded, with Try again and a link back to its unit |
+| APP-LOADING-04 | Abort, then allow, then press Try again                     | The exercise loads without a page reload                                         |
+| APP-LOADING-05 | Signed out, abort the preview of a Pro exercise             | The same message with Try again; nothing read-only shows                         |
 
 ### FMT-CONCEPT
 
@@ -1221,6 +1222,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | ACCT-GOOGLE-01 | Continue with Google, approve                 | Back in the app, signed in, name from the Google profile    |
 | ACCT-GOOGLE-02 | Cancel at Google                              | Back on sign-in with "Google sign-in was cancelled."         |
 | ACCT-GOOGLE-03 | Google email matching an email account        | Signs into the same account                                  |
+| ACCT-GOOGLE-04 | Open the Google callback with a sign-in this browser didn't start | Back on sign-in with "Google sign-in didn't finish. Try again."; not signed in |
 
 ### ACCT-SIGNOUT
 
@@ -1234,13 +1236,15 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 
 | Id            | Steps                                                                    | Expected                                                                                |
 | ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| ACCT-MERGE-01 | Midway browser progress, sign up                                         | Every local badge and start is in the new account; `ACCOUNT.mergeNotice` says how many badges were kept |
+| ACCT-MERGE-01 | Browser progress with free finishes and starts, sign up                  | Every local badge and start is in the new account; `ACCOUNT.mergeNotice` says how many badges were kept |
 | ACCT-MERGE-02 | Account with badges A, B; browser with B (later date), C; sign in        | Account has A, B, C; B keeps the earlier postmark date                                  |
 | ACCT-MERGE-03 | A merged exercise keeps one row with the earlier finish                  | The account has one row for the exercise with the earlier finishedAt and the later openedAt; nothing else is stored |
 | ACCT-MERGE-04 | Sign out and sign in again                                               | No duplicates; merge is idempotent                                                      |
 | ACCT-MERGE-05 | Merge request fails (stand-in returns 500)                               | Local progress isn't cleared; a retry happens on the next load                          |
 | ACCT-MERGE-06 | After a successful merge                                                 | Browser progress storage is cleared or marked merged, so a later sign-out starts fresh  |
 | ACCT-MERGE-07 | Keyboard setting stored locally, account has none                        | The account takes the local setting                                                     |
+| ACCT-MERGE-08 | Free account; browser progress with a Pro finish                         | The open is kept and the finish isn't: no Pro badge                                     |
+| ACCT-MERGE-09 | Account A's finish can't reach the API; A signs out; B signs in          | Signed-out progress never shows A's finish; B's account gets none of it and the browser drops it (A getting its own is ACCT-SESSION-01) |
 
 ### ACCT-SYNC
 
@@ -1248,7 +1252,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | ------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | ACCT-SYNC-01 | Two browser contexts, same account; finish an exercise in one    | The other shows the badge after a reload or on focus                          |
 | ACCT-SYNC-02 | Start an exercise in one                                         | It shows in Continue in the other                                             |
-| ACCT-SYNC-03 | Finish the same exercise in both at once                         | One badge, the earlier date                                                   |
+| ACCT-SYNC-03 | Finish the same exercise in both, the second an hour later on the server clock | One badge, dated the first finish                               |
 | ACCT-SYNC-04 | Change keyboard or name in one                                   | The other picks it up on reload                                               |
 | ACCT-SYNC-05 | `SHELL.syncStatus`                                               | Shows saving, then saved; on failure says progress is saved here and will sync |
 
@@ -1256,9 +1260,9 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 
 | Id              | Steps                                                       | Expected                                                                       |
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ACCT-SESSION-01 | Expire the session, finish an exercise                      | Completion is kept locally; a prompt to sign in again; after sign-in it syncs  |
+| ACCT-SESSION-01 | Open a Pro exercise, expire the session, finish it          | The completion waits in this browser under the account (`cellwise.outbox.v1`), not as signed-out progress; a prompt to sign in again; after sign-in it syncs |
 | ACCT-SESSION-02 | Go offline (`context.setOffline`), finish an exercise       | Badge shows at once; syncs when back online                                    |
-| ACCT-SESSION-03 | API down while signed in                                    | The app keeps working on cached data; sync status says it'll retry             |
+| ACCT-SESSION-03 | API down while signed in, moving between screens            | Badge count, Continue and the plan chip stay as the last answers left them; sync status says it'll retry |
 
 ### ACCT-PUBLIC
 
@@ -1276,6 +1280,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | ACCT-DELETE-01 | Delete account, cancel the confirm                     | Nothing changes                                                              |
 | ACCT-DELETE-02 | Delete account, type the confirm phrase                | Signed out; `GET /api/v1/me` 401; signing in with the same email creates a new, empty account |
 | ACCT-DELETE-03 | (after BILL-WEBHOOK) Pro subscriber deletes            | The customer's Stripe subscriptions are cancelled first (stand-in records it) |
+| ACCT-DELETE-04 | Finish an exercise signed in, delete the account, sign up again with the same email in the same browser | Badge count 0; `GET /api/v1/progress` is `[]`; no merge notice |
 
 ### ACCT-WEEKLY (Later)
 
@@ -1330,22 +1335,26 @@ unit.
 | BILL-TRIAL-03 | Trial ends without paying                              | Back to Free; badges kept; BILL-LAPSE applies                                     |
 | BILL-TRIAL-04 | Second trial on the same account                       | Not offered                                                                       |
 | BILL-TRIAL-05 | Upgrade during the trial                               | Pro starts; the banner goes                                                       |
-| BILL-TRIAL-06 | Signed out: Try Pro                                    | Sign-in first                                                                     |
+| BILL-TRIAL-06 | Signed out: Try Pro, then sign up                      | Sign-in first, then the trial starts: `SHELL.trialBanner` shows 14 days left      |
+| BILL-TRIAL-07 | Signed out: Try Pro, then Continue with Google         | Back on the billing page with the trial started                                   |
+| BILL-TRIAL-08 | Signed out: Try Pro, leave sign-in, then sign in later | No trial starts on its own                                                        |
 
 ### BILL-GATE
 
 | Id           | Steps                                                       | Expected                                                                              |
 | ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| BILL-GATE-01 | Free: Excel starter units                                   | Every exercise open                                                                   |
+| BILL-GATE-01 | (after CONTENT-CATALOG) Free: Excel starter units           | At least one exercise in each, and every exercise open                                |
 | BILL-GATE-02 | Free: any other unit                                        | Exercise 1 open; the rest show `BILLING.lock` with a Pro label, not hidden           |
 | BILL-GATE-03 | Free: click a locked exercise                               | `BILLING.upgradeDialog`: what Pro includes, Try Pro free for 14 days, Upgrade        |
-| BILL-GATE-04 | Free: open a locked exercise URL directly                   | The exercise page shows the task and sheet read-only with `PLAYER.upgrade`; no checks run |
+| BILL-GATE-04 | Free: open a locked exercise URL directly                   | The exercise page shows the task and sheet read-only from the API's preview (API-CONTENT-08) with `PLAYER.upgrade`; no checks run |
 | BILL-GATE-05 | Free: request the locked exercise from the API              | 403 with `{ error: "plan_required" }` (API-CONTENT-04)                                |
 | BILL-GATE-06 | Pro: everything                                             | No locks anywhere                                                                     |
 | BILL-GATE-07 | Signed out (no plan)                                        | Treated as Free                                                                       |
 | BILL-GATE-08 | Free: Library and unit cards                                | Counts still show every exercise; locks don't hide content from the catalogue        |
 | BILL-GATE-09 | Free: course badge for a course with Pro exercises          | Shown as reachable with Pro, never as earned                                          |
 | BILL-GATE-10 | Free: function reference                                    | Fully open                                                                            |
+| BILL-GATE-11 | (build) Search the built app's JS for a Pro exercise's step titles and solutions | None appear: Pro bodies only come from the API                     |
+| BILL-GATE-12 | Open a Pro exercise as Pro, then as Free, watching the network | As Pro the body arrives from `GET /api/v1/exercises/<id>`; as Free that request isn't made, the preview is, and no step past the preview's is shown |
 
 ### BILL-LAPSE
 
@@ -1353,7 +1362,7 @@ unit.
 | ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | BILL-LAPSE-01 | Pro with Pro badges, plan ends                        | Every badge kept on badges, profile and public profile                        |
 | BILL-LAPSE-02 | Open a finished Pro exercise                          | Read-only with `PLAYER.readOnly` and the upgrade link; the badge shows as earned |
-| BILL-LAPSE-03 | Open an unfinished Pro exercise                       | Also read-only with `PLAYER.readOnly` and the upgrade link: the task and sheet show but nothing can be checked. This matches the pricing FAQ (SITE-PRICINGPAGE-03) |
+| BILL-LAPSE-03 | Open an unfinished Pro exercise                       | Also read-only with `PLAYER.readOnly` and the upgrade link: the preview's task and sheet show but nothing can be checked. This matches the pricing FAQ (SITE-PRICINGPAGE-03) |
 | BILL-LAPSE-04 | Started Pro exercise                                  | Leaves Continue                                                               |
 
 ### BILL-TEAMS (Later)
@@ -1582,6 +1591,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-CONTENT-05 | (after BILL-TRIAL) Same as Pro or trial              | 200                                                                            |
 | API-CONTENT-06 | Unknown id                                           | 404 `{ error: "not_found" }`                                                  |
 | API-CONTENT-07 | Response carries the content version                 | The exercise body's version matches the catalogue's version                    |
+| API-CONTENT-08 | `GET /api/v1/exercises/<pro id>/preview` signed out  | 200 with every step's title and one step's task and starting sheet; no checks, hints, solutions or answers |
 
 ### API-ME
 
@@ -1602,8 +1612,9 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-PROGRESS-03 | Second completion for the same exercise                     | 201; still one row; finishedAt and the badge date stay the first          |
 | API-PROGRESS-04 | Completion for an unknown id                                | 400                                                                       |
 | API-PROGRESS-05 | (after BILL-GATE) Completion for a Pro exercise as Free     | 403                                                                       |
-| API-PROGRESS-06 | `POST /api/v1/progress/merge` with a browser progress body  | 200 with the merged state; idempotent (ACCT-MERGE)                        |
+| API-PROGRESS-06 | `POST /api/v1/progress/merge` with free exercises' progress | 200 with the merged state and their badges; idempotent (ACCT-MERGE)      |
 | API-PROGRESS-07 | Body larger than the limit                                  | 413                                                                       |
+| API-PROGRESS-08 | Merge as Free with an unknown id and a backdated Pro finish | The unknown id is dropped; the Pro open is kept without its finish; no badge |
 
 ### API-BADGES
 
@@ -1648,7 +1659,7 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-ERRORS-01 | Invalid body on any POST           | 400 `{ error: "invalid", issues: [...] }` from the zod schema                    |
 | API-ERRORS-02 | Unknown path                       | 404 JSON `{ error: "not_found" }`                                               |
 | API-ERRORS-03 | Unhandled error                    | 500 `{ error: "server" }` with no stack; reported to Sentry (OBS-API)           |
-| API-ERRORS-04 | Every response                     | Validates against its `@cellwise/contract` schema                               |
+| API-ERRORS-04 | Every response                     | Validates against its `@cellwise/contract` schema (the suite imports the zod schemas) |
 
 ### API-SECURITY
 
@@ -1821,7 +1832,7 @@ masks, the midway persona, the fixed clock and the seed. Baselines come from CI 
 | X-SITE-TO-APP-03         | Footer course link                                          | App course page for that course                                                    |
 | X-SITE-TO-APP-04         | Unit page exercise link                                     | App exercise                                                                       |
 | X-TRY-TO-APP-01          | Solve the try-it, click Keep going                          | The app opens the same Formulas exercise; the visitor can finish it there to earn the badge |
-| X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out                                 | App sign-in, then trial or Checkout, then `/billing` success, then Pro in the app   |
+| X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out                                 | App sign-in, then the trial starts, `/billing` says so, and the app shows Pro trial |
 | X-PRICING-TO-CHECKOUT-02 | Same, Monthly on the pricing page                           | The monthly price reaches Checkout; Pro once the webhook arrives                    |
 | X-APP-TO-SITE-01         | Upgrade dialog "See plans"                                  | Site pricing                                                                        |
 | X-APP-TO-SITE-02         | Account menu or settings legal links                        | Site privacy and terms                                                              |

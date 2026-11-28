@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, BadgeAward, ExerciseId, Handle, Health, ProgressRecord, User } from "./index";
+import { ApiError, Badges, ExerciseId, Handle, Health, ProgressRecord, User } from "./index";
 
 describe("the contract", () => {
     it.each(["formulas/lock-it-with-dollar", "grid-basics/move-around", "a/b"])(
@@ -58,11 +58,10 @@ describe("the contract", () => {
         });
         expect(user.plan).toBe("trial");
         expect(
-            BadgeAward.safeParse({
-                kind: "unit",
-                id: "formulas",
-                earnedAt: "yesterday",
-                retired: false,
+            Badges.safeParse({
+                exercises: [],
+                units: [{ slug: "formulas", earnedAt: "yesterday" }],
+                courses: [],
             }).success,
         ).toBe(false);
     });

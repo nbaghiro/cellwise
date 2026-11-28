@@ -15,6 +15,7 @@ import {
     surface,
     test,
     tid,
+    osOf,
 } from "../../src/support";
 import type { Os } from "../../src/support";
 import type { Page } from "@playwright/test";
@@ -38,10 +39,8 @@ surface("APP-KEYBOARD", () => {
         page,
     }) => {
         await page.goto(APP_ROUTES.profile);
-        // The same reading of the platform as the app and the other journeys: the user agent,
-        // which a device profile emulates.
-        const agent = await page.evaluate(() => navigator.userAgent);
-        const os: Os = agent.includes("Mac") ? "mac" : "win";
+        // The user agent, as the app reads it (see osOf), which a device profile emulates.
+        const os = await osOf(page);
         await expect(keyboard(page, os)).toHaveAttribute(ATTR.state, "on");
         await expect(keyboard(page, os === "mac" ? "win" : "mac")).toHaveAttribute(
             ATTR.state,

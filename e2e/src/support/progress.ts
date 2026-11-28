@@ -5,6 +5,8 @@ import type { Os } from "./keys";
 
 export const STORAGE = {
     progress: "cellwise.progress.v1",
+    /** A signed-in account's writes that haven't reached the API yet, under its id. */
+    outbox: "cellwise.outbox.v1",
     settings: "cellwise.settings.v1",
     /** Interface choices that only matter in this browser, such as the step strip. */
     ui: "cellwise.ui.v1",

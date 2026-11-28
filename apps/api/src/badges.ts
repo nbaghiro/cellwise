@@ -2,7 +2,7 @@
 // finish. A unit badge is earned once every exercise the unit had at that moment is finished, so
 // a later release that adds an exercise doesn't take it away. A course badge needs every unit
 // badge in the course. Badges for exercises no longer in the catalogue come back marked retired.
-import type { ProgressRecord } from "@cellwise/contract";
+import type { Badges, ProgressRecord, PublicProfile } from "@cellwise/contract";
 import { readProgress, users } from "@cellwise/db";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -11,12 +11,6 @@ import type { AccountDeps, AppEnv } from "./auth";
 import { contentFor } from "./catalog";
 import type { Content, ExerciseInfo } from "./catalog";
 import { ApiFailure } from "./errors";
-
-export interface Badges {
-    exercises: { id: string; earnedAt: string; retired?: true }[];
-    units: { slug: string; earnedAt: string }[];
-    courses: { id: string; earnedAt: string }[];
-}
 
 /** The earliest moment every exercise the unit had by then was finished, or null. */
 function unitEarnedAt(list: readonly ExerciseInfo[], done: ReadonlyMap<string, number>) {
@@ -86,11 +80,12 @@ export function badgeRoutes(deps: AccountDeps) {
         const name = await deps.auth.publicName(row.id);
         const progress = await readProgress(db, row.id);
         c.header("Cache-Control", "no-cache");
-        return c.json({
+        const body: PublicProfile = {
             name: name ?? handle,
             handle,
             badges: deriveBadges(progress, contentFor(c, deps)),
-        });
+        };
+        return c.json(body);
     });
 
     return app;

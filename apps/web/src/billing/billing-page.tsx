@@ -13,6 +13,7 @@ import {
     problem,
     intentFromQuery,
     refreshBilling,
+    resumeAfterReturn,
     startFromLink,
     watchForPro,
 } from "./store";
@@ -32,7 +33,10 @@ export function BillingPage() {
     // A plan button on the site links here with what to start.
     onMount(() => {
         const intent = intentFromQuery(params["start"], params["interval"]);
-        if (!intent) return;
+        if (!intent) {
+            resumeAfterReturn().catch(() => undefined);
+            return;
+        }
         setParams({ start: undefined, interval: undefined }, { replace: true });
         startFromLink(intent).catch(() => undefined);
     });

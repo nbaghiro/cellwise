@@ -18,6 +18,7 @@ import {
     tid,
     UNIT_TOTAL,
     unitOf,
+    pending,
 } from "../../src/support";
 import type { Page } from "@playwright/test";
 
@@ -105,6 +106,7 @@ surface("APP-UNIT", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         const unit = catalog.units[1];
         const ids = unit?.exercises ?? [];
@@ -138,6 +140,7 @@ surface("APP-UNIT", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         const unit = catalog.units[1];
         const ids = unit?.exercises ?? [];

@@ -90,8 +90,19 @@ surface("BILL-LAPSE", () => {
         await expect(item(cont, LIBRARY.continueItem, ATTR.exercise, IDS.proSecond)).toBeVisible();
 
         await signIn(page, test.info(), { plan: "free", reset: false });
+        // A free exercise started later shows once the account's progress has arrived.
+        const free = await page.request.post(API_ROUTES.starts, {
+            data: { exerciseId: IDS.firstOfUnit },
+            headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
+        });
+        expect(free.status()).toBe(201);
         await page.reload();
-        await expect(tid(page, LIBRARY.root)).toBeVisible();
+        // "A good first one" would list it too, so wait for the Continue heading.
+        const card = tid(page, LIBRARY.continueCard);
+        await expect(card.getByRole("heading")).toHaveText("Continue");
+        await expect(
+            item(card, LIBRARY.continueItem, ATTR.exercise, IDS.firstOfUnit),
+        ).toBeVisible();
         await expect(item(page, LIBRARY.continueItem, ATTR.exercise, IDS.proSecond)).toHaveCount(0);
     });
 });

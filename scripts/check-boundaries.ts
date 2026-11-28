@@ -192,7 +192,12 @@ export function checkBoundaries(root: string): string[] {
                     if (target !== base && !target.startsWith(base + sep)) {
                         errors.push(`${at} leaves ${dir}; import workspaces by package name`);
                     }
-                } else if (spec.startsWith("/") || spec.startsWith("astro:")) {
+                } else if (
+                    spec.startsWith("/") ||
+                    spec.startsWith("astro:") ||
+                    spec.startsWith("virtual:")
+                ) {
+                    // Paths and modules the bundler serves, such as virtual:cellwise-outline.
                     continue;
                 } else if (spec.startsWith("node:") || BUILTINS.has(packageNameOf(bare))) {
                     if (!rule.node && !tooling)

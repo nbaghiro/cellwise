@@ -19,6 +19,30 @@ export type Plan = z.infer<typeof Plan>;
 export const BillingInterval = z.enum(["month", "year"]);
 export type BillingInterval = z.infer<typeof BillingInterval>;
 
+/** What the billing page reads from GET /api/v1/billing. */
+export const BillingStatus = z.object({
+    plan: Plan,
+    trialEndsAt: Timestamp.nullable(),
+    /** True until the account has started its one trial. */
+    trialAvailable: z.boolean(),
+    proUntil: Timestamp.nullable(),
+    /** A Stripe customer exists, so the portal can open. */
+    customer: z.boolean(),
+    /** The newest Cellwise subscription, read from Stripe when the page opens. */
+    subscription: z
+        .object({
+            status: z.string(),
+            periodEnd: Timestamp,
+            cancelAtPeriodEnd: z.boolean(),
+        })
+        .nullable(),
+});
+export type BillingStatus = z.infer<typeof BillingStatus>;
+
+/** POST /api/v1/billing/checkout and /portal: where to send the browser. */
+export const BillingRedirect = z.object({ url: z.url() });
+export type BillingRedirect = z.infer<typeof BillingRedirect>;
+
 export const Handle = z
     .string()
     .min(3)
@@ -64,14 +88,23 @@ export const MAX_PROGRESS_ENTRIES = 2000;
 export const ProgressRecord = z.array(ExerciseProgress).max(MAX_PROGRESS_ENTRIES);
 export type ProgressRecord = z.infer<typeof ProgressRecord>;
 
-export const BadgeKind = z.enum(["exercise", "unit", "course"]);
-export type BadgeKind = z.infer<typeof BadgeKind>;
-
-/** Exercise badges come from `finishedAt`; unit and course badges are derived. */
-export const BadgeAward = z.object({
-    kind: BadgeKind,
-    id: z.string().min(1),
-    earnedAt: Timestamp,
-    retired: z.boolean(),
+/**
+ * GET /api/v1/badges. Exercise badges come from `finishedAt`; unit and course badges are derived.
+ * A badge for an exercise the catalogue no longer has comes back marked retired.
+ */
+export const Badges = z.object({
+    exercises: z.array(
+        z.object({ id: ExerciseId, earnedAt: Timestamp, retired: z.literal(true).optional() }),
+    ),
+    units: z.array(z.object({ slug: z.string().min(1), earnedAt: Timestamp })),
+    courses: z.array(z.object({ id: z.string().min(1), earnedAt: Timestamp })),
 });
-export type BadgeAward = z.infer<typeof BadgeAward>;
+export type Badges = z.infer<typeof Badges>;
+
+/** GET /api/v1/profiles/<handle>: a name and badges, and nothing else about the account. */
+export const PublicProfile = z.object({
+    name: z.string(),
+    handle: Handle,
+    badges: Badges,
+});
+export type PublicProfile = z.infer<typeof PublicProfile>;

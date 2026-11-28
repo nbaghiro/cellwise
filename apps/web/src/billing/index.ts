@@ -5,6 +5,7 @@ export { PlanChip, PlanRow, ProLock, ReadOnlyNotice, readOnly, TrialBanner } fro
 export {
     canManageBilling,
     closeUpgrade,
+    forgetBillingIntent,
     openPortal,
     openUpgrade,
     planFacts,

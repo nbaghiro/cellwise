@@ -2,10 +2,11 @@
 import { useParams } from "@solidjs/router";
 import { createResource, Match, Switch } from "solid-js";
 import { isApiError, request } from "../lib/api";
+import { OUTLINE } from "../state";
 import { ACCOUNT } from "../testids";
 import { NotFound } from "./not-found";
 import { ByUnit, Pinned, ProfileHead, RecentBadges } from "./profile-parts";
-import { PublicProfileAnswer } from "./public-profile-data";
+import { parsePublicProfile } from "./public-profile-data";
 import type { PublicProfileData } from "./public-profile-data";
 import "./me.css";
 
@@ -15,7 +16,7 @@ type Loaded =
 async function load(handle: string): Promise<Loaded> {
     try {
         const profile = await request(`/profiles/${encodeURIComponent(handle)}`, {
-            schema: PublicProfileAnswer,
+            schema: { parse: (value: unknown) => parsePublicProfile(value, OUTLINE) },
         });
         return { state: "found", profile };
     } catch (e) {

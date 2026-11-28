@@ -1,6 +1,7 @@
-// Progress: opens, finishes and the merge of browser progress on first sign-in. Every write is the
-// same upsert (the later open and the earlier finish win), so retries, two devices finishing at
-// once and a merge run twice all end with one row per exercise and the first finish kept.
+// Progress: opens, finishes and the merge of browser progress on sign-in. The merge keeps to the
+// rules of single writes: known ids only, and finishes only where the plan opens them. Every write
+// is the same upsert (the later open and the earlier finish win), so retries, two devices finishing
+// at once and a merge run twice all end with one row per exercise and the first finish kept.
 import { ExerciseId, planOf, ProgressRecord } from "@cellwise/contract";
 import { mergeProgress, readProgress } from "@cellwise/db";
 import type { Db } from "@cellwise/db";
@@ -12,7 +13,7 @@ import { accountContext, currentAccount, requireStore } from "./auth";
 import type { AccountDeps, AppEnv } from "./auth";
 import { contentFor } from "./catalog";
 import { ApiFailure, readJson } from "./errors";
-import { requireOpen } from "./limits";
+import { opens, requireOpen } from "./limits";
 import { recheck, recheckOn, SubmittedSheet } from "./recheck";
 
 /** Bodies over these sizes answer 413 before they are read. */
@@ -93,9 +94,18 @@ export function progressRoutes(deps: AccountDeps) {
     app.post("/merge", bodyLimit({ maxSize: MERGE_LIMIT, onError: tooLarge }), async (c) => {
         const { row } = await currentAccount(c, deps);
         deps.limiter.hit(c, "progress", row.id);
-        const entries = await readJson(c, ProgressRecord);
+        const content = contentFor(c, deps);
+        const plan = planOf(row, c.var.now);
+        // Unknown ids are dropped. A finish the plan doesn't open keeps only its open; a retired
+        // exercise counts as Pro, since its access is no longer known.
+        const entries = (await readJson(c, ProgressRecord)).flatMap((entry) => {
+            const info = content.exercise(entry.exerciseId);
+            if (!info && !content.retired.has(entry.exerciseId)) return [];
+            const open = opens(info?.entry.access ?? "pro", plan);
+            return open ? [entry] : [{ ...entry, finishedAt: null }];
+        });
         const db = requireStore(deps);
-        await mergeProgress(db, row.id, entries, c.var.now);
+        if (entries.length > 0) await mergeProgress(db, row.id, entries, c.var.now);
         return c.json(await readProgress(db, row.id));
     });
 

@@ -5,7 +5,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./outline": "./src/outline.ts"
+        "./outline": "./src/outline.ts",
+        "./catalog-outline": "./src/catalog-outline.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit"

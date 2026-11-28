@@ -65,10 +65,13 @@ surface("X-PRICING-TO-CHECKOUT", () => {
         await tid(pro, SITE.planCta).click();
         await expect(page).toHaveURL((url) => url.href.startsWith(app(APP_ROUTES.signIn)));
         await signUp(page, freshEmail(info));
-        await finishCheckout(page);
-        await expectPro(page);
+        // The home page's Pro button is the trial, so no Checkout comes in between.
+        await page.waitForURL((url) => url.pathname === APP_ROUTES.billing);
+        expect(new URL(page.url()).searchParams.get("trial")).toBe("started");
+        await expect(tid(page, SHELL.planChip)).toContainText("Pro trial");
+        expect((await me(page.request)).plan).toBe("trial");
         await page.goto(app(APP_ROUTES.library));
-        await expect(tid(page, SHELL.planChip)).toContainText("Pro");
+        await expect(tid(page, SHELL.planChip)).toContainText("Pro trial");
     });
 
     test("X-PRICING-TO-CHECKOUT-02 Monthly on the pricing page reaches Checkout as monthly", async ({

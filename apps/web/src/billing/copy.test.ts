@@ -1,7 +1,7 @@
+import { BillingStatus as BillingStatusSchema } from "@cellwise/contract";
 import { describe, expect, it } from "vitest";
 import { billingDate, chipLabel, daysLeft, planRow, planSentence } from "./copy";
 import type { PlanFacts } from "./copy";
-import { BillingStatusSchema } from "./store";
 
 const base: PlanFacts = {
     plan: "free",

@@ -32,10 +32,11 @@ import {
 } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { keyboard } from "../state";
-import { ERROR, PLAYER } from "../testids";
+import { PLAYER } from "../testids";
 import { Svg } from "../ui/svg";
 import { FooterMenu } from "./footer-menu";
 import { loadView } from "./format-view";
+import { LoadFailed } from "./load-failed";
 import type { FormatView, FormatViewProps } from "./format-view";
 import { MessageView, Rich } from "./rich";
 import { restoreSheet } from "./restore";
@@ -56,6 +57,8 @@ export interface PlayerFinish {
 export interface PlayerPage {
     /** The close button's link, the exercise's unit. */
     readonly closeHref: string;
+    /** Where a failed load offers to go instead. */
+    readonly back?: { readonly href: string; readonly label: string };
     /** The badge chip in the header. */
     readonly chip: () => JSX.Element;
     /** Called once when the last step is done; records the finish and says what to show. */
@@ -87,7 +90,7 @@ export function Player(props: PlayerProps) {
     // A format that doesn't arrive, such as when the connection drops or the page is left
     // mid-load, ends in a message rather than an uncaught error.
     const [failed, setFailed] = createSignal(false);
-    const [loaded] = createResource(
+    const [loaded, { refetch }] = createResource(
         () => props.exercise,
         async (exercise): Promise<Loaded | null> => {
             const ids = [...new Set([exercise.format, ...exercise.steps.map((s) => s.format)])];
@@ -114,17 +117,31 @@ export function Player(props: PlayerProps) {
             when={runs()}
             fallback={
                 failed() ? (
-                    <p class="player-loading" data-testid={ERROR.root}>
-                        This exercise couldn't be loaded. Reload the page to try again.
-                    </p>
+                    <LoadFailed
+                        retry={() => {
+                            setFailed(false);
+                            const again = refetch();
+                            if (again instanceof Promise) again.catch(() => undefined);
+                        }}
+                        back={props.page?.back}
+                    />
                 ) : (
-                    <div class="player-loading">Loading the exercise</div>
+                    <Loading />
                 )
             }
             keyed
         >
             {(r) => <Run {...props} loaded={r.l} restart={() => setRun(r.n + 1)} />}
         </Show>
+    );
+}
+
+/** Shown while an exercise or its formats load. */
+export function Loading() {
+    return (
+        <div class="player-loading" data-testid={PLAYER.loading} aria-busy="true">
+            Loading the exercise
+        </div>
     );
 }
 

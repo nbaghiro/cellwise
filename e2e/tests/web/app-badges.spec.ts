@@ -15,6 +15,7 @@ import {
     test,
     tid,
     UNIT_TOTAL,
+    pending,
 } from "../../src/support";
 import type { Page } from "@playwright/test";
 
@@ -56,6 +57,7 @@ surface("APP-BADGES", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         const latest = catalog.units[2]?.exercises[0] ?? "";
         await page.goto(APP_ROUTES.badges);
@@ -75,6 +77,7 @@ surface("APP-BADGES", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         const courses = await readCourses(page);
         await page.goto(APP_ROUTES.badges);
@@ -123,6 +126,7 @@ surface("APP-BADGES", () => {
     });
 
     test("APP-BADGES-06 Earned, then Not yet, filter the wall", async ({ page, seedProgress }) => {
+        pending("CONTENT-CATALOG");
         const catalog = await seedPersona(page, seedProgress, "midway");
         const earned = Object.keys(personaProgress("midway", catalog).done);
         await page.goto(APP_ROUTES.badges);

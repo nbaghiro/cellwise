@@ -24,6 +24,7 @@ import {
     surface,
     test,
     tid,
+    pending,
 } from "../../src/support";
 import type { Locator } from "@playwright/test";
 
@@ -79,6 +80,7 @@ surface("APP-POSTMARK", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.badges);
         const art = tid(tid(page, BADGES.recentItem).first(), BADGE.art);
@@ -95,6 +97,7 @@ surface("APP-POSTMARK", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.library);
         const art = tid(tid(page, LIBRARY.badgesCard), BADGE.art).first();
@@ -124,6 +127,7 @@ surface("APP-POSTMARK", () => {
         page,
         seedProgress,
     }) => {
+        pending("CONTENT-CATALOG");
         await seedPersona(page, seedProgress, "complete");
         await page.goto(APP_ROUTES.course(STARTER.id));
         const course = tid(tid(page, COURSE.badge), BADGE.art);

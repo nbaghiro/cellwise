@@ -169,6 +169,8 @@ export const UNIT = {
 /** Exercise player, layout B. Every format renders inside PLAYER.stage. */
 export const PLAYER = {
     root: "player",
+    /** The placeholder while an exercise loads, with aria-busy. */
+    loading: "player-loading",
     close: "player-close",
     title: "player-title",
     where: "player-where",

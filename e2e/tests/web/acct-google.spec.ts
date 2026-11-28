@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { SHELL } from "../../src/contract/testids";
 import {
+    API_ROUTES,
     APP_ROUTES,
     expect,
     freshContext,
@@ -67,5 +68,17 @@ surface("ACCT-GOOGLE", () => {
         const signedIn = await me(page.request);
         expect(signedIn.id).toBe(account.id);
         expect(signedIn.email).toBe(email);
+    });
+
+    test("ACCT-GOOGLE-04 a callback this browser didn't start doesn't sign in", async ({
+        page,
+    }) => {
+        // As a link someone else sent, carrying a token for their own account.
+        await page.goto("/api/v1/auth/google/callback?token=someone-elses&return=/");
+        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}\\?google=failed$`));
+        await expect(signInForm(page).root).toContainText(
+            "Google sign-in didn't finish. Try again.",
+        );
+        expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);
     });
 });

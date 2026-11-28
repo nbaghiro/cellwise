@@ -1,9 +1,8 @@
 // Plans and billing: Stripe Checkout and the customer portal, the no-card 14-day trial, the
-// webhook that keeps `pro_until` in step with Stripe, and the free tier's limits. The plan itself
-// is never stored; it's worked out from `pro_until` and `trial_started_at` when it's read.
-import { findExercise } from "@cellwise/content";
+// webhook that keeps `pro_until` in step with Stripe. The plan itself is never stored; it's worked
+// out from `pro_until` and `trial_started_at` when it's read.
 import { BillingInterval, planOf, trialEndsAt } from "@cellwise/contract";
-import type { Plan, PlanFields } from "@cellwise/contract";
+import type { BillingStatus, PlanFields } from "@cellwise/contract";
 import type { Db } from "@cellwise/db";
 import { users } from "@cellwise/db";
 import { and, eq, isNull } from "drizzle-orm";
@@ -54,17 +53,6 @@ export interface BillingDeps {
     webOrigin: string;
 }
 
-export const TEST_NOW = "X-Cellwise-Test-Now";
-
-/** The request's time: the test clock header with stand-ins on, otherwise the real time. */
-export function clock(standIns: boolean): (c: Context) => Date {
-    return (c) => {
-        const header = standIns ? c.req.header(TEST_NOW) : undefined;
-        const at = header ? new Date(header) : null;
-        return at && !Number.isNaN(at.getTime()) ? at : new Date();
-    };
-}
-
 export function drizzleBillingStore(db: Db): BillingStore {
     return {
         async get(id) {
@@ -94,27 +82,6 @@ export function drizzleBillingStore(db: Db): BillingStore {
             await db.update(users).set({ proUntil }).where(eq(users.id, id));
         },
     };
-}
-
-// The free tier.
-
-/** "free" or "pro" for a catalogue exercise, or null for an unknown id. */
-export function accessOf(exerciseId: string): "free" | "pro" | null {
-    return findExercise(exerciseId)?.exercise.access ?? null;
-}
-
-/** Free covers the starter course and the first exercise of every unit; Pro and trial open all. */
-export function canOpen(exerciseId: string, plan: Plan): boolean {
-    return plan !== "free" || accessOf(exerciseId) !== "pro";
-}
-
-/** Throws 403 `plan_required` when the account's plan doesn't include the exercise. */
-export function requirePlan(
-    exerciseId: string,
-    account: PlanFields | null,
-    now: Date = new Date(),
-): void {
-    if (!canOpen(exerciseId, planOf(account, now))) throw new ApiFailure(403, "plan_required");
 }
 
 // Reading the plan back from Stripe.
@@ -174,26 +141,7 @@ export async function handleEvent(
     return "synced";
 }
 
-// What the billing page shows.
-
-export const BillingStatus = z.object({
-    plan: z.enum(["free", "trial", "pro"]),
-    trialEndsAt: z.string().nullable(),
-    /** True until the account has started its one trial. */
-    trialAvailable: z.boolean(),
-    proUntil: z.string().nullable(),
-    /** A Stripe customer exists, so the portal can open. */
-    customer: z.boolean(),
-    /** The newest Cellwise subscription, read from Stripe when the page opens. */
-    subscription: z
-        .object({
-            status: z.string(),
-            periodEnd: z.string(),
-            cancelAtPeriodEnd: z.boolean(),
-        })
-        .nullable(),
-});
-export type BillingStatus = z.infer<typeof BillingStatus>;
+// Routes.
 
 const CheckoutBody = z.object({
     interval: z.preprocess(

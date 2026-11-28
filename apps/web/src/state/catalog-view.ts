@@ -1,9 +1,8 @@
-// The catalogue as the screens read it: courses, units and exercises joined with the learner's
-// progress. Badges are worked out here from progress and never stored: an exercise badge from its
-// first finish, a unit badge once every exercise in the unit is done, a course badge once every
-// unit in the course is. Pure, so it's tested without a browser.
-import { exerciseId } from "@cellwise/content";
-import type { Access, Catalog, ExerciseEntry, Level } from "@cellwise/content";
+// The catalogue outline as the screens read it: courses, units and exercises joined with the
+// learner's progress. Badges are worked out here from progress and never stored: an exercise badge
+// from its first finish, a unit badge once every exercise in the unit is done, a course badge once
+// every unit in the course is. Pure, so it's tested without a browser.
+import type { Access, CatalogOutline, Level } from "@cellwise/content/catalog-outline";
 import type { Progress } from "./progress-model";
 
 /** As ATTR.state writes it on units and exercises. */
@@ -29,8 +28,6 @@ export interface ExerciseView {
     readonly access: Access;
     readonly format: string;
     readonly steps: number;
-    /** The whole exercise, for the player. */
-    readonly entry: ExerciseEntry;
     readonly state: ItemState;
     readonly earned: boolean;
     /** The first finish: the postmark date. */
@@ -131,7 +128,7 @@ const byStarted = (a: ExerciseView, b: ExerciseView) =>
 const byFinished = (a: ExerciseView, b: ExerciseView) =>
     Date.parse(b.finishedAt ?? "") - Date.parse(a.finishedAt ?? "");
 
-export function buildView(catalog: Catalog, progress: Progress): LibraryView {
+export function buildView(catalog: CatalogOutline, progress: Progress): LibraryView {
     const coursesFor = new Map<string, CourseRef[]>();
     for (const c of catalog.courses)
         for (const slug of c.units) {
@@ -143,7 +140,7 @@ export function buildView(catalog: Catalog, progress: Progress): LibraryView {
     const exercises: ExerciseView[] = [];
     const units: UnitView[] = catalog.units.map((u, ui) => {
         const list = u.exercises.map((e, index): ExerciseView => {
-            const id = exerciseId(u.slug, e.slug);
+            const { id } = e;
             const finishedAt = progress.done[id]?.finishedAt ?? null;
             const openedAt = finishedAt ? null : (progress.started[id] ?? null);
             const view: ExerciseView = {
@@ -161,8 +158,7 @@ export function buildView(catalog: Catalog, progress: Progress): LibraryView {
                 minutes: e.minutes,
                 access: e.access,
                 format: e.format,
-                steps: e.steps.length,
-                entry: e,
+                steps: e.steps,
                 state: finishedAt ? "complete" : openedAt ? "started" : "new",
                 earned: finishedAt !== null,
                 finishedAt,

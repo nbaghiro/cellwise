@@ -1,10 +1,11 @@
 import { createHmac } from "node:crypto";
 import { catalog } from "@cellwise/content";
+import { BillingStatus, planOf } from "@cellwise/contract";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app";
-import { BillingStatus, canOpen, requirePlan } from "./billing";
 import type { BillingAccount, BillingStore } from "./billing";
 import { loadConfig } from "./config";
+import { opens, requireOpen } from "./limits";
 import { silent } from "./log";
 import { STAND_IN_PAGES, standInStripe } from "./stripe";
 import type { StripeEvent } from "./stripe";
@@ -305,23 +306,19 @@ describe("the free tier", () => {
             unit.exercises.forEach((e, i) => {
                 const id = `${unit.slug}/${e.slug}`;
                 const free = starter.has(unit.slug) || i === 0;
-                expect(canOpen(id, "free"), id).toBe(free);
-                expect(canOpen(id, "trial"), id).toBe(true);
-                expect(canOpen(id, "pro"), id).toBe(true);
+                expect(opens(e.access, "free"), id).toBe(free);
+                expect(opens(e.access, "trial"), id).toBe(true);
+                expect(opens(e.access, "pro"), id).toBe(true);
             });
         }
     });
 
     it("throws plan_required for a Pro exercise on Free", () => {
         expect(() => {
-            requirePlan("formulas/lock-it-with-dollar", null, NOW);
+            requireOpen("pro", planOf(null, NOW));
         }).toThrow("plan_required");
         expect(() => {
-            requirePlan(
-                "formulas/lock-it-with-dollar",
-                { proUntil: days(1), trialStartedAt: null },
-                NOW,
-            );
+            requireOpen("pro", planOf({ proUntil: days(1), trialStartedAt: null }, NOW));
         }).not.toThrow();
     });
 });

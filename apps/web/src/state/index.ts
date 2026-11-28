@@ -8,9 +8,9 @@ export {
     finishExercise,
     library,
     openExercise,
-    setCatalog,
 } from "./catalog";
 export { nextInUnit } from "./catalog-view";
+export { OUTLINE } from "./outline";
 export type {
     BadgeTally,
     CourseRef,

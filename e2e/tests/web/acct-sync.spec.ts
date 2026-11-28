@@ -6,6 +6,7 @@ import {
     expect,
     expectBadgeCount,
     finishLockIt,
+    daysAfter,
     FIXED_NOW,
     IDS,
     item,
@@ -36,12 +37,6 @@ async function secondDevice(browser: Browser, email: string): Promise<Page> {
 }
 
 surface("ACCT-SYNC", () => {
-    // SYNC-05 fails a completion on purpose.
-    test.use({
-        allowedErrors: [
-            /(net::ERR_(CONNECTION_REFUSED|FAILED)|Could not connect to the server|WebKit encountered an internal error) \S+\/api\/v1\/progress\//,
-        ],
-    });
     test("ACCT-SYNC-01 a badge earned on one device shows on the other", async ({
         page,
         browser,
@@ -83,6 +78,8 @@ surface("ACCT-SYNC", () => {
     }) => {
         await signIn(page, test.info(), { plan: "pro" });
         const other = await secondDevice(browser, testEmail(test.info()));
+        // The second device finishes an hour later by the server's clock.
+        await setServerTime(other, daysAfter(FIXED_NOW, 1 / 24));
         await Promise.all([
             page.goto(APP_ROUTES.exercise(IDS.pro)),
             other.goto(APP_ROUTES.exercise(IDS.pro)),
@@ -95,8 +92,9 @@ surface("ACCT-SYNC", () => {
 
         const rows = (await progress(page.request)).filter((e) => e.exerciseId === IDS.pro);
         expect(rows).toHaveLength(1);
+        expect(rows[0]?.finishedAt).toBe(FIXED_NOW.toISOString());
         const earned = await fetchBadges(page.request);
-        expect(earned.exercises).toEqual([{ id: IDS.pro, earnedAt: rows[0]?.finishedAt }]);
+        expect(earned.exercises).toEqual([{ id: IDS.pro, earnedAt: FIXED_NOW.toISOString() }]);
         await other.context().close();
     });
 
@@ -129,30 +127,39 @@ surface("ACCT-SYNC", () => {
         await other.context().close();
     });
 
-    test("ACCT-SYNC-05 the sync status shows saving, saved, and a failure it will retry", async ({
-        page,
-    }) => {
-        await signIn(page, test.info(), { plan: "pro" });
-        const status = tid(page, SHELL.syncStatus);
-        const gate: { open?: () => void } = {};
-        const held = new Promise<void>((resolve) => {
-            gate.open = resolve;
+    test.describe("a failing save", () => {
+        // A completion is refused at the network on purpose.
+        test.use({
+            allowedErrors: [
+                /(net::ERR_(CONNECTION_REFUSED|FAILED)|Could not connect to the server|WebKit encountered an internal error) \S+\/api\/v1\/progress\/completions/,
+            ],
         });
-        await page.route("**/api/v1/progress/completions", async (route) => {
-            await held;
-            await route.continue();
-        });
-        await finishLockIt(page);
-        await expect(status).toContainText(/Saving/);
-        gate.open?.();
-        await expect(status).toContainText(/Saved/);
 
-        await page.unroute("**/api/v1/progress/completions");
-        await page.route("**/api/v1/progress/completions", (route) =>
-            route.abort("connectionrefused"),
-        );
-        await finishLockIt(page);
-        await expect(status).toContainText(/saved here/i);
-        await expect(status).toContainText(/sync/i);
+        test("ACCT-SYNC-05 the sync status shows saving, saved, and a failure it will retry", async ({
+            page,
+        }) => {
+            await signIn(page, test.info(), { plan: "pro" });
+            const status = tid(page, SHELL.syncStatus);
+            const gate: { open?: () => void } = {};
+            const held = new Promise<void>((resolve) => {
+                gate.open = resolve;
+            });
+            await page.route("**/api/v1/progress/completions", async (route) => {
+                await held;
+                await route.continue();
+            });
+            await finishLockIt(page);
+            await expect(status).toContainText(/Saving/);
+            gate.open?.();
+            await expect(status).toContainText(/Saved/);
+
+            await page.unroute("**/api/v1/progress/completions");
+            await page.route("**/api/v1/progress/completions", (route) =>
+                route.abort("connectionrefused"),
+            );
+            await finishLockIt(page);
+            await expect(status).toContainText(/saved here/i);
+            await expect(status).toContainText(/sync/i);
+        });
     });
 });

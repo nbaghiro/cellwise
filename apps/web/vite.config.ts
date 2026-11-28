@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { catalog, exerciseId, outlineOf } from "@cellwise/content";
 import { defineConfig } from "vite";
+import type { Plugin } from "vite";
 import solid from "vite-plugin-solid";
 
 // CELLWISE_WEB_PORT moves the app off its usual port, for runs from a worktree.
@@ -6,8 +9,82 @@ import solid from "vite-plugin-solid";
 const port = Number(process.env["CELLWISE_WEB_PORT"] ?? 8142);
 const api = process.env["CELLWISE_WEB_API_PROXY"] ?? "http://127.0.0.1:8143";
 
+const OUTLINE_ID = "virtual:cellwise-outline";
+
+/**
+ * The catalogue outline as a module, so the bundle lists every exercise without carrying any of
+ * their bodies. Vite restarts the dev server when the content it was read from changes.
+ */
+function catalogOutline(): Plugin {
+    return {
+        name: "cellwise-outline",
+        resolveId: (id) => (id === OUTLINE_ID ? `\0${OUTLINE_ID}` : null),
+        load: (id) =>
+            id === `\0${OUTLINE_ID}`
+                ? `export default ${JSON.stringify(outlineOf(catalog()))};`
+                : null,
+    };
+}
+
+/** Strings of 20 characters or more from each Pro step's title, task, hints, checks and solution. */
+function proStrings(): { id: string; text: string }[] {
+    const out: { id: string; text: string }[] = [];
+    const walk = (id: string, value: unknown): void => {
+        if (typeof value === "string") {
+            // Message templates such as "{cell} shows {value}." are shared with the formats.
+            if (value.length >= 20 && !value.includes("{")) out.push({ id, text: value });
+        } else if (Array.isArray(value)) {
+            for (const v of value) walk(id, v);
+        } else if (typeof value === "object" && value !== null) {
+            for (const v of Object.values(value)) walk(id, v);
+        }
+    };
+    for (const unit of catalog().units)
+        for (const e of unit.exercises)
+            if (e.access === "pro")
+                for (const step of e.steps)
+                    walk(exerciseId(unit.slug, e.slug), [
+                        step.title,
+                        step.task,
+                        step.hints,
+                        step.checks,
+                        step.solution,
+                    ]);
+    return out;
+}
+
+/** The formats' own source, whose samples may share copy with an exercise and do ship. */
+function formatSources(): string {
+    const dir = new URL("../../packages/exercises/src/formats/", import.meta.url);
+    return readdirSync(dir)
+        .filter((f) => f.endsWith(".ts"))
+        .map((f) => readFileSync(new URL(f, dir), "utf8"))
+        .join("\n");
+}
+
+/** Fails the build if any Pro exercise's steps made it into the bundle. */
+function proGuard(): Plugin {
+    return {
+        name: "cellwise-pro-guard",
+        apply: "build",
+        generateBundle(_, bundle) {
+            const samples = formatSources();
+            const strings = proStrings().filter((s) => !samples.includes(s.text));
+            for (const file of Object.values(bundle)) {
+                if (file.type !== "chunk") continue;
+                const hit = strings.find((s) => file.code.includes(s.text));
+                if (hit)
+                    this.error(
+                        `${file.fileName} carries ${hit.id}, a Pro exercise: "${hit.text}". ` +
+                            "Pro exercises come from the API only.",
+                    );
+            }
+        },
+    };
+}
+
 export default defineConfig({
-    plugins: [solid()],
+    plugins: [catalogOutline(), proGuard(), solid()],
     // Scan every screen and format up front, so a lazily loaded one never finds a new dependency
     // mid-session and makes the dev server reload under the page.
     optimizeDeps: { entries: ["index.html", "src/**/*.tsx"] },

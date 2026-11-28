@@ -25,7 +25,7 @@ import type { Progress } from "../state";
 import { createAccountSync } from "./account-sync";
 import type { AccountSync } from "./account-sync";
 import { authApi } from "./auth-api";
-import { clearDelivered, isEmpty, readOutbox } from "./outbox";
+import { clearDelivered, dropOtherOutbox, dropOutbox, isEmpty, pendingFor } from "./outbox";
 
 export type Notice =
     { readonly kind: "merged"; readonly badges: number } | { readonly kind: "expired" };
@@ -84,6 +84,7 @@ function expired(): void {
 function install(user: User): AccountSync {
     setPlanUnknown(false);
     const next = createAccountSync({
+        account: user.id,
         expired,
         waiting: scheduleRetry,
         updated: showAccount,
@@ -98,12 +99,12 @@ function install(user: User): AccountSync {
  * Sends what this browser holds to the account and shows the merged record. Returns how many
  * badges the browser's progress had earned when it reached the account, or null when it didn't.
  */
-async function deliver(local: Progress, badges: number): Promise<number | null> {
+async function deliver(user: string, local: Progress, badges: number): Promise<number | null> {
     const s = sync;
     if (!s) return null;
     try {
         const merged = await api.progress.merge(toRecords(local));
-        clearDelivered(local);
+        clearDelivered(user, local);
         if (s !== sync) return null;
         replaceProgress(fromRecords(merged));
         s.setStatus("saved");
@@ -121,10 +122,11 @@ async function deliver(local: Progress, badges: number): Promise<number | null> 
 /** Sends anything waiting in this browser, and settings that failed to save. */
 export async function flush(): Promise<void> {
     const s = sync;
-    if (!s) return;
-    const local = readOutbox();
+    const user = account();
+    if (!s || !user) return;
+    const local = pendingFor(user.id);
     if (!isEmpty(local)) {
-        await deliver(local, 0);
+        await deliver(user.id, local, 0);
     } else if (s.status() === "pending") {
         const records = await s.pull();
         if (records && s === sync) {
@@ -140,7 +142,8 @@ export async function flush(): Promise<void> {
  * merge notice says how many badges this browser's progress brought along.
  */
 export async function signedIn(user: User, created: boolean, interactive: boolean): Promise<void> {
-    const local = readOutbox();
+    dropOtherOutbox(user.id);
+    const local = pendingFor(user.id);
     const badges = sync ? 0 : badgeCount();
     const s = install(user);
     const os = storedKeyboard();
@@ -148,7 +151,7 @@ export async function signedIn(user: User, created: boolean, interactive: boolea
         s.saveSettings({ keyboard: os }).catch(ignore);
     if (!isEmpty(local)) {
         replaceProgress(local);
-        const kept = await deliver(local, badges);
+        const kept = await deliver(user.id, local, badges);
         if (kept !== null && interactive) setNotice({ kind: "merged", badges: kept });
         if (kept === null && s === sync)
             replaceProgress(mergeProgress(local, fromRecords((await s.pull()) ?? [])));
@@ -213,6 +216,7 @@ export async function signOut(): Promise<void> {
 /** Deletes the account and everything stored with it, then signs out. */
 export async function deleteAccount(): Promise<void> {
     await api.me.remove();
+    dropOutbox();
     endLocally();
     setNotice(null);
 }

@@ -1,5 +1,6 @@
 import {
     ATTR,
+    DONE,
     BADGE,
     EXTABLE,
     FMT,
@@ -36,6 +37,7 @@ import {
     surface,
     test,
     tid,
+    osOf,
 } from "../../src/support";
 import type { LocalProgress, Os, ShortcutId } from "../../src/support";
 import type { Page } from "@playwright/test";
@@ -55,12 +57,16 @@ const FREE = {
 } as const;
 
 /** Plays the free exercise, already open, to the completion moment. */
-async function finishFree(page: Page): Promise<void> {
+function freeExercise() {
     const exercise = loadCatalog()
         .units.flatMap((u) => u.exercises)
         .find((e) => e.id === FREE.id);
     if (!exercise) throw new Error(`${FREE.id} is missing from the exported catalogue`);
-    await playExercise(page, exercise, OS);
+    return exercise;
+}
+
+async function finishFree(page: Page, options: { hintOnStep?: number } = {}): Promise<void> {
+    await playExercise(page, freeExercise(), OS, options);
     await expect(done(page)).toBeVisible();
 }
 
@@ -196,7 +202,12 @@ surface("APP-PROGRESS", () => {
         await seedProgress(emptyProgress());
         await openExercise(page, FREE.id);
         await page.clock.runFor(90_000);
-        await finishFree(page);
+        // One hint, on a step that has them, so the moment has a hint to count.
+        const hintOnStep = freeExercise().steps.findIndex((s) => s.hints > 0);
+        expect(hintOnStep).toBeGreaterThanOrEqual(0);
+        await finishFree(page, { hintOnStep });
+        await expect(tid(page, DONE.hints)).toHaveText("1 hint");
+        await expect(tid(page, DONE.time)).toHaveText(/^1:3\d$/);
         const entry = (await readProgress(page))?.done[FREE.id];
         expect(Object.keys(entry ?? {})).toEqual(["finishedAt"]);
         expect(new Date(entry?.finishedAt ?? "").getTime()).toBeGreaterThanOrEqual(
@@ -209,9 +220,8 @@ surface("APP-PROGRESS", () => {
     }) => {
         await seedRaw(page, STORAGE.settings, "[[[");
         await page.goto(APP_ROUTES.profile);
-        // The app reads the platform from the user agent, as the rest of the suite does.
-        const agent = await page.evaluate(() => navigator.userAgent);
-        const os: Os = agent.includes("Mac") ? "mac" : "win";
+        // The user agent, as the app reads it (see osOf), which a device profile emulates.
+        const os = await osOf(page);
         const option = (value: Os) => item(page, SETTINGS.keyboardOption, ATTR.value, value);
         await expect(option(os)).toHaveAttribute(ATTR.state, "on");
         const other: Os = os === "mac" ? "win" : "mac";

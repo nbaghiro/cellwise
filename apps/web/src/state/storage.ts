@@ -5,6 +5,7 @@
 
 export const STORAGE = {
     progress: "cellwise.progress.v1",
+    outbox: "cellwise.outbox.v1",
     settings: "cellwise.settings.v1",
     ui: "cellwise.ui.v1",
     runs: "cellwise.runs.v1",

@@ -1,5 +1,5 @@
 // The exercise table on the unit page and in search results, as exTable() in the reference.
-import { LEVEL_LABELS } from "@cellwise/content";
+import { LEVEL_LABELS } from "@cellwise/content/catalog-outline";
 import { useNavigate } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import { BadgeArt, exerciseBadge } from "../lib/badge";

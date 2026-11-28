@@ -1,64 +1,15 @@
 // Billing state in the app: the status the billing page reads from the API, the upgrade dialog,
 // and the actions that leave for Stripe. Signed out, Upgrade and Try Pro go to sign-in first and
 // remember what was asked, so the sign-in screen can carry on with resumeBillingIntent().
+import { BillingRedirect, BillingStatus } from "@cellwise/contract";
 import { createEffect, createRoot, createSignal } from "solid-js";
 import { sessionKnown } from "../account/session";
 import { api, isApiError, request } from "../lib/api";
 import { account, plan, setAccount, signedIn, trialDaysLeft } from "../state";
 import type { Interval, PlanFacts } from "./copy";
 
-export interface BillingStatus {
-    plan: "free" | "trial" | "pro";
-    trialEndsAt: string | null;
-    trialAvailable: boolean;
-    proUntil: string | null;
-    customer: boolean;
-    subscription: PlanFacts["subscription"];
-}
-
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === "object" && v !== null && !Array.isArray(v);
-const isStringOrNull = (v: unknown): v is string | null => v === null || typeof v === "string";
-
-const UrlSchema = {
-    parse(value: unknown): { url: string } {
-        if (isRecord(value) && typeof value["url"] === "string") return { url: value["url"] };
-        throw new TypeError("Expected { url }");
-    },
-};
-
-/** Checks GET /billing against the API's BillingStatus. */
-export const BillingStatusSchema = {
-    parse(value: unknown): BillingStatus {
-        if (!isRecord(value)) throw new TypeError("Expected a billing status");
-        const { plan: p, trialEndsAt, trialAvailable, proUntil, customer, subscription } = value;
-        const sub = subscription;
-        const subOk =
-            sub === null ||
-            (isRecord(sub) &&
-                typeof sub["status"] === "string" &&
-                typeof sub["periodEnd"] === "string" &&
-                typeof sub["cancelAtPeriodEnd"] === "boolean");
-        if (
-            (p !== "free" && p !== "trial" && p !== "pro") ||
-            !isStringOrNull(trialEndsAt) ||
-            typeof trialAvailable !== "boolean" ||
-            !isStringOrNull(proUntil) ||
-            typeof customer !== "boolean" ||
-            !subOk
-        ) {
-            throw new TypeError("Expected a billing status");
-        }
-        return {
-            plan: p,
-            trialEndsAt,
-            trialAvailable,
-            proUntil,
-            customer,
-            subscription: sub as BillingStatus["subscription"],
-        };
-    },
-};
 
 const [status, setStatus] = createSignal<BillingStatus | null>(null);
 const [dialogOpen, setDialogOpen] = createSignal(false);
@@ -94,7 +45,7 @@ export async function refreshBilling(): Promise<void> {
         return;
     }
     try {
-        setStatus(await request("/billing", { schema: BillingStatusSchema }));
+        setStatus(await request("/billing", { schema: BillingStatus }));
     } catch {
         // The page keeps what it showed; the account's own dates still give the plan.
     }
@@ -157,7 +108,30 @@ export const SIGN_IN_PATH = "/sign-in";
 function toSignIn(intent: Intent): void {
     saveIntent(intent);
     closeUpgrade();
-    location.assign(`${SIGN_IN_PATH}?next=${encodeURIComponent("/billing")}`);
+    location.assign(`${SIGN_IN_PATH}?return=${encodeURIComponent("/billing")}`);
+}
+
+/** Forgets a plan button pressed while signed out, when sign-in is left without finishing. */
+export function forgetBillingIntent(): void {
+    takeIntent();
+}
+
+// The choice lives only while sign-in is under way, which ends on the sign-in page or, after
+// Google, on the billing page. Any other page loaded afresh drops it.
+if (
+    typeof location !== "undefined" &&
+    location.pathname !== SIGN_IN_PATH &&
+    location.pathname !== "/billing"
+)
+    forgetBillingIntent();
+
+/**
+ * The billing page after a sign-in that left the app, such as through Google: once the session is
+ * known, carries on with the plan button pressed before it.
+ */
+export async function resumeAfterReturn(): Promise<void> {
+    await sessionSettled();
+    resumeBillingIntent();
 }
 
 /**
@@ -235,7 +209,7 @@ export async function startCheckout(interval: Interval): Promise<void> {
         const { url } = await request("/billing/checkout", {
             method: "POST",
             body: { interval },
-            schema: UrlSchema,
+            schema: BillingRedirect,
         });
         location.assign(url);
     } catch (e) {

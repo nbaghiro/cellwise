@@ -3,8 +3,8 @@
 // merged into the account afterwards, and the screen goes back to where the learner came from.
 import { iconParts } from "@cellwise/brand";
 import { useNavigate, useSearchParams } from "@solidjs/router";
-import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
-import { resumeBillingIntent } from "../billing";
+import { createEffect, createSignal, Match, onCleanup, Show, Switch } from "solid-js";
+import { forgetBillingIntent, resumeBillingIntent } from "../billing";
 import { isApiError } from "../lib/api";
 import { account } from "../state";
 import { ACCOUNT } from "../testids";
@@ -30,6 +30,11 @@ const SUBMIT: Record<Mode, string> = {
     code: "Verify",
     forgot: "Send code",
     reset: "Save and sign in",
+};
+
+const GOOGLE_ERRORS: Readonly<Record<string, string>> = {
+    cancelled: "Google sign-in was cancelled.",
+    failed: "Google sign-in didn't finish. Try again.",
 };
 
 const CODE_MISMATCH = "That code didn't match. Check it, or send a new one.";
@@ -63,12 +68,16 @@ export function SignIn() {
     const [password, setPassword] = createSignal("");
     const [code, setCode] = createSignal("");
     const [error, setError] = createSignal<string | null>(
-        firstValue(params.google) === "cancelled" ? "Google sign-in was cancelled." : null,
+        GOOGLE_ERRORS[firstValue(params.google) ?? ""] ?? null,
     );
     const [note, setNote] = createSignal<string | null>(null);
     const [shortPassword, setShortPassword] = createSignal(false);
     const [busy, setBusy] = createSignal(false);
     let finishing = false;
+    // Leaving without signing in drops a plan button pressed before, so it can't fire later.
+    onCleanup(() => {
+        if (!finishing) forgetBillingIntent();
+    });
 
     // Signed in already: the library, not this form.
     createEffect(() => {

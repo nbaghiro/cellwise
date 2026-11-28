@@ -88,18 +88,22 @@ surface("API-PROGRESS", () => {
         expect(doneOf(await progress(request))).toEqual({});
     });
 
-    test("API-PROGRESS-06 merging browser progress is idempotent", async ({ request }) => {
-        await signInAs(request, testEmail(test.info()));
-        const local = doneState([IDS.firstOfUnit, IDS.starterExercise]);
-        local.started[IDS.starterSecond] = FIXED_NOW.toISOString();
+    test("API-PROGRESS-06 merging browser progress is idempotent and earns its badges", async ({
+        request,
+    }) => {
+        await signInAs(request, testEmail(test.info()), { plan: "pro" });
+        const finished = [IDS.firstOfUnit, "formulas/joining-text"];
+        const local = doneState(finished);
+        local.started["formulas/comparing-values"] = FIXED_NOW.toISOString();
 
         const first = await merge(request, local);
         expect(first.status()).toBe(200);
         const merged = await json<ServerProgress>(first);
-        expect(Object.keys(doneOf(merged)).sort()).toEqual(
-            [IDS.firstOfUnit, IDS.starterExercise].sort(),
+        expect(Object.keys(doneOf(merged)).sort()).toEqual([...finished].sort());
+        expect(openOf(merged)).toEqual(["formulas/comparing-values"]);
+        expect((await fetchBadges(request)).exercises.map((b) => b.id).sort()).toEqual(
+            [...finished].sort(),
         );
-        expect(openOf(merged)).toEqual([IDS.starterSecond]);
 
         const again = await merge(request, local);
         expect(again.status()).toBe(200);
@@ -113,5 +117,23 @@ surface("API-PROGRESS", () => {
         const res = await merge(request, { version: 1, started, done: {} });
         expect(res.status()).toBe(413);
         expect(await progress(request)).toEqual([]);
+    });
+
+    test("API-PROGRESS-08 a merge drops unknown ids and, on Free, Pro finishes", async ({
+        request,
+    }) => {
+        await signInAs(request, testEmail(test.info()), { plan: "free" });
+        const old = "2020-01-01T00:00:00.000Z";
+        const res = await request.post(API_ROUTES.merge, {
+            data: [
+                { exerciseId: IDS.pro, openedAt: old, finishedAt: old },
+                { exerciseId: "formulas/not-real", openedAt: old, finishedAt: old },
+            ],
+        });
+        expect(res.status()).toBe(200);
+        expect(await json<ServerProgress>(res)).toEqual([
+            { exerciseId: IDS.pro, openedAt: old, finishedAt: null },
+        ]);
+        expect((await fetchBadges(request)).exercises).toEqual([]);
     });
 });

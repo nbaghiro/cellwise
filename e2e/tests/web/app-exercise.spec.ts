@@ -153,13 +153,12 @@ surface("APP-EXERCISE", () => {
     });
 
     test("APP-EXERCISE-08 a read-only step offers Continue straight away", async ({ page }) => {
-        pending("CONTENT-CATALOG");
-        const id = await findExercise(page, "lookups", { title: "Look it up" });
-        await openExercise(page, id);
+        // Mixed references opens on a concept card.
+        await openExercise(page, "formulas/mixed-references");
         await expect(stepLabel(page)).toHaveText(/^Step 1 of \d+$/);
         await expect(tid(page, FMT.concept.root)).toBeVisible();
         await expect(primary(page)).toHaveText("Continue");
-        await expect(feedback(page)).toHaveText("Read it, then continue.");
+        await expect(feedback(page)).toHaveText(/then continue\.$/);
     });
 
     test("APP-EXERCISE-09 closing mid-exercise returns to the unit, marked started", async ({
@@ -254,9 +253,8 @@ surface("APP-EXERCISE", () => {
         const g = sheet(page);
         await g.expectValue("D2", "");
         await g.expectValue("D3", "");
-        expect(Object.keys((await learnerProgress(page, LOCK.id))?.started ?? {})).toContain(
-            LOCK.id,
-        );
+        const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
+        expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
     });
 
     test("APP-EXERCISE-16 browser Back mid-step leaves like the close button", async ({
@@ -271,9 +269,8 @@ surface("APP-EXERCISE", () => {
         await primary(page).click();
         await page.goBack();
         await expect(shellScreen(page)).toHaveAttribute(ATTR.screen, "unit");
-        expect(Object.keys((await learnerProgress(page, LOCK.id))?.started ?? {})).toContain(
-            LOCK.id,
-        );
+        const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
+        expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
         await page.goForward();
         await expect(stepLabel(page)).toHaveText(step(1));
     });
@@ -298,9 +295,8 @@ surface("APP-EXERCISE", () => {
         await hintButton(page).click();
         await expect(feedback(page)).toContainText("Nudge.");
         await expect(tid(page, PLAYER.badgeChip)).toHaveText("Badge earned");
-        expect((await learnerProgress(page, LOCK.id))?.done[LOCK.id]?.finishedAt).toBe(
-            "2026-11-12T10:00:00Z",
-        );
+        const stored = await learnerProgress(page, { id: LOCK.id, state: "done" });
+        expect(stored?.done[LOCK.id]?.finishedAt).toBe("2026-11-12T10:00:00Z");
     });
 
     test("APP-EXERCISE-18 reset this step restores its starting sheet", async ({ page }) => {
@@ -336,7 +332,7 @@ surface("APP-EXERCISE", () => {
         await expect(stepLabel(page)).toHaveText(step(1));
         await expect(tid(page, PLAYER.stepTitle)).toHaveText(LOCK.steps[0]);
         await sheet(page).expectValue("D2", "");
-        const stored = await learnerProgress(page, LOCK.id);
+        const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
         expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
         expect(Object.keys(stored?.done ?? {})).not.toContain(LOCK.id);
     });

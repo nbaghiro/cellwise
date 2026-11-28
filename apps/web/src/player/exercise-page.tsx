@@ -1,19 +1,22 @@
 // The exercise page at /exercise/:unit/:exercise: layout B in focus mode, with the badge chip,
-// the completion moment and Next exercise. Opening records the exercise as started; work inside
-// it isn't saved, so a reload starts again at step 1.
-import type { SessionState } from "@cellwise/exercises";
+// the completion moment and Next exercise. The body comes from the API: the whole exercise when the
+// plan opens it, otherwise the read-only preview. Opening records the exercise as started; work
+// inside it isn't saved, so a reload starts again at step 1.
+import type { ExerciseDefinition, SessionState } from "@cellwise/exercises";
 import { A, useNavigate, useParams } from "@solidjs/router";
-import { createMemo, createResource, For, Show, untrack } from "solid-js";
+import { createMemo, createResource, For, Match, Show, Switch, untrack } from "solid-js";
 import { sessionKnown } from "../account/session";
 import { ReadOnlyNotice, readOnly } from "../billing";
+import { api, isApiError } from "../lib/api";
 import { BadgeArt, exerciseBadge } from "../lib/badge";
 import { findExerciseView, findUnitView, finishExercise, openExercise } from "../state";
 import type { ExerciseView } from "../state";
 import { NotFound } from "../screens/not-found";
 import { PLAYER } from "../testids";
 import { Done, DoneLine } from "./done";
+import { LoadFailed } from "./load-failed";
 import { FORMATS } from "./loader";
-import { Player } from "./player";
+import { Loading, Player } from "./player";
 import type { PlayerFinish } from "./player";
 import "./exercise.css";
 
@@ -50,6 +53,27 @@ function ExerciseNotFound(props: { unit: string; exercise: string }) {
 }
 
 const isPhone = () => window.matchMedia("(max-width: 640px)").matches;
+
+interface Body {
+    readonly definition: ExerciseDefinition;
+    /** The preview: no edits, no checks, and the upgrade notice. */
+    readonly readOnly: boolean;
+}
+
+/**
+ * The whole exercise, or the preview when the plan doesn't open it. A Pro exercise is asked for
+ * whole unless the plan is known to be Free; the server has the last word.
+ */
+async function loadBody(id: string, locked: boolean): Promise<Body> {
+    if (!locked) {
+        try {
+            return { definition: await api.exercises.get(id), readOnly: false };
+        } catch (err) {
+            if (!isApiError(err) || err.code !== "plan_required") throw err;
+        }
+    }
+    return { definition: await api.exercises.preview(id), readOnly: true };
+}
 
 function Exercise(props: { id: string }) {
     const navigate = useNavigate();
@@ -97,37 +121,66 @@ function Exercise(props: { id: string }) {
         if (prev !== null) return prev;
         return sessionKnown() ? !!first && readOnly(first.access) : null;
     }, null);
+    const [body, { refetch }] = createResource(
+        () => {
+            const l = locked();
+            return l === null ? false : { locked: l };
+        },
+        (source) => loadBody(id, source.locked),
+    );
+    const loadedBody = (): Body | undefined => (body.state === "ready" ? body() : undefined);
+    const back = () =>
+        first ? { href: `/unit/${first.unitSlug}`, label: first.unitTitle } : undefined;
 
     return (
         <div class="exercise-page">
-            <Show when={!format.loading && first} keyed>
+            <Show when={first} keyed>
                 {(ex) => (
                     <Show when={!desktopOnly()} fallback={<DesktopOnly exercise={ex} />}>
-                        <Show when={locked() !== null}>
-                            <>
-                                <Show when={!locked()}>
-                                    <Opened id={id} />
-                                </Show>
-                                <Player
-                                    exercise={ex.entry}
-                                    formats={FORMATS}
-                                    title={ex.title}
-                                    where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
-                                    page={{
-                                        closeHref: `/unit/${ex.unitSlug}`,
-                                        chip: () => <BadgeChip view={view() ?? ex} />,
-                                        finish,
-                                        ...(locked()
-                                            ? {
-                                                  readOnly: () => (
-                                                      <ReadOnlyNotice finished={!!view()?.earned} />
-                                                  ),
-                                              }
-                                            : {}),
+                        <Switch fallback={<Loading />}>
+                            <Match when={body.state === "errored"}>
+                                <LoadFailed
+                                    retry={() => {
+                                        const again = refetch();
+                                        if (again instanceof Promise) again.catch(() => undefined);
                                     }}
+                                    back={back()}
                                 />
-                            </>
-                        </Show>
+                            </Match>
+                            <Match when={!format.loading && loadedBody()} keyed>
+                                {(b) => (
+                                    <>
+                                        <Show when={!b.readOnly}>
+                                            <Opened id={id} />
+                                        </Show>
+                                        <Player
+                                            exercise={b.definition}
+                                            formats={FORMATS}
+                                            title={ex.title}
+                                            where={`${ex.unitTitle}, exercise ${String(ex.n)}`}
+                                            page={{
+                                                closeHref: `/unit/${ex.unitSlug}`,
+                                                back: {
+                                                    href: `/unit/${ex.unitSlug}`,
+                                                    label: ex.unitTitle,
+                                                },
+                                                chip: () => <BadgeChip view={view() ?? ex} />,
+                                                finish,
+                                                ...(b.readOnly
+                                                    ? {
+                                                          readOnly: () => (
+                                                              <ReadOnlyNotice
+                                                                  finished={!!view()?.earned}
+                                                              />
+                                                          ),
+                                                      }
+                                                    : {}),
+                                            }}
+                                        />
+                                    </>
+                                )}
+                            </Match>
+                        </Switch>
                     </Show>
                 )}
             </Show>

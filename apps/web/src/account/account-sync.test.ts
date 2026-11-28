@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAccountSync } from "./account-sync";
-import { clearDelivered, readOutbox } from "./outbox";
+import { clearDelivered, readBrowserProgress, readOutbox } from "./outbox";
 
 class Memory {
     readonly map = new Map<string, string>();
@@ -15,7 +15,7 @@ class Memory {
 const AT = "2026-11-20T10:00:00.000Z";
 
 function hooks() {
-    return { expired: vi.fn(), waiting: vi.fn(), updated: vi.fn() };
+    return { account: "u1", expired: vi.fn(), waiting: vi.fn(), updated: vi.fn() };
 }
 
 const answer = (status: number, body: unknown = null) =>
@@ -41,7 +41,7 @@ describe("the account sync", () => {
         release(new Response("{}", { status: 201 }));
         await done;
         expect(sync.status()).toBe("saved");
-        expect(readOutbox()).toEqual({ started: {}, done: {} });
+        expect(readOutbox("u1")).toEqual({ started: {}, done: {} });
     });
 
     it("keeps a finish in this browser when the API can't be reached", async () => {
@@ -53,7 +53,7 @@ describe("the account sync", () => {
         const sync = createAccountSync(h);
         await sync.finish("formulas/a", AT);
         expect(sync.status()).toBe("pending");
-        expect(readOutbox().done).toEqual({ "formulas/a": { finishedAt: AT } });
+        expect(readOutbox("u1").done).toEqual({ "formulas/a": { finishedAt: AT } });
         expect(h.waiting).toHaveBeenCalledOnce();
         expect(h.expired).not.toHaveBeenCalled();
     });
@@ -66,7 +66,7 @@ describe("the account sync", () => {
         const h = hooks();
         const sync = createAccountSync(h);
         await sync.open("formulas/b", AT);
-        expect(readOutbox().started).toEqual({ "formulas/b": AT });
+        expect(readOutbox("u1").started).toEqual({ "formulas/b": AT });
         expect(h.expired).toHaveBeenCalledOnce();
     });
 
@@ -152,9 +152,22 @@ describe("the outbox", () => {
         );
         const sync = createAccountSync(hooks());
         await sync.finish("formulas/a", AT);
-        const sent = readOutbox();
+        const sent = readOutbox("u1");
         await sync.finish("formulas/b", AT);
-        clearDelivered(sent);
-        expect(readOutbox().done).toEqual({ "formulas/b": { finishedAt: AT } });
+        clearDelivered("u1", sent);
+        expect(readOutbox("u1").done).toEqual({ "formulas/b": { finishedAt: AT } });
+    });
+
+    it("keeps an account's writes apart from signed-out progress and from other accounts", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => Promise.reject(new TypeError("offline"))),
+        );
+        await createAccountSync(hooks()).finish("formulas/a", AT);
+        expect(readBrowserProgress()).toEqual({ started: {}, done: {} });
+        expect(readOutbox("u2")).toEqual({ started: {}, done: {} });
+        await createAccountSync({ ...hooks(), account: "u2" }).finish("formulas/b", AT);
+        expect(readOutbox("u1")).toEqual({ started: {}, done: {} });
+        expect(readOutbox("u2").done).toEqual({ "formulas/b": { finishedAt: AT } });
     });
 });

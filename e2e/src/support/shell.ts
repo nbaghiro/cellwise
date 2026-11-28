@@ -23,3 +23,23 @@ export const showsFormula = (page: Page): boolean => (page.viewportSize()?.width
 
 /** Escapes text for use inside a RegExp. */
 export const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const focused = (target: Locator) => target.evaluate((el) => el === document.activeElement);
+
+/**
+ * Tabs from `from` until `target` has focus. WebKit on macOS reaches buttons only with Option+Tab
+ * unless full keyboard access is on, and Linux WebKit doesn't need it, so plain Tab goes first and
+ * Option+Tab is tried only when Tab never got there.
+ */
+export async function tabFromTo(
+    page: Page,
+    from: Locator,
+    target: Locator,
+    max = 40,
+): Promise<void> {
+    for (const chord of ["Tab", "Alt+Tab"]) {
+        await from.focus();
+        for (let i = 0; i < max && !(await focused(target)); i++) await page.keyboard.press(chord);
+        if (await focused(target)) return;
+    }
+}

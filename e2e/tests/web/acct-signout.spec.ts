@@ -24,8 +24,8 @@ surface("ACCT-SIGNOUT", () => {
         seedProgress,
     }) => {
         await seedProgress(emptyProgress());
-        await signIn(page, test.info());
-        expect((await complete(page.request, IDS.starterExercise)).status()).toBe(201);
+        await signIn(page, test.info(), { plan: "pro" });
+        expect((await complete(page.request, "formulas/joining-text")).status()).toBe(201);
         expect((await complete(page.request, IDS.firstOfUnit)).status()).toBe(201);
         await page.goto(APP_ROUTES.badges);
         await expectBadgeCount(page, 2);

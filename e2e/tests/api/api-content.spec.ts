@@ -91,4 +91,23 @@ surface("API-CONTENT", () => {
         const { version } = await json<ExerciseBody>(res);
         expect(version).toBe(catalogVersion);
     });
+
+    test("API-CONTENT-08 the preview of a Pro exercise has its task and sheet, no answers", async ({
+        request,
+    }) => {
+        const res = await request.get(`${API_ROUTES.exercise(IDS.pro)}/preview`);
+        expect(res.status()).toBe(200);
+        const text = await res.text();
+        for (const secret of ['"checks"', '"hints"', '"solution"', '"answer"', '"options"'])
+            expect(text, secret).not.toContain(secret);
+        const body = JSON.parse(text) as {
+            preview: boolean;
+            steps: { title: string; task?: unknown; sheet?: unknown }[];
+        };
+        expect(body.preview).toBe(true);
+        expect(body.steps.length).toBeGreaterThan(1);
+        const shown = body.steps.filter((s) => s.task !== undefined || s.sheet !== undefined);
+        expect(shown).toHaveLength(1);
+        expect(shown[0]?.sheet).toBeDefined();
+    });
 });

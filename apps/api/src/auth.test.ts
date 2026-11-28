@@ -7,7 +7,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app";
-import { StandInAuth } from "./auth";
+import { AuthConfigError, authFromEnv, NeonAuth, StandInAuth } from "./auth";
 import { loadConfig } from "./config";
 import { silent } from "./log";
 
@@ -123,6 +123,47 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
         expect(await res.json()).toEqual({ error: "plan_required" });
     });
 
+    it("merges only known ids, and no Pro finish on Free", async () => {
+        const call = client();
+        await call("POST", "/api/v1/test/session", { email: "m@example.test", plan: "free" });
+        const old = "2020-01-01T00:00:00.000Z";
+        const res = await call("POST", "/api/v1/progress/merge", [
+            { exerciseId: "formulas/three-d-references", openedAt: old, finishedAt: old },
+            { exerciseId: "formulas/no-such-exercise", openedAt: NOW, finishedAt: NOW },
+        ]);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual([
+            { exerciseId: "formulas/three-d-references", openedAt: old, finishedAt: null },
+        ]);
+        const badges = await call("GET", "/api/v1/badges");
+        expect(await badges.json()).toEqual({ exercises: [], units: [], courses: [] });
+    });
+
+    it("signs in with Google only from a sign-in this browser started", async () => {
+        const start = await app.request("/api/v1/auth/google?return=/billing");
+        const state = /cellwise_google_state=([^;]*)/.exec(start.headers.get("set-cookie") ?? "");
+        expect(state?.[1]).toBeTruthy();
+        const form = (extra: Record<string, string>) =>
+            new URLSearchParams({ email: "g@example.test", choice: "approve", ...extra });
+        const forged = await app.request("/api/v1/auth/google/callback", {
+            method: "POST",
+            body: form({ return: "/", state: state?.[1] ?? "" }),
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        });
+        expect(forged.headers.get("location")).toBe(`${WEB}/sign-in?google=failed`);
+        expect(forged.headers.get("set-cookie") ?? "").not.toMatch(/cellwise_session=[^;]/);
+        const ok = await app.request("/api/v1/auth/google/callback", {
+            method: "POST",
+            body: form({ return: "/billing", state: state?.[1] ?? "" }),
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                Cookie: `cellwise_google_state=${state?.[1] ?? ""}`,
+            },
+        });
+        expect(ok.headers.get("location")).toBe(`${WEB}/billing`);
+        expect(ok.headers.get("set-cookie") ?? "").toMatch(/cellwise_session=[^;]+/);
+    });
+
     it("saves settings, refuses a taken handle, and deletes the account", async () => {
         const owner = client();
         await owner("POST", "/api/v1/test/session", { email: "o@example.test", handle: "owner" });
@@ -150,5 +191,23 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
             body: JSON.stringify({ exerciseId: "formulas/order-of-operations" }),
         });
         expect(res.status).toBe(403);
+    });
+});
+
+describe("auth from the environment", () => {
+    const production = loadConfig({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://db.example/cellwise",
+        WEB_URL: "https://app.example",
+    });
+
+    it("refuses to start production without Neon Auth", () => {
+        expect(() => authFromEnv(production, {}, null)).toThrow(AuthConfigError);
+        const auth = authFromEnv(production, { NEON_AUTH_URL: "https://auth.example/" }, null);
+        expect(auth).toBeInstanceOf(NeonAuth);
+    });
+
+    it("runs without auth outside production", () => {
+        expect(authFromEnv(loadConfig({}), {}, null)).toBeNull();
     });
 });

@@ -1,3 +1,4 @@
+import { ExerciseBody } from "@cellwise/contract";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
@@ -57,5 +58,40 @@ describe("GET /api/v1/exercises/:id", () => {
         expect(await pro.json()).toEqual({ error: "plan_required" });
         const missing = await app().request("/api/v1/exercises/formulas/not-real");
         expect(missing.status).toBe(404);
+    });
+});
+
+describe("GET /api/v1/exercises/:id/preview", () => {
+    it("serves every Pro exercise's task and sheet with nothing that checks or answers it", async () => {
+        const catalog = (await (await app().request("/api/v1/catalog")).json()) as Outline;
+        const pro = catalog.units.flatMap((u) => u.exercises.filter((e) => !e.free));
+        expect(pro.length).toBeGreaterThan(0);
+        for (const { id } of pro) {
+            const res = await app().request(`/api/v1/exercises/${id}/preview`);
+            expect(res.status, id).toBe(200);
+            const text = await res.text();
+            for (const secret of [
+                '"checks"',
+                '"solution"',
+                '"hints"',
+                '"answer"',
+                '"issues"',
+                '"options"',
+                '"explain"',
+            ])
+                expect(text, `${id} ${secret}`).not.toContain(secret);
+            const body = ExerciseBody.parse(JSON.parse(text));
+            expect(body).toMatchObject({ id, preview: true, format: "guided" });
+            expect(body.steps.filter((step) => step["sheet"]).length).toBeLessThanOrEqual(1);
+        }
+    });
+
+    it("keeps the starting sheet of the step it shows", async () => {
+        const res = await app().request("/api/v1/exercises/formulas/lock-it-with-dollar/preview");
+        const body = ExerciseBody.parse(await res.json());
+        expect(body.steps).toHaveLength(5);
+        expect(body.steps[0]?.["sheet"]).toBeDefined();
+        expect(body.steps[0]?.["task"]).toBeDefined();
+        expect(body.steps[1]).toEqual({ format: "guided", title: "Fill it down" });
     });
 });

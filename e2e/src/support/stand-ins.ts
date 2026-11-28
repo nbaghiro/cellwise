@@ -54,6 +54,8 @@ export const TEST_ROUTES = {
 
 /** Billing routes not yet in API_ROUTES. */
 export const BILLING_ROUTES = {
+    /** GET: the plan and subscription the billing page shows. */
+    status: "/api/v1/billing",
     /** POST: starts the 14-day trial, once per account. */
     trial: "/api/v1/billing/trial",
 } as const;

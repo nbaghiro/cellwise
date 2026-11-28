@@ -1,7 +1,7 @@
 import { createDb } from "@cellwise/db";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
-import { authFromEnv } from "./auth";
+import { AuthConfigError, authFromEnv } from "./auth";
 import { recheckFromEnv } from "./recheck";
 import { ConfigError, loadConfig } from "./config";
 import { writeLog } from "./log";
@@ -11,6 +11,8 @@ import { StripeConfigError, stripeFromEnv } from "./stripe";
 
 let config;
 let stripe;
+let db;
+let auth;
 try {
     config = loadConfig(process.env);
     stripe = stripeFromEnv({
@@ -19,20 +21,25 @@ try {
         standIns: config.standIns,
         webOrigin: config.webOrigin,
     });
+    db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
+    auth = authFromEnv(config, process.env, db?.db ?? null);
 } catch (err) {
-    if (!(err instanceof ConfigError) && !(err instanceof StripeConfigError)) throw err;
+    const known =
+        err instanceof ConfigError ||
+        err instanceof StripeConfigError ||
+        err instanceof AuthConfigError;
+    if (!known) throw err;
     process.stderr.write(`${err.message}\n`);
     process.exit(1);
 }
 
 const reporter = initSentry(config);
-const db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
 const app = createApp({
     config,
     db,
     report: reporter.report,
     log: writeLog,
-    auth: authFromEnv(config, process.env, db?.db ?? null),
+    auth,
     recheck: recheckFromEnv(process.env),
     stripe,
 });

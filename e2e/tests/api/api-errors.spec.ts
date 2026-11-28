@@ -1,19 +1,34 @@
 import {
     API_ROUTES,
-    fetchBadges,
-    catalog,
+    BILLING_ROUTES,
     complete,
     expect,
     IDS,
     json,
-    me,
-    progress,
     signInAs,
     surface,
     test,
     TEST_HEADERS,
     testEmail,
 } from "../../src/support";
+import {
+    ApiError,
+    Badges,
+    BillingRedirect,
+    BillingStatus,
+    ContentCatalog,
+    ExerciseBody,
+    Health,
+    ProgressRecord,
+    PublicProfile,
+    User,
+} from "@cellwise/contract";
+import type { APIResponse } from "@playwright/test";
+
+/** A zod schema from @cellwise/contract, as far as this check needs it. */
+interface Schema {
+    safeParse(value: unknown): { error?: { issues: readonly unknown[] } };
+}
 
 // Ids from .docs/e2e-surfaces.md, API-ERRORS.
 
@@ -64,48 +79,45 @@ surface("API-ERRORS", () => {
     });
 
     test("API-ERRORS-04 every response has its contract shape", async ({ request }) => {
-        expect(await (await request.get(API_ROUTES.health)).json()).toMatchObject({ ok: true });
+        /** Parses a response with its zod schema from @cellwise/contract, failing on any issue. */
+        const check = async (res: APIResponse, schema: Schema, label: string) => {
+            const parsed = schema.safeParse(await res.json());
+            expect(parsed.error?.issues ?? [], label).toEqual([]);
+        };
+        await check(await request.get(API_ROUTES.health), Health, "health");
+        await check(await request.get(API_ROUTES.catalog), ContentCatalog, "catalog");
+        await check(
+            await request.get(API_ROUTES.exercise(IDS.firstOfUnit)),
+            ExerciseBody,
+            "exercise",
+        );
+        await check(
+            await request.get(`${API_ROUTES.exercise(IDS.pro)}/preview`),
+            ExerciseBody,
+            "preview",
+        );
+        await check(await request.get(API_ROUTES.exercise(IDS.pro)), ApiError, "403 body");
+        await check(await request.get("/api/v1/no-such-route"), ApiError, "404 body");
+        await check(await request.get(API_ROUTES.me), ApiError, "401 body");
 
-        const cat = await catalog(request);
-        expect(cat).toEqual({
-            version: expect.any(String) as unknown,
-            courses: expect.arrayContaining([
-                {
-                    id: expect.any(String) as unknown,
-                    title: expect.any(String) as unknown,
-                    units: expect.any(Array) as unknown,
-                    free: expect.any(Boolean) as unknown,
-                },
-            ]) as unknown,
-            units: expect.any(Array) as unknown,
-        });
-
-        await signInAs(request, testEmail(test.info()));
-        expect(await me(request)).toEqual({
-            id: expect.any(String) as unknown,
-            email: expect.any(String) as unknown,
-            name: expect.any(String) as unknown,
-            handle: null,
-            keyboard: expect.stringMatching(/^(mac|windows)$/) as unknown,
-            plan: expect.stringMatching(/^(free|trial|pro)$/) as unknown,
-            trialEndsAt: null,
-            proUntil: null,
-            createdAt: expect.any(String) as unknown,
-        });
-
+        const handle = `errors-${test.info().project.name}`;
+        await signInAs(request, testEmail(test.info()), { handle, customer: true });
+        await check(await request.get(API_ROUTES.me), User, "me");
         expect((await complete(request, IDS.firstOfUnit)).status()).toBe(201);
-        const state = await progress(request);
-        expect(state).toEqual([
-            {
-                exerciseId: IDS.firstOfUnit,
-                openedAt: expect.any(String) as unknown,
-                finishedAt: expect.any(String) as unknown,
-            },
-        ]);
-        expect(await fetchBadges(request)).toEqual({
-            exercises: [{ id: IDS.firstOfUnit, earnedAt: expect.any(String) as unknown }],
-            units: [],
-            courses: [],
-        });
+        await check(await request.get(API_ROUTES.progress), ProgressRecord, "progress");
+        await check(await request.get(API_ROUTES.badges), Badges, "badges");
+        await check(await request.get(API_ROUTES.profile(handle)), PublicProfile, "profile");
+        await check(await request.get(BILLING_ROUTES.status), BillingStatus, "billing status");
+        await check(
+            await request.post(API_ROUTES.checkout, { data: { interval: "month" } }),
+            BillingRedirect,
+            "checkout",
+        );
+        await check(await request.post(API_ROUTES.portal), BillingRedirect, "portal");
+        await check(
+            await request.post(API_ROUTES.merge, { data: { not: "a list" } }),
+            ApiError,
+            "400 body",
+        );
     });
 });

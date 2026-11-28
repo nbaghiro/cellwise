@@ -74,7 +74,7 @@ Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_
 | `web`       | every package except db                          |
 | `api`       | contract, db, content, exercises, engine, badges |
 | `site`      | brand, badges, content, grid, engine             |
-| `e2e`       | no workspace; Playwright and Node only           |
+| `e2e`       | contract (to check responses); Playwright, Node  |
 
 `exercises` also runs on the server, so it may import only `@cellwise/grid/model` from the grid, never its DOM code. A subpath entry in `boundaries.json`, such as `"@cellwise/grid/model"`, allows that subpath and nothing else from the package.
 

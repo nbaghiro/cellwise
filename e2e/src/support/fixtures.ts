@@ -5,25 +5,33 @@ import { isLive } from "./pending";
 import { FIXED_NOW, personaProgress, settings, STORAGE } from "./progress";
 import type { CatalogOutline, LocalProgress, Persona } from "./progress";
 import { API_ROUTES } from "./routes";
-import { signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
+import { requireStandIns, signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
 
 const SEEDED = "cellwise.e2e.seeded";
+
+const signedInPages = new WeakSet<Page>();
+
+/** True once proWhenGated signed this page's context in, so reads must come from the account. */
+export const isSignedIn = (page: Page): boolean => signedInPages.has(page);
 
 /**
  * The app journeys play "Lock it with $", which is a Pro exercise. Until plan limits exist they
  * run signed out; once BILL-GATE or API-CONTENT is live, this signs the context in as Pro first,
  * so the journeys keep testing the player rather than the paywall. Seeded browser progress then
- * reaches the account through the first sign-in merge (ACCT-MERGE).
+ * reaches the account through the first sign-in merge (ACCT-MERGE). It needs the stand-ins, so
+ * without them the test skips.
  */
 export async function proWhenGated(page: Page): Promise<void> {
     if (!isLive("BILL-GATE") && !isLive("API-CONTENT")) return;
+    requireStandIns();
     await page.context().setExtraHTTPHeaders({ [TEST_HEADERS.now]: FIXED_NOW.toISOString() });
     // The account starts with this device's keyboard, as one made on it would.
-    const mac = await page.evaluate(() => navigator.userAgent.includes("Mac"));
+    const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent));
     await signInAs(page.request, testEmail(base.info(), "pro"), {
         plan: "pro",
         keyboard: mac ? "mac" : "windows",
     });
+    signedInPages.add(page);
 }
 
 /**
@@ -113,12 +121,14 @@ export const test = base.extend<Fixtures & Options>({
     setKeyboard: async ({ page }, use) => {
         await use(async (os) => {
             await seedStorage(page, { [STORAGE.settings]: JSON.stringify(settings(os)) });
-            // Signed in as Pro (proWhenGated), the account's keyboard is the one that applies.
+            // Signed in as Pro (proWhenGated), the account's keyboard is the one that applies, so
+            // the save must land. Signed out, 401 is the only other answer.
             const res = await page.request.patch(API_ROUTES.me, {
                 data: { keyboard: os === "mac" ? "mac" : "windows" },
                 failOnStatusCode: false,
             });
-            if (![200, 401, 404, 503].includes(res.status()))
+            const expected = isSignedIn(page) ? [200] : [200, 401];
+            if (!expected.includes(res.status()))
                 throw new Error(`Setting the account keyboard answered ${String(res.status())}`);
         });
     },

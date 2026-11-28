@@ -4,10 +4,17 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
-import { authRoutes, authTestRoutes, meRoutes, sessionReader, StandInAuth } from "./auth";
+import {
+    authRoutes,
+    authTestRoutes,
+    meRoutes,
+    requestNow,
+    sessionReader,
+    StandInAuth,
+} from "./auth";
 import type { AccountDeps, AuthProvider, TestSessionSetup } from "./auth";
 import { badgeRoutes } from "./badges";
-import { billingRoutes, clock, drizzleBillingStore, standInStripeRoutes } from "./billing";
+import { billingRoutes, drizzleBillingStore, standInStripeRoutes } from "./billing";
 import type { BillingStore, Session } from "./billing";
 import { catalogRoutes } from "./catalog";
 import { type Config, loadConfig } from "./config";
@@ -157,7 +164,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
             stripe,
             store: billingStore,
             session: deps.session ?? sessionReader(account),
-            now: clock(deps.config.standIns),
+            now: (c) => requestNow(c, deps.config),
             webOrigin: deps.config.webOrigin,
         });
         app.route("/api/v1/billing", billing);

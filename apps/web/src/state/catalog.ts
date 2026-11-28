@@ -1,21 +1,13 @@
-// The catalogue view over @cellwise/content and the learner's progress, kept current as either
+// The catalogue view over the bundled outline and the learner's progress, kept current as progress
 // changes. Screens read library() and the lookups; the player calls openExercise and
-// finishExercise.
-import { catalog as contentCatalog } from "@cellwise/content";
-import type { Catalog } from "@cellwise/content";
-import { createMemo, createRoot, createSignal } from "solid-js";
+// finishExercise. Exercise bodies aren't here: the exercise page asks the API for them.
+import { createMemo, createRoot } from "solid-js";
 import { buildView, finishResult } from "./catalog-view";
 import type { CourseView, ExerciseView, FinishResult, LibraryView, UnitView } from "./catalog-view";
+import { OUTLINE } from "./outline";
 import { progress, recordFinish, recordOpen } from "./progress";
 
-const [source, setSource] = createSignal<Catalog>(contentCatalog());
-
-/** Replaces the catalogue, such as with the one the API serves to the learner's plan. */
-export function setCatalog(next: Catalog): void {
-    setSource(next);
-}
-
-const view = createRoot(() => createMemo(() => buildView(source(), progress())));
+const view = createRoot(() => createMemo(() => buildView(OUTLINE, progress())));
 
 /** Courses, units and exercises with what's done, badges earned and Continue. */
 export const library = (): LibraryView => view();
@@ -39,5 +31,5 @@ export function openExercise(id: string): void {
 export function finishExercise(id: string): FinishResult {
     const before = view();
     const finishedAt = recordFinish(id);
-    return finishResult(before, buildView(source(), progress()), id, finishedAt);
+    return finishResult(before, buildView(OUTLINE, progress()), id, finishedAt);
 }

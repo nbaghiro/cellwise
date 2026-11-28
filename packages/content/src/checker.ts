@@ -33,6 +33,7 @@ export interface ContentProblem {
 /** The shapes e2e/src/support/content.ts reads from e2e/.content/catalog.json. */
 export interface ExportedStep {
     readonly format: string;
+    readonly title: string;
     readonly checked: boolean;
     readonly checksFormulas: boolean;
     readonly hints: number;
@@ -44,6 +45,7 @@ export interface ExportedStep {
 export interface ExportedExercise {
     readonly id: string;
     readonly title: string;
+    readonly access: "free" | "pro";
     readonly format: string;
     readonly formatIcon: string;
     readonly level: string;
@@ -204,6 +206,7 @@ export function checkExercise(
     const exported = (steps: ExportedStep[]): ExportedExercise => ({
         id,
         title: entry.title,
+        access: entry.access,
         format: entry.format,
         formatIcon: main?.icon ?? "",
         level: LEVEL_LABELS[entry.level],
@@ -229,6 +232,7 @@ export function checkExercise(
         if (checked && !step.solution?.length) say("It has no solution");
         steps.push({
             format: step.format,
+            title: step.title,
             checked,
             checksFormulas: false,
             hints: Math.min(step.hints?.length ?? 0, MAX_HINTS),

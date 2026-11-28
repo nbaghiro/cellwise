@@ -4,6 +4,7 @@ import {
     expect,
     item,
     LOCK,
+    me,
     openExercise,
     pending,
     readRaw,
@@ -13,7 +14,7 @@ import {
     test,
     tid,
 } from "../../src/support";
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 // Ids from .docs/e2e-surfaces.md, APP-SETTINGS. Reference: simple/more.js .mo-settings.
 
@@ -110,5 +111,35 @@ surface("APP-SETTINGS", () => {
         await page.goto(APP_ROUTES.profile);
         await expect(tid(page, SETTINGS.signOut)).toBeVisible();
         await expect(tid(page, SETTINGS.deleteAccount)).toBeVisible();
+    });
+
+    test("APP-SETTINGS-09 a slow save doesn't replace a name being typed", async ({ page }) => {
+        await signIn(page, test.info(), { keyboard: "windows", name: "Ada Lovelace" });
+        await page.goto(APP_ROUTES.profile);
+        await expect(tid(page, SETTINGS.name)).toHaveValue("Ada Lovelace");
+        const held: Route[] = [];
+        let open = false;
+        await page.route("**/api/v1/me", async (route) => {
+            if (route.request().method() !== "PATCH" || open) await route.continue();
+            else held.push(route);
+        });
+
+        await keyboard(page, "mac").click();
+        await expect.poll(() => held.length).toBe(1);
+        const field = tid(page, SETTINGS.name);
+        await field.fill("Grace Hopper");
+        open = true;
+        await Promise.all(held.splice(0).map((route) => route.continue()));
+        await expect(tid(page, SHELL.syncStatus)).toContainText(/Saved/);
+        await expect(field).toHaveValue("Grace Hopper");
+
+        await field.press("Enter");
+        await expect
+            .poll(async () => {
+                const user = await me(page.request);
+                return `${user.keyboard} ${user.name}`;
+            })
+            .toBe("mac Grace Hopper");
+        await expect(field).toHaveValue("Grace Hopper");
     });
 });

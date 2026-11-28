@@ -1,9 +1,10 @@
-// Content delivery: the catalogue outline for everyone, and exercise bodies by plan, so Pro
-// exercises only reach Pro and trial accounts. Content lives in @cellwise/content; this module
+// Content delivery: the catalogue outline for everyone, exercise bodies by plan, so Pro exercises
+// only reach Pro and trial accounts, and a preview of any exercise for the read-only view. Content lives in @cellwise/content; this module
 // also knows when an exercise joined a published unit, so a unit badge earned before stays earned.
 import { createHash } from "node:crypto";
 import { catalog as contentCatalog, exerciseId } from "@cellwise/content";
 import type { Catalog, ExerciseEntry, Unit } from "@cellwise/content";
+import type { SheetSpec, StepBase } from "@cellwise/exercises";
 import { planOf } from "@cellwise/contract";
 import { users } from "@cellwise/db";
 import { eq } from "drizzle-orm";
@@ -130,6 +131,38 @@ export function outline(content: Content) {
     };
 }
 
+const PREVIEW_FIELDS = ["title", "kicker", "task", "keys", "start", "layout"] as const;
+
+/**
+ * The read-only view of an exercise. Every step keeps only its title, as a plain guided step; the
+ * first checked step also keeps its task, key tips and the sheet it starts on. No checks, hints,
+ * solutions, answers or format fields that give them away.
+ */
+export function preview(entry: ExerciseEntry): { format: string; steps: StepBase[] } {
+    const { steps } = entry;
+    const at = Math.max(
+        0,
+        steps.findIndex((s) => (s.checks?.length ?? 0) > 0),
+    );
+    const step = steps[at];
+    let sheet: SheetSpec | undefined;
+    for (let i = at; i >= 0 && !sheet; i--) {
+        const own = steps[i]?.sheet;
+        if (own && own !== "keep") sheet = own;
+    }
+    sheet ??= entry.sheet;
+    const kept: Record<string, unknown> = {};
+    for (const key of PREVIEW_FIELDS) if (step?.[key] !== undefined) kept[key] = step[key];
+    return {
+        format: "guided",
+        steps: steps.map((s, i): StepBase =>
+            i === at
+                ? { ...kept, format: "guided", title: s.title, ...(sheet ? { sheet } : {}) }
+                : { format: "guided", title: s.title },
+        ),
+    };
+}
+
 const etagOf = (body: string) =>
     `"${createHash("sha256").update(body).digest("base64url").slice(0, 27)}"`;
 
@@ -179,6 +212,30 @@ export function catalogRoutes(deps: AccountDeps) {
             unit: info.unit.slug,
             free: entry.access === "free",
             version: content.version,
+        });
+    });
+
+    // Anyone may read the preview, which is all the read-only view of a Pro exercise shows.
+    app.get("/exercises/:unit/:slug/preview", (c) => {
+        const content = contentFor(c, deps);
+        const info = content.exercise(`${c.req.param("unit")}/${c.req.param("slug")}`);
+        if (!info) throw new ApiFailure(404, "not_found");
+        const { entry } = info;
+        c.header("Cache-Control", "no-cache");
+        return c.json({
+            id: info.id,
+            unit: info.unit.slug,
+            slug: entry.slug,
+            title: entry.title,
+            description: entry.description,
+            level: entry.level,
+            minutes: entry.minutes,
+            icon: entry.icon,
+            access: entry.access,
+            free: entry.access === "free",
+            version: content.version,
+            preview: true,
+            ...preview(entry),
         });
     });
 

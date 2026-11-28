@@ -1,4 +1,4 @@
-import { catalog } from "@cellwise/content";
+import { catalog, outlineOf } from "@cellwise/content";
 import { describe, expect, it } from "vitest";
 import { buildView, finishResult, nextInUnit } from "./catalog-view";
 import {
@@ -123,7 +123,7 @@ describe("persisted records", () => {
 });
 
 describe("the catalogue view", () => {
-    const cat = catalog();
+    const cat = outlineOf(catalog());
     const formulas = cat.units.find((u) => u.slug === "formulas");
     const ids = (formulas?.exercises ?? []).map((e) => `formulas/${e.slug}`);
     const all = cat.units.flatMap((u) => u.exercises.map((e) => `${u.slug}/${e.slug}`));
