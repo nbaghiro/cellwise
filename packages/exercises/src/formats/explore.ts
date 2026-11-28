@@ -38,6 +38,14 @@ export interface ExploreStep extends StepBase {
     readonly miss?: RichText;
 }
 
+/** Arrow keys on a focused slider, as steps up or down. */
+const ARROWS: Readonly<Record<string, number>> = {
+    ArrowRight: 1,
+    ArrowUp: 1,
+    ArrowLeft: -1,
+    ArrowDown: -1,
+};
+
 /** Moves needed before Check takes an answer. */
 export const MIN_MOVES = 3;
 
@@ -190,19 +198,38 @@ const explore = defineFormat<ExploreStep>({
         const problems: string[] = [];
         if (!step.options[step.answer]) problems.push("The answer isn't one of the options.");
         if (step.input.max <= step.input.min) problems.push("The slider's range is empty.");
+        const clicks = step.solution?.some(
+            (a) => a.do === "click" && a.testid === "fmt-explore-slider",
+        );
+        const start = typeof step.sheet === "object" ? step.sheet.cells?.[step.input.cell] : null;
+        if (clicks && start !== (step.input.min + step.input.max) / 2)
+            problems.push("A click on the slider moves it unless it starts at its midpoint.");
         return problems;
     },
-    // A solution types slider values, which go into the input cell, then presses a number key.
+    // A solution moves the slider, by typing values into the input cell or by clicking it and
+    // pressing arrow keys as a browser would, then picks an answer by number key or by clicking.
     replay: (step, action, session) => {
         let state = replays.get(session);
         if (state?.step !== step) replays.set(session, (state = { step, moves: 0, pick: null }));
         const sheet = session.state.sheet;
+        const { sheet: on, addrs } = sheet?.resolve(step.input.cell) ?? { sheet: "", addrs: [] };
+        const addr = addrs[0] ?? step.input.cell;
+        const nudge = ARROWS[action.do === "press" ? action.key : ""];
         if (action.do === "type" && sheet) {
-            const { sheet: on, addrs } = sheet.resolve(step.input.cell);
-            sheet.setInput(on, addrs[0] ?? step.input.cell, action.text);
+            sheet.setInput(on, addr, action.text);
             state.moves++;
+        } else if (nudge !== undefined && sheet) {
+            const now = sheet.getValue(on, addr);
+            const { min, max } = step.input;
+            const next = (typeof now === "number" ? now : min) + nudge * (step.input.step ?? 1);
+            sheet.setInput(on, addr, String(Math.min(max, Math.max(min, next))));
+            state.moves++;
+        } else if (action.do === "click" && action.testid === "fmt-explore-slider") {
+            // Focuses the slider; a solution clicks it while it sits at its midpoint.
         } else if (action.do === "press" && /^[1-9]$/.test(action.key)) {
             state.pick = Number(action.key) - 1;
+        } else if (action.do === "click" && action.testid === "fmt-explore-option") {
+            state.pick = Number(action.value ?? "-1");
         } else return false;
         session.bind({
             check: () => {

@@ -56,6 +56,19 @@ describe("EngineWorkbook", () => {
         expect(changes).toHaveLength(1);
     });
 
+    it("defines a name from the Name Box and recalculates the cells that use it", () => {
+        const wb = new EngineWorkbook({
+            sheets: [{ name: S, cells: { A1: 0.1, B1: "=50*Rate" } }],
+        });
+        const changes: WorkbookChange[] = [];
+        wb.onChange((c) => changes.push(c));
+        expect(wb.defineName("Rate", S, "A1")).toBe(true);
+        expect(wb.getValue(S, "B1")).toBe(5);
+        expect(changes).toContainEqual({ kind: "all" });
+        expect(wb.defineName("B2", S, "A1")).toBe(false);
+        expect(wb.defineName("Two words", S, "A1")).toBe(false);
+    });
+
     it("resolves names, spills and circular references", () => {
         const wb = new EngineWorkbook({
             sheets: [{ name: S, cells: { A1: "=SEQUENCE(3)", C1: "=C2", C2: "=C1" } }],

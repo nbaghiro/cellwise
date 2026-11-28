@@ -302,8 +302,9 @@ function probeHints(session: StepSession, step: StepBase): string[] {
 }
 
 /**
- * Cells where a typed value must fail: those the checks require formulas in, and those the
- * solution wrote a formula into that a value or formula check reads.
+ * Cells where a typed value must fail: those the solution wrote a formula into that the checks
+ * require formulas in, or that a value or formula check reads. A formula the sheet starts with is
+ * setup, so typing over it isn't a way to answer.
  */
 function typedCells(step: StepBase, before: ExerciseSheet, after: ExerciseSheet): string[] {
     const checks = step.checks ?? [];
@@ -318,8 +319,11 @@ function typedCells(step: StepBase, before: ExerciseSheet, after: ExerciseSheet)
     const out = new Set<string>();
     for (const ref of formulaCells(checks)) {
         const { sheet, addrs } = after.resolve(ref);
-        for (const addr of addrs)
-            if (after.getInput(sheet, addr).startsWith("=")) out.add(label(sheet, addr));
+        for (const addr of addrs) {
+            const input = after.getInput(sheet, addr);
+            if (input.startsWith("=") && input !== before.getInput(sheet, addr))
+                out.add(label(sheet, addr));
+        }
     }
     for (const sheet of after.sheets())
         for (const addr of after.usedCells(sheet)) {

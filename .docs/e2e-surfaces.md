@@ -79,7 +79,7 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `FMT-CONCEPT`, `FMT-GUIDED`,
 `FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
-`FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `A11Y-SHELL`,
+`FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
 `X-HARNESS`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
@@ -1106,7 +1106,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-FBAR-03 | Select a range                              | Name box shows `B2:D5`                                           |
 | GRID-FBAR-04 | Grid configured without a formula bar       | No `GRID.formulaBar`                                             |
 | GRID-FBAR-05 | Type `D7` into the name box, press Enter    | The cursor jumps to D7 and scrolls it into view                   |
-| GRID-FBAR-06 | Type a range or a defined name into the name box | The range, or the named range, is selected; an unknown name shows a message and changes nothing |
+| GRID-FBAR-06 | Type a range or a defined name into the name box | The range, or the named range, is selected; a new name names the selection, as in Excel; text that can't be a name shows a message and changes nothing |
 
 ### GRID-FIT
 

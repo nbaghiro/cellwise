@@ -172,7 +172,7 @@ export const SURFACES = {
     "API-SECURITY": s("api", "M6", "CORS, cookies and origin checks"),
 
     "CONTENT-CATALOG": s("content", "M5", "Launch catalogue: 15 units and the launch courses"),
-    "CONTENT-FORMULAS": s("content", "M3", "The Formulas model unit played through"),
+    "CONTENT-FORMULAS": s("content", "M3", "The Formulas model unit played through", true),
     "CONTENT-PLAYTHROUGH": s("content", "M5", "Every exercise played through in the browser"),
 
     "A11Y-SHELL": s("a11y", "M1", "axe on the shell and the not-found screen", true),

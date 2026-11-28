@@ -16,7 +16,7 @@
 .player-title {
     font: 600 14px var(--fu);
 }
-.player-title span {
+.player-where {
     margin-left: 6px;
     color: var(--ink3);
     font-weight: 400;

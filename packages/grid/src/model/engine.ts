@@ -192,6 +192,19 @@ export class EngineWorkbook implements WorkbookPort {
         return { sheet: m[1]?.replace(/''/g, "'") ?? m[2] ?? "", range: rangeLabel(range) };
     }
 
+    defineName(name: string, sheet: string, range: string): boolean {
+        const parsed = parseRange(range.replace(/\$/g, ""));
+        if (!parsed) return false;
+        const abs = rangeLabel(parsed).replace(/([A-Z]+)(\d+)/g, "$$$1$$$2");
+        try {
+            this.wb.defineName(name, `=${quoteSheet(sheet)}!${abs}`);
+        } catch {
+            return false;
+        }
+        this.emit({ kind: "all" });
+        return true;
+    }
+
     spillSource(sheet: string, addr: string): string | null {
         const cell = this.wb.getCell(sheet, addr);
         if (cell.spillAnchor) return cell.spillAnchor;

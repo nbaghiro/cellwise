@@ -70,6 +70,8 @@ export interface WorkbookPort {
     batch?(write: () => void): void;
     /** Resolves a defined name, case-insensitively. */
     resolveName?(name: string): NamedRange | null;
+    /** Names a range for the whole workbook, as typing in the Name Box does. False if invalid. */
+    defineName?(name: string, sheet: string, range: string): boolean;
     /** For a cell filled by a spilling formula, the address of the formula's cell. */
     spillSource?(sheet: string, addr: string): string | null;
     /** Cells caught in a circular reference, empty when there are none. */

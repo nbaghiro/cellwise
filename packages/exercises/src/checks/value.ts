@@ -88,14 +88,16 @@ export function checkValue(check: ValueCheck, ctx: CheckContext): CheckResult {
             value: showValue(value, format),
             expected: showValue(want, format),
         };
-        if (input === "" && want !== null) {
+        // A cell a spilling formula fills has no input of its own but holds that formula's value.
+        const spilled = input === "" && sheet.spillSource(ref.sheet, addr) !== null;
+        if (input === "" && !spilled && want !== null) {
             const detail =
                 i === 0
                     ? "Start with = and build your formula."
                     : "Fill your formula from {first} to {cell}.";
             return fail(check, "empty", { lead: "{cell} is empty.", detail }, vars, [cell]);
         }
-        if (check.formula && !input.startsWith("=")) {
+        if (check.formula && !input.startsWith("=") && !spilled) {
             return fail(
                 check,
                 "typed",

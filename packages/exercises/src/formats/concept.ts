@@ -5,7 +5,7 @@ import type { RichText } from "../core/text";
 import type { StepBase } from "../core/types";
 
 /** The live examples a concept card can show. */
-export const ILLUSTRATIONS = ["refs", "precedence", "lookup", "fill"] as const;
+export const ILLUSTRATIONS = ["refs", "precedence", "lookup", "fill", "links"] as const;
 export type Illustration = (typeof ILLUSTRATIONS)[number];
 
 export interface ConceptStep extends StepBase {

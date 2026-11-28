@@ -155,4 +155,16 @@ describe("the value check", () => {
         expect(evaluateCheck(check, { sheet }).ok).toBe(false);
         expect(evaluateCheck({ ...check, changes: [] }, { sheet }).ok).toBe(true);
     });
+
+    it("reads the values a spilling formula fills in", () => {
+        const sheet = createSheet({
+            cells: { A1: "North", A2: "South", A3: "North", C1: "=UNIQUE(A1:A3)" },
+        });
+        const spill: Check = { kind: "value", cells: "C1:C2", expect: ["North", "South"] };
+        expect(evaluateCheck(spill, { sheet }).ok).toBe(true);
+        expect(evaluateCheck({ ...spill, formula: true }, { sheet }).ok).toBe(true);
+        sheet.setInput(sheet.firstSheet, "C2", "South");
+        const blocked = evaluateCheck({ ...spill, formula: true }, { sheet });
+        expect(blocked.ok).toBe(false);
+    });
 });

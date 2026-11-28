@@ -297,10 +297,10 @@ describe("checkCatalog", () => {
 
     it("reports what it can't replay and steps without a solution", () => {
         const pressing = totalsStep({
-            solution: [...(totalsStep().solution ?? []), { do: "press", key: "Enter" }],
+            solution: [...(totalsStep().solution ?? []), { do: "press", key: "F9" }],
         });
         expect(messages([entry("totals", { steps: [pressing] })])).toEqual([
-            "The checker can't play press Enter",
+            "The checker can't play press F9",
         ]);
         expect(messages([entry("totals", { steps: [totalsStep({ solution: [] })] })])).toContain(
             "It has no solution",

@@ -348,6 +348,80 @@ function Fill(props: { os: Os }) {
     );
 }
 
+interface LinkState {
+    readonly label: string;
+    readonly formula: string;
+    readonly value: string;
+    readonly good: boolean;
+    readonly note: string;
+}
+
+const LINK_STATES: readonly LinkState[] = [
+    {
+        label: "Both open",
+        formula: "='[Budget 2026.xlsx]Q1'!$B$4",
+        value: "$12,400.00",
+        good: true,
+        note: "The link reads B4 on the Q1 sheet of the other workbook and updates as that cell changes.",
+    },
+    {
+        label: "Source closed",
+        formula: "='C:\\Finance\\[Budget 2026.xlsx]Q1'!$B$4",
+        value: "$12,400.00",
+        good: true,
+        note: "Excel adds the folder to the formula and shows the value saved with the link until it can read the file again.",
+    },
+    {
+        label: "Rows added while closed",
+        formula: "='C:\\Finance\\[Budget 2026.xlsx]Q1'!$B$4",
+        value: "$9,850.00",
+        good: false,
+        note: "Someone inserted a row above B4 while this workbook was closed. The link still reads B4, which now holds a different line, and nothing warns you.",
+    },
+    {
+        label: "Source renamed",
+        formula: "='C:\\Finance\\[Budget 2026.xlsx]Q1'!$B$4",
+        value: "$12,400.00",
+        good: false,
+        note: "Excel can't find the file. It keeps the last saved value and warns when this workbook opens. Change Source in Data > Workbook Links points the link at the new name.",
+    },
+];
+
+/** One external link through the things that happen to the workbook it reads. */
+function Links() {
+    const [pick, setPick] = createSignal(0);
+    const state = () => LINK_STATES[pick()] ?? LINK_STATES[0];
+    return (
+        <div class="lf-ill">
+            <div class="lf-ill-h">
+                Report.xlsx reads the Q1 total from Budget 2026.xlsx. Pick what happens to the
+                budget file.
+            </div>
+            <div class="lf-row">
+                <For each={LINK_STATES}>
+                    {(s, i) => (
+                        <button
+                            type="button"
+                            class="lf-pill"
+                            aria-pressed={i() === pick()}
+                            onClick={() => setPick(i())}
+                        >
+                            {s.label}
+                        </button>
+                    )}
+                </For>
+            </div>
+            <div class="lf-big lf-mono">{state()?.formula}</div>
+            <div class="lf-row">
+                <span classList={{ "lf-chip": true, good: state()?.good, bad: !state()?.good }}>
+                    {state()?.value}
+                </span>
+                <span class="lf-muted">{state()?.note}</span>
+            </div>
+        </div>
+    );
+}
+
 export default function ConceptView(props: FormatViewProps) {
     const step = () => (concept.is(props.step) ? props.step : null);
     return (
@@ -370,6 +444,9 @@ export default function ConceptView(props: FormatViewProps) {
                             </Match>
                             <Match when={s.illus === "fill"}>
                                 <Fill os={props.os} />
+                            </Match>
+                            <Match when={s.illus === "links"}>
+                                <Links />
                             </Match>
                         </Switch>
                     </div>

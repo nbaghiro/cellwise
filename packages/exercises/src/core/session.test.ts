@@ -253,4 +253,22 @@ describe("the sheet driver", () => {
         expect(sheet.display("Sheet1", "A2")).toBe("200%");
         expect(d.apply({ do: "keys", shortcut: "undo" })).toBe(false);
     });
+
+    it("names the selection from the Name Box and clears cells with Delete", () => {
+        const sheet = createSheet({ cells: { A1: 0.08, B1: 50, B2: "x" } });
+        const d = new SheetDriver(sheet);
+        d.apply({ do: "select", range: "A1" });
+        d.apply({ do: "click", testid: "grid-name-box" });
+        d.apply({ do: "type", text: "TaxRate" });
+        expect(d.apply({ do: "press", key: "Enter" })).toBe(true);
+        expect(sheet.resolveName("TaxRate")).toEqual({ sheet: "Sheet1", range: "A1" });
+        d.apply({ do: "enter", cell: "C1", text: "=B1*TaxRate" });
+        expect(sheet.getValue("Sheet1", "C1")).toBe(4);
+        d.apply({ do: "click", testid: "grid-name-box" });
+        d.apply({ do: "type", text: "B2" });
+        d.apply({ do: "press", key: "Enter" });
+        expect(d.selection).toBe("B2");
+        d.apply({ do: "press", key: "Delete" });
+        expect(sheet.getInput("Sheet1", "B2")).toBe("");
+    });
 });

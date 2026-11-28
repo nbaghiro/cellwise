@@ -159,10 +159,12 @@ function Run(props: PlayerProps & { loaded: Loaded }) {
             data-format={props.exercise.format}
         >
             <header class="player-head">
-                <div class="player-title" data-testid={PLAYER.title}>
-                    {props.title ?? ""}
+                <div class="player-title">
+                    <span data-testid={PLAYER.title}>{props.title ?? ""}</span>
                     <Show when={props.where}>
-                        <span data-testid={PLAYER.where}>{props.where}</span>
+                        <span class="player-where" data-testid={PLAYER.where}>
+                            {props.where}
+                        </span>
                     </Show>
                 </div>
                 <Show when={minutes}>{(m) => <CaseClock minutes={m()} />}</Show>

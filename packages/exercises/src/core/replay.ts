@@ -10,10 +10,15 @@ import type { ExerciseSheet } from "./sheet";
 import { splitRef } from "./sheet";
 import type { SolutionAction } from "./types";
 
+/** The grid's Name Box, as GRID.nameBox names it. */
+const NAME_BOX = "grid-name-box";
+
 /** A selection and the sheet it's on, moved by select actions as in the grid. */
 export class SheetDriver {
     private sheetName: string;
     private range: CellRange;
+    /** What has been typed into the Name Box since it was clicked, or null when it isn't. */
+    private nameBox: string | null = null;
     readonly sheet: ExerciseSheet;
 
     constructor(sheet: ExerciseSheet, start = "A1") {
@@ -118,8 +123,53 @@ export class SheetDriver {
         },
     };
 
+    private clear(): void {
+        this.sheet.batch(() => {
+            for (const addr of addressesIn(this.range))
+                this.sheet.setInput(this.sheetName, addr, "");
+        });
+    }
+
+    /** Enter in the Name Box: go to a cell or name, or name the selection as the grid does. */
+    private nameBoxEnter(text: string): void {
+        const name = text.trim();
+        if (parseRange(name.replace(/\$/g, "")) || name.includes("!")) {
+            this.select(name);
+            return;
+        }
+        const named = this.sheet.resolveName(name);
+        if (named) {
+            this.sheetName = named.sheet;
+            this.range = parseRange(named.range) ?? this.range;
+            return;
+        }
+        this.sheet.defineName(name, this.sheetName, this.selection);
+    }
+
+    /** Typing and Enter in the Name Box, which the grid offers next to the formula bar. */
+    private nameBoxAction(action: SolutionAction): boolean {
+        if (action.do === "click" && action.testid === NAME_BOX) {
+            this.nameBox = "";
+            return true;
+        }
+        if (this.nameBox === null) return false;
+        if (action.do === "type") {
+            this.nameBox += action.text;
+            return true;
+        }
+        if (action.do === "press" && action.key === "Enter") {
+            const text = this.nameBox;
+            this.nameBox = null;
+            this.nameBoxEnter(text);
+            return true;
+        }
+        this.nameBox = null;
+        return false;
+    }
+
     /** Plays an action on the sheet. False when it isn't a sheet action this driver knows. */
     apply(action: SolutionAction): boolean {
+        if (this.nameBoxAction(action)) return true;
         switch (action.do) {
             case "enter":
                 this.enter(action.cell, action.text);
@@ -134,6 +184,11 @@ export class SheetDriver {
                 return true;
             }
             case "press":
+                // The driver writes at once, so Enter only confirms what AutoSum started.
+                if (action.key === "Enter") return true;
+                if (action.key !== "Delete" && action.key !== "Backspace") return false;
+                this.clear();
+                return true;
             case "type":
             case "click":
                 return false;

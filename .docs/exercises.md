@@ -147,6 +147,41 @@ export default defineExercise({
   `~/.claude/writing-voice.md`: sentence case, specific, no em dashes.
 - Write the solution as the actions a person takes: `enter`, `select`, `keys`, `press`, `type`
   and `click`. `replayStep` plays sheet actions itself (enter, select, fill down and right,
-  bold, number formats and AutoSum) and asks the format for the rest.
+  bold, number formats, AutoSum, Delete, and clicking `grid-name-box`, typing a name and
+  pressing Enter to name the selection) and asks the format for the rest. After AutoSum, add
+  `press Enter`, since the grid leaves the formula open for editing as Excel does.
 - Expect formulas rather than values wherever the answer depends on the data, and add a `changes`
   entry for each way a typed-in answer could pass by accident.
+
+## The model unit: Formulas
+
+`packages/content/src/units/formulas/` is the unit to copy when writing another one. It has all
+14 exercises from section 3 of `catalog-review.md`, in the folder's `index.ts` order, and
+`pnpm check:content` replays every one. The e2e journeys in CONTENT-FORMULAS play each solution
+in the harness and type the expected values where a step asks for a formula.
+
+What to copy from it:
+
+- **One file per exercise, steps as named constants.** Each step is typed with its format's step
+  type imported as a type only (`import type { GuidedStep } from
+  "@cellwise/exercises/formats/guided"`), so the catalogue doesn't pull format code into the app
+  bundle. The exercise lists the steps at the bottom with `defineExercise`.
+- **Mixed formats where they help.** Lock it with $ runs guided, guided, predict, guided, guided,
+  as in the reference lesson. Order of operations opens with a prediction, explains with a
+  concept card and ends with a guided step. A step after one with a different sheet brings its
+  own `sheet` rather than `"keep"`.
+- **Formulas, not answers.** Steps that write formulas check them with `value` and
+  `expect: { formula }`, `formula: true` and at least one `changes` entry, so typed values and
+  formulas with the answer typed in both fail. A `formula` check adds what the value can't see:
+  a function the task asks for, a `$` in the right place, or a banned pattern with its own
+  message (3-D references refuses `Jan!B2+Feb!B2`).
+- **Messages that say what to do.** Override the `wrong` message when a common mistake has a
+  specific cause, such as missing brackets or a reference that slid when filled.
+- **Fix steps** list each issue with its symptom in a colleague's words, a hint, the fix and the
+  reason, and repeat every issue's checks in the step's `checks`.
+- **Cases** start with the case intro card, take no hints on any step and keep the mix of
+  formats to the unit's own.
+- Level follows the reference: the first third of a unit is Starter, the middle third Core and
+  the rest Stretch, with the case Stretch at 15 minutes. Icons come from the reference's
+  `EX_ICONS`; new ones are added to the brand icon set.
+

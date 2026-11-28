@@ -214,6 +214,10 @@ export class ExerciseSheet implements WorkbookPort {
         return this.inner.resolveName(name);
     }
 
+    defineName(name: string, sheet: string, range: string): boolean {
+        return this.inner.defineName(name, sheet, range);
+    }
+
     spillSource(sheet: string, addr: string): string | null {
         return this.inner.spillSource(sheet, addr);
     }

@@ -80,6 +80,10 @@ function Explore(props: FormatViewProps & { step: ExploreStep }) {
                         step={input().step ?? 1}
                         value={current()}
                         aria-label={input().label}
+                        // Safari doesn't focus a range input on click, so arrow keys would miss it.
+                        onClick={(e) => {
+                            e.currentTarget.focus();
+                        }}
                         onInput={(e) => {
                             move(Number(e.currentTarget.value));
                         }}

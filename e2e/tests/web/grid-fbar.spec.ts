@@ -73,8 +73,13 @@ surface("GRID-FBAR", () => {
         await grid.expectSelection("B2:C4");
         await typeInNameBox(grid, "Units");
         await grid.expectSelection("C2:C10");
-        await typeInNameBox(grid, "NoSuchName");
-        await expect(grid.root.getByRole("alert")).toContainText("NoSuchName");
+        await typeInNameBox(grid, "Picked");
+        await grid.expectSelection("C2:C10");
+        await typeInNameBox(grid, "B2:C4");
+        await typeInNameBox(grid, "Picked");
+        await grid.expectSelection("C2:C10");
+        await typeInNameBox(grid, "No such name");
+        await expect(grid.root.getByRole("alert")).toContainText("No such name");
         await grid.expectSelection("C2:C10");
     });
 });

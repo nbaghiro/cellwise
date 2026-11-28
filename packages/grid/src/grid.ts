@@ -648,13 +648,25 @@ export class Grid {
 
         const box = this.nameBox;
         if (box) {
-            box.addEventListener("focus", () => {
-                if (this.edit) this.commit(0, 0, true);
+            const selectAll = () => {
                 const range = document.createRange();
                 range.selectNodeContents(box);
                 const selection = window.getSelection();
                 selection?.removeAllRanges();
                 selection?.addRange(range);
+            };
+            // Safari collapses the selection on the mouseup that follows focus, so keep it there.
+            let justFocused = false;
+            box.addEventListener("focus", () => {
+                if (this.edit) this.commit(0, 0, true);
+                justFocused = true;
+                selectAll();
+            });
+            box.addEventListener("mouseup", (e) => {
+                if (!justFocused) return;
+                justFocused = false;
+                e.preventDefault();
+                selectAll();
             });
             box.addEventListener("keydown", (e) => {
                 if (e.key === "Enter") {
@@ -1939,6 +1951,12 @@ export class Grid {
                 sheet = named.sheet;
                 range = parseRange(named.range);
             }
+        }
+        if (!range && bang < 0 && this.port.defineName?.(text, this.sheet, rangeLabel(this.rect))) {
+            if (this.nameBox) this.nameBox.textContent = this.selection;
+            this.focus();
+            this.command("defineName");
+            return;
         }
         if (!range || range.bottom >= this.rows || range.right >= this.cols) {
             this.showNameError(`There's no cell or name called ${text}.`);
