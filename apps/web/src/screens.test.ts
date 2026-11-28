@@ -19,5 +19,6 @@ describe("nameBox", () => {
     it("writes the screen as a cell address", () => {
         expect(nameBox(SCREENS.library)).toBe("Library!A1");
         expect(nameBox(SCREENS["sign-in"])).toBe("Signin!A1");
+        expect(nameBox(SCREENS["not-found"])).toBe("#REF!");
     });
 });

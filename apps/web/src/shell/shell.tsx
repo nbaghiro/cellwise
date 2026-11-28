@@ -124,14 +124,31 @@ function AccountMenu() {
     const [open, setOpen] = createSignal(false);
     let wrap: HTMLDivElement | undefined;
     let button: HTMLButtonElement | undefined;
+    let menu: HTMLDivElement | undefined;
+
+    const items = () => [...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const focusItem = (index: number) => {
+        const list = items();
+        list.at(index % list.length)?.focus();
+    };
+    const close = (returnFocus: boolean) => {
+        setOpen(false);
+        if (returnFocus) button?.focus();
+    };
+
+    // The menu follows the menu button pattern: opening it focuses the first item, arrows move
+    // between items, Escape closes it and returns focus, Tab closes it and moves on.
+    createEffect(
+        on(open, (isOpen) => {
+            if (isOpen) focusItem(0);
+        }),
+    );
 
     const onPointer = (event: PointerEvent) => {
         if (wrap && event.target instanceof Node && !wrap.contains(event.target)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-        if (event.key !== "Escape" || !open()) return;
-        setOpen(false);
-        button?.focus();
+        if (event.key === "Escape" && open()) close(true);
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -139,6 +156,30 @@ function AccountMenu() {
         document.removeEventListener("pointerdown", onPointer);
         document.removeEventListener("keydown", onKey);
     });
+
+    const onButtonKey = (event: KeyboardEvent) => {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        if (open()) focusItem(event.key === "ArrowDown" ? 0 : -1);
+        else setOpen(true);
+    };
+    const onMenuKey = (event: KeyboardEvent) => {
+        const list = items();
+        const at = list.findIndex((item) => item === document.activeElement);
+        const moves: Record<string, number> = {
+            ArrowDown: at + 1,
+            ArrowUp: at - 1 + list.length,
+            Home: 0,
+            End: list.length - 1,
+        };
+        const next = moves[event.key];
+        if (next !== undefined) {
+            event.preventDefault();
+            focusItem(next);
+        } else if (event.key === "Tab") {
+            close(false);
+        }
+    };
 
     return (
         <div class="menuwrap" ref={(el) => (wrap = el)}>
@@ -150,7 +191,9 @@ function AccountMenu() {
                 aria-label="Account"
                 aria-haspopup="menu"
                 aria-expanded={open()}
+                aria-controls="account-menu"
                 onClick={() => setOpen(!open())}
+                onKeyDown={onButtonKey}
             >
                 <span class="avatar">
                     <Svg parts={iconParts("user")} />
@@ -158,13 +201,24 @@ function AccountMenu() {
                 <Svg parts={iconParts("chevron-down")} />
             </button>
             <Show when={open()}>
-                <div class="menu" role="menu" data-testid={SHELL.accountMenu}>
+                <div
+                    ref={(el) => (menu = el)}
+                    id="account-menu"
+                    class="menu"
+                    role="menu"
+                    aria-label="Account"
+                    data-testid={SHELL.accountMenu}
+                    onKeyDown={onMenuKey}
+                >
                     <A
                         class="menu-i"
                         role="menuitem"
                         href="/profile"
+                        tabIndex={-1}
                         data-testid={SHELL.menuProfile}
-                        onClick={() => setOpen(false)}
+                        onClick={() => {
+                            setOpen(false);
+                        }}
                     >
                         <Svg parts={iconParts("user")} />
                         <span>Profile and settings</span>
