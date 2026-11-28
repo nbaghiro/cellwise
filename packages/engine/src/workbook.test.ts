@@ -1,0 +1,436 @@
+import { describe, expect, it, vi } from "vitest";
+import { createAdapter } from "./conformance";
+import { ERR } from "./values";
+import { Workbook } from "./workbook";
+
+const S = "Sheet1";
+
+describe("recalculation", () => {
+    it("updates dependents when an input changes", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 2, A2: "=A1*10", A3: "=A2+1", B1: "=SUM(A1:A3)" });
+        expect(wb.getValue(S, "B1")).toBe(43);
+        wb.setInput(S, "A1", 3);
+        expect(wb.getValue(S, "A3")).toBe(31);
+        expect(wb.getValue(S, "B1")).toBe(64);
+    });
+
+    it("recalculates a long chain without overflowing the stack", () => {
+        const wb = new Workbook();
+        const cells: Record<string, string | number> = { A1: 1 };
+        for (let r = 2; r <= 5000; r++) cells[`A${r}`] = `=A${r - 1}+1`;
+        wb.setInputs(S, cells);
+        expect(wb.getValue(S, "A5000")).toBe(5000);
+        wb.setInput(S, "A1", 10);
+        expect(wb.getValue(S, "A5000")).toBe(5009);
+    });
+
+    it("tidies a formula on entry", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { B2: 1, B3: 2, A1: "=sum(b2:b5" });
+        expect(wb.getFormula(S, "A1")).toBe("=SUM(B2:B5)");
+        expect(wb.getValue(S, "A1")).toBe(3);
+    });
+
+    it("tells listeners which cells changed", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: "=A1+1", A3: 5 });
+        const seen = vi.fn();
+        const stop = wb.onChange(seen);
+        wb.setInput(S, "A1", 2);
+        const cells = (seen.mock.calls[0]?.[0] as { cells: { address: string }[] }).cells.map(
+            (c) => c.address,
+        );
+        expect(cells.sort()).toEqual(["A1", "A2"]);
+        stop();
+        wb.setInput(S, "A1", 3);
+        expect(seen).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows 0 in cells on a circular reference and names them", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: "=B1+1", B1: "=A1+1", C1: "=C1" });
+        expect(wb.getValue(S, "A1")).toBe(0);
+        expect(wb.getValue(S, "B1")).toBe(0);
+        expect(wb.getValue(S, "C1")).toBe(0);
+        expect(
+            wb
+                .circularReferences()
+                .map((c) => c.address)
+                .sort(),
+        ).toEqual(["A1", "B1", "C1"]);
+        wb.setInput(S, "B1", 5);
+        expect(wb.getValue(S, "A1")).toBe(6);
+        expect(wb.circularReferences().map((c) => c.address)).toEqual(["C1"]);
+    });
+
+    it("keeps old values in manual calculation until F9", () => {
+        const wb = new Workbook({ calculation: "manual" });
+        wb.setInputs(S, { A1: 1, A2: "=A1*2" });
+        expect(wb.getValue(S, "A2")).toBe(2);
+        wb.setInput(S, "A1", 5);
+        expect(wb.getValue(S, "A2")).toBe(2);
+        expect(wb.needsCalculation()).toBe(true);
+        wb.calculate();
+        expect(wb.getValue(S, "A2")).toBe(10);
+        expect(wb.needsCalculation()).toBe(false);
+    });
+
+    it("repeats random numbers for the same seed and draws new ones on F9", () => {
+        const make = () => {
+            const wb = new Workbook({ seed: 7 });
+            wb.setInputs(S, { A1: "=RAND()", A2: "=RANDBETWEEN(1,100)" });
+            return wb;
+        };
+        const a = make();
+        const b = make();
+        expect(a.getValue(S, "A1")).toBe(b.getValue(S, "A1"));
+        expect(a.getValue(S, "A2")).toBe(b.getValue(S, "A2"));
+        const before = a.getValue(S, "A1");
+        expect(a.getValue(S, "A1")).toBe(before);
+        a.calculate();
+        expect(a.getValue(S, "A1")).not.toBe(before);
+    });
+
+    it("uses the given clock for TODAY and NOW", () => {
+        const wb = new Workbook({ now: 46350.5 });
+        wb.setInputs(S, { A1: "=TODAY()", A2: "=NOW()" });
+        expect(wb.getValue(S, "A1")).toBe(46350);
+        expect(wb.getValue(S, "A2")).toBe(46350.5);
+    });
+
+    it("sums a whole column", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: 2, A5: 3, B1: "=SUM(A:A)" });
+        expect(wb.getValue(S, "B1")).toBe(6);
+        wb.setInput(S, "A100", 4);
+        expect(wb.getValue(S, "B1")).toBe(10);
+    });
+
+    it("reports a parse error and shows #NAME?", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", "=1+*2");
+        expect(wb.getValue(S, "A1")).toBe(ERR.NAME);
+        expect(wb.getCell(S, "A1").parseError).not.toBeNull();
+    });
+});
+
+describe("typed input", () => {
+    it.each([
+        ["42", 42, null],
+        ["1,234.5", 1234.5, null],
+        ["50%", 0.5, "percent"],
+        ["$1,240.00", 1240, "currency"],
+        ["2026-11-20", 46346, "date"],
+        ["11/20/2026", 46346, "date"],
+        ["14:30", 14.5 / 24, "time"],
+        ["TRUE", true, null],
+        ["hello", "hello", null],
+    ])("reads %s", (raw, value, format) => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", raw);
+        expect(wb.getValue(S, "A1")).toBe(value);
+        expect(wb.getCell(S, "A1").autoFormat).toBe(format);
+    });
+
+    it("reads error literals", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", "#N/A");
+        expect(wb.getValue(S, "A1")).toBe(ERR.NA);
+    });
+});
+
+describe("numbers stored as text", () => {
+    const wb = new Workbook();
+    wb.setInputs(S, {
+        A1: "'42",
+        A2: 8,
+        B1: "=SUM(A1:A2)",
+        B2: "=A1+1",
+        B3: "=VALUE(A1)",
+        B4: "=ISTEXT(A1)",
+        B5: "=COUNT(A1:A2)",
+        B6: "=COUNTA(A1:A2)",
+        B7: "=A1=42",
+        B8: "=SUM(A1,A2)",
+    });
+    it("keeps the apostrophe value as text and marks it", () => {
+        expect(wb.getValue(S, "A1")).toBe("42");
+        expect(wb.getCell(S, "A1").storedAsText).toBe(true);
+        expect(wb.getCell(S, "A2").storedAsText).toBe(false);
+        expect(wb.getInput(S, "A1")).toBe("'42");
+    });
+    it("is skipped by SUM and COUNT but coerced by arithmetic", () => {
+        expect(wb.getValue(S, "B1")).toBe(8);
+        expect(wb.getValue(S, "B2")).toBe(43);
+        expect(wb.getValue(S, "B3")).toBe(42);
+        expect(wb.getValue(S, "B4")).toBe(true);
+        expect(wb.getValue(S, "B5")).toBe(1);
+        expect(wb.getValue(S, "B6")).toBe(2);
+        expect(wb.getValue(S, "B7")).toBe(false);
+        expect(wb.getValue(S, "B8")).toBe(8);
+    });
+});
+
+describe("spill", () => {
+    it("fills the range and marks it", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A2", "=SEQUENCE(5)");
+        expect(wb.getRange(S, "A2:A6")).toEqual([[1], [2], [3], [4], [5]]);
+        expect(wb.getCell(S, "A2").spillRange).toBe("A2:A6");
+        expect(wb.getCell(S, "A4").spillAnchor).toBe("A2");
+        expect(wb.getCell(S, "A4").formula).toBeNull();
+        expect(wb.getFormula(S, "A2")).toBe("=SEQUENCE(5)");
+    });
+
+    it("shows #SPILL! when blocked, and spills again once cleared", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A4: "x", A2: "=SEQUENCE(5)" });
+        expect(wb.getValue(S, "A2")).toBe(ERR.SPILL);
+        expect(wb.getValue(S, "A3")).toBeNull();
+        wb.setInput(S, "A4", null);
+        expect(wb.getValue(S, "A2")).toBe(1);
+        expect(wb.getValue(S, "A4")).toBe(3);
+    });
+
+    it("blocks when a value is typed into the spill", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A2", "=SEQUENCE(5)");
+        wb.setInput(S, "A5", 99);
+        expect(wb.getValue(S, "A2")).toBe(ERR.SPILL);
+        expect(wb.getValue(S, "A5")).toBe(99);
+    });
+
+    it("follows the spill with A2#", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { C1: 3, A2: "=SEQUENCE(C1)", B1: "=SUM(A2#)", B2: "=ROWS(A2#)" });
+        expect(wb.getValue(S, "B1")).toBe(6);
+        wb.setInput(S, "C1", 5);
+        expect(wb.getValue(S, "B1")).toBe(15);
+        expect(wb.getValue(S, "B2")).toBe(5);
+        wb.setInput(S, "C1", 2);
+        expect(wb.getValue(S, "B1")).toBe(3);
+        expect(wb.getValue(S, "A4")).toBeNull();
+    });
+
+    it("updates readers of single spilled cells", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { C1: 3, A1: "=SEQUENCE(C1)", B1: "=A3*10" });
+        expect(wb.getValue(S, "B1")).toBe(30);
+        wb.setInput(S, "C1", 2);
+        expect(wb.getValue(S, "B1")).toBe(0);
+        wb.setInput(S, "C1", 4);
+        expect(wb.getValue(S, "B1")).toBe(30);
+    });
+
+    it("makes A2# a #REF! when A2 holds no array", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A2: 5, B1: "=SUM(A2#)" });
+        expect(wb.getValue(S, "B1")).toBe(ERR.REF);
+    });
+
+    it("spills a plain range reference", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: 2, C1: "=A1:A3" });
+        expect(wb.getRange(S, "C1:C3")).toEqual([[1], [2], [0]]);
+    });
+
+    it("lets the first of two overlapping spills win", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", "=SEQUENCE(3)");
+        wb.setInput(S, "B1", "=SEQUENCE(1,2)");
+        expect(wb.getValue(S, "B1")).toBe(1);
+        wb.setInput(S, "A3", "=SEQUENCE(1,2)");
+        expect(wb.getValue(S, "A1")).toBe(ERR.SPILL);
+        expect(wb.getValue(S, "B3")).toBe(2);
+    });
+});
+
+describe("sheets", () => {
+    it("reads other sheets and follows their changes", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Prices"] });
+        wb.setInput("Prices", "B2", 4);
+        wb.setInput(S, "A1", "=Prices!B2*2");
+        expect(wb.getValue(S, "A1")).toBe(8);
+        wb.setInput("Prices", "B2", 5);
+        expect(wb.getValue(S, "A1")).toBe(10);
+    });
+
+    it("shows #REF! for a missing sheet until it exists", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", "=Costs!A1+1");
+        expect(wb.getValue(S, "A1")).toBe(ERR.REF);
+        wb.addSheet("Costs");
+        wb.setInput("Costs", "A1", 9);
+        expect(wb.getValue(S, "A1")).toBe(10);
+        wb.removeSheet("Costs");
+        expect(wb.getValue(S, "A1")).toBe(ERR.REF);
+    });
+
+    it("quotes sheet names with spaces", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Q1 Sales"] });
+        wb.setInput("Q1 Sales", "A1", 3);
+        wb.setInput(S, "A1", "='Q1 Sales'!A1+1");
+        expect(wb.getValue(S, "A1")).toBe(4);
+    });
+
+    it("rewrites formulas when a sheet is renamed", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Data"] });
+        wb.setInput("Data", "A1", 2);
+        wb.setInput(S, "A1", "=Data!A1*3");
+        wb.renameSheet("Data", "Raw data");
+        expect(wb.getFormula(S, "A1")).toBe("='Raw data'!A1*3");
+        expect(wb.getValue(S, "A1")).toBe(6);
+    });
+
+    it("totals the same cell across sheets with a 3-D reference", () => {
+        const wb = new Workbook({ sheets: ["Summary", "Jan", "Feb", "Mar"] });
+        wb.setInput("Jan", "B2", 10);
+        wb.setInput("Feb", "B2", 20);
+        wb.setInput("Mar", "B2", 30);
+        wb.setInput("Summary", "A1", "=SUM(Jan:Mar!B2)");
+        expect(wb.getValue("Summary", "A1")).toBe(60);
+        wb.setInput("Feb", "B2", 25);
+        expect(wb.getValue("Summary", "A1")).toBe(65);
+    });
+
+    it("looks up across sheets", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Parts"] });
+        wb.setInputs("Parts", { A1: "P1", B1: 2.5, A2: "P2", B2: 4 });
+        wb.setInput(S, "A1", '=XLOOKUP("P2",Parts!A1:A2,Parts!B1:B2)');
+        expect(wb.getValue(S, "A1")).toBe(4);
+    });
+});
+
+describe("names", () => {
+    it("evaluates workbook names and follows their cells", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Inputs"] });
+        wb.setInput("Inputs", "B2", 0.1);
+        wb.defineName("TaxRate", "=Inputs!$B$2");
+        wb.setInputs(S, { A1: 200, A2: "=A1*TaxRate" });
+        expect(wb.getValue(S, "A2")).toBe(20);
+        wb.setInput("Inputs", "B2", 0.2);
+        expect(wb.getValue(S, "A2")).toBe(40);
+        expect(wb.listNames()).toEqual([
+            { name: "TaxRate", refersTo: "=Inputs!$B$2", scope: null },
+        ]);
+    });
+
+    it("names ranges and constants", () => {
+        const wb = new Workbook();
+        wb.setInputs(S, { A1: 1, A2: 2, A3: 3 });
+        wb.defineName("Sales", "=Sheet1!$A$1:$A$3");
+        wb.defineName("Bonus", "=5");
+        wb.setInput(S, "B1", "=SUM(Sales)+Bonus");
+        expect(wb.getValue(S, "B1")).toBe(11);
+        wb.setInput(S, "A2", 12);
+        expect(wb.getValue(S, "B1")).toBe(21);
+    });
+
+    it("shows #NAME? for unknown names and resolves names defined later", () => {
+        const wb = new Workbook();
+        wb.setInput(S, "A1", "=Rate*2");
+        expect(wb.getValue(S, "A1")).toBe(ERR.NAME);
+        wb.defineName("Rate", "=3");
+        expect(wb.getValue(S, "A1")).toBe(6);
+    });
+
+    it("prefers a sheet-scoped name on its sheet", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2"] });
+        wb.defineName("Limit", "=10");
+        wb.defineName("Limit", "=20", "Sheet2");
+        wb.setInput("Sheet1", "A1", "=Limit");
+        wb.setInput("Sheet2", "A1", "=Limit");
+        expect(wb.getValue("Sheet1", "A1")).toBe(10);
+        expect(wb.getValue("Sheet2", "A1")).toBe(20);
+    });
+
+    it("calls a LAMBDA saved as a name", () => {
+        const wb = new Workbook();
+        wb.defineName("DOUBLE", "=LAMBDA(x,x*2)");
+        wb.setInput(S, "A1", "=DOUBLE(21)");
+        expect(wb.getValue(S, "A1")).toBe(42);
+    });
+
+    it("rejects names that look like cells", () => {
+        const wb = new Workbook();
+        expect(() => {
+            wb.defineName("A1", "=1");
+        }).toThrow();
+        expect(() => {
+            wb.defineName("TAX2025", "=1");
+        }).toThrow();
+    });
+});
+
+describe("tables", () => {
+    const make = () => {
+        const wb = new Workbook();
+        wb.setInputs(S, {
+            A1: "Item",
+            B1: "Price",
+            C1: "Qty",
+            D1: "Total",
+            A2: "Pen",
+            B2: 2,
+            C2: 10,
+            A3: "Pad",
+            B3: 5,
+            C3: 3,
+        });
+        wb.addTable("Table1", S, "A1:D3");
+        wb.setInputs(S, {
+            D2: "=[@Price]*[@Qty]",
+            D3: "=[@Price]*[@Qty]",
+            F1: "=SUM(Table1[Total])",
+        });
+        return wb;
+    };
+
+    it("resolves this-row and column references", () => {
+        const wb = make();
+        expect(wb.getValue(S, "D2")).toBe(20);
+        expect(wb.getValue(S, "D3")).toBe(15);
+        expect(wb.getValue(S, "F1")).toBe(35);
+    });
+
+    it("follows the table when it grows", () => {
+        const wb = make();
+        wb.setInputs(S, { A4: "Ink", B4: 4, C4: 2, D4: "=[@Price]*[@Qty]" });
+        wb.resizeTable("Table1", "A1:D4");
+        expect(wb.getValue(S, "F1")).toBe(43);
+    });
+
+    it("reads the special items", () => {
+        const wb = make();
+        wb.setInputs(S, {
+            G1: "=ROWS(Table1[#All])",
+            G2: "=COUNTA(Table1[#Headers])",
+            G3: "=ROWS(Table1)",
+            G4: "=SUM(Table1[[Price]:[Qty]])",
+            G5: "=Table1[Nope]",
+        });
+        expect(wb.getValue(S, "G1")).toBe(3);
+        expect(wb.getValue(S, "G2")).toBe(4);
+        expect(wb.getValue(S, "G3")).toBe(2);
+        expect(wb.getValue(S, "G4")).toBe(20);
+        expect(wb.getValue(S, "G5")).toBe(ERR.REF);
+    });
+});
+
+describe("conformance adapter", () => {
+    it("loads sheets, cells and names and evaluates cells or formulas", () => {
+        const engine = createAdapter();
+        engine.load({
+            sheets: { Sheet1: { A1: 2, A2: "=A1*Rate" }, Prices: { B2: 7 } },
+            cells: { "Prices!B3": "=B2+1" },
+            names: { Rate: "=Prices!$B$2" },
+            now: 46350,
+        });
+        expect(engine.evaluate("A2")).toBe(14);
+        expect(engine.evaluate("Prices!B3")).toBe(8);
+        expect(engine.evaluate("=SUM(A1:A2)")).toBe(16);
+        expect(engine.evaluate("=TODAY()")).toBe(46350);
+        expect(engine.evaluate("=1/0")).toEqual({ error: "#DIV/0!" });
+    });
+});
