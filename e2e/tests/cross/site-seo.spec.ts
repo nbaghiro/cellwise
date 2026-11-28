@@ -1,4 +1,4 @@
-import { APP_ROUTES, expect, surface, test } from "../../src/support";
+import { APP_ROUTES, expect, pending, surface, test } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-SEO. The journey about the app's pages runs here, where the
 // web app is served; the site's own SEO journeys are in tests/site/site-seo.spec.ts.
@@ -15,6 +15,7 @@ const APP_PAGES = [
 
 surface("SITE-SEO", () => {
     test("SITE-SEO-04 app screens and harness routes are noindex", async ({ page, request }) => {
+        pending("APP-LIBRARY");
         for (const path of APP_PAGES) {
             await page.goto(path);
             await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute(

@@ -1,0 +1,97 @@
+---
+import { SITE } from "../testids";
+import Tour from "./Tour.astro";
+
+// A flat window running the app preview at 1440 by 864, scaled to the window's width. The preview
+// is decorative: inert and hidden from readers.
+---
+
+<div class="stage in d3" data-testid={SITE.preview}>
+    <div class="win">
+        <div class="win-bar" aria-hidden="true">
+            <i></i>
+            <i></i>
+            <i></i>
+            <span>cellwise</span>
+        </div>
+        <div class="win-frame" data-testid={SITE.previewFrame}>
+            <Tour />
+        </div>
+    </div>
+</div>
+
+<script>
+    import { SITE } from "../testids";
+
+    const frame = document.querySelector<HTMLElement>(`[data-testid="${SITE.previewFrame}"]`);
+    const app = frame?.querySelector<HTMLElement>("#tour");
+    if (frame && app) {
+        const fit = () => {
+            app.style.transform = `scale(${String(frame.clientWidth / 1440)})`;
+        };
+        new ResizeObserver(fit).observe(frame);
+        fit();
+    }
+</script>
+
+<style>
+    .stage {
+        position: relative;
+        margin: 72px auto 0;
+        max-width: 1200px;
+        padding: 0 32px;
+    }
+    .win {
+        position: relative;
+        z-index: 1;
+        border-radius: var(--r-lg);
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        overflow: hidden;
+        box-shadow:
+            0 1px 2px rgba(11, 31, 51, 0.06),
+            0 30px 70px -36px rgba(11, 31, 51, 0.35);
+    }
+    .win-bar {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px;
+        background: var(--head);
+        border-bottom: 1px solid var(--grid);
+    }
+    .win-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--rule);
+    }
+    .win-bar span {
+        margin: 0 auto;
+        font: 500 12px var(--fm);
+        color: var(--ink3);
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 3px;
+        padding: 2px 60px;
+    }
+    .win-frame {
+        position: relative;
+        height: 0;
+        padding-bottom: 60%;
+        overflow: hidden;
+    }
+    .win-frame :global(#tour) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+    }
+    @media (max-width: 1000px) {
+        .stage {
+            padding: 0 16px;
+        }
+    }
+</style>

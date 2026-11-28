@@ -1,13 +1,105 @@
 ---
-import Page from "../layouts/Page.astro";
-import { SITE } from "../testids";
+import { COMPANY } from "../components/shared/company";
+import Legal from "../components/shared/Legal.astro";
+
+const mail = `mailto:${COMPANY.email}`;
 ---
 
-<Page
+<Legal
     title="Terms of service · Cellwise"
-    description="The terms for using Cellwise."
+    description="The terms for using Cellwise: accounts, the free plan, Pro subscriptions and the trial, cancelling, and what we're responsible for."
     heading="Terms of service"
-    testid={SITE.legal}
 >
-    <p>The Cellwise terms of service will be published here before the app opens to the public.</p>
-</Page>
+    <p>
+        These terms cover your use of Cellwise, which is run by {COMPANY.name} ("we"). By creating
+        an account or using the exercises, you agree to them. If you have a question about them,
+        write to <a href={mail}>{COMPANY.email}</a>.
+    </p>
+
+    <h2>What Cellwise is</h2>
+    <p>
+        Cellwise is a set of Excel exercises that run in a spreadsheet in your browser. It's
+        practice for Microsoft Excel and isn't made by or affiliated with Microsoft. The sheet in
+        Cellwise follows Excel's behaviour for the features the exercises use, but it isn't Excel
+        and doesn't support everything Excel does.
+    </p>
+
+    <h2>Your account</h2>
+    <p>
+        You can use the free exercises without an account. To keep progress across devices or to
+        subscribe, you need an account. Keep your sign-in details to yourself; you're responsible
+        for what happens under your account. If you choose a handle, your public profile shows it
+        with your badges, so don't pick one that you'd rather keep private or that belongs to
+        someone else.
+    </p>
+
+    <h2>Plans and payment</h2>
+    <ul>
+        <li>
+            <b>Free</b> includes the Excel starter course and the first exercise of every unit, at
+            no cost.
+        </li>
+        <li>
+            <b>Pro</b> opens every exercise. It's billed monthly or yearly through Stripe, at the
+            price shown on the <a href="/pricing">pricing page</a> when you subscribe, plus any tax
+            that applies.
+        </li>
+        <li>
+            <b>The trial</b> gives you Pro free for 14 days, without a card. Each account can start
+            one trial.
+        </li>
+    </ul>
+    <p>
+        A subscription renews at the end of each period until you cancel it. You can cancel at any
+        time in the billing portal, and Pro stays on until the end of the period you've paid for. We
+        don't refund part of a period, except where the law requires it. If we change the price,
+        we'll tell you before your next renewal, and the new price applies from that renewal.
+    </p>
+
+    <h2>When Pro ends</h2>
+    <p>
+        You keep every badge you've earned. Pro exercises you haven't finished become read-only: you
+        can see the task and the sheet, but not check an answer until you subscribe again.
+    </p>
+
+    <h2>Using Cellwise fairly</h2>
+    <p>
+        Please don't try to get around the plan limits, copy the exercises out of Cellwise to
+        publish or sell, overload or attack the service, or use it to break the law. We may suspend
+        an account that does these things, and we'll tell you why.
+    </p>
+
+    <h2>The content</h2>
+    <p>
+        The exercises, their text, the sheets and the badge art belong to {COMPANY.name}. You may
+        use them for your own learning and, on the Teams plan, with the people in your class or
+        team. Microsoft and Excel are trademarks of Microsoft Corporation.
+    </p>
+
+    <h2>Changes and availability</h2>
+    <p>
+        We add, change and retire exercises over time. A badge you've earned stays on your profile
+        even if its exercise is retired. We work to keep Cellwise available, but it may sometimes be
+        down for maintenance or because of a fault.
+    </p>
+
+    <h2>Responsibility</h2>
+    <p>
+        Cellwise is provided as it is. It teaches spreadsheet skills; it isn't financial, accounting
+        or professional advice, so check any real workbook you build. As far as the law allows, we
+        aren't liable for indirect losses, and our total liability to you is limited to what you
+        paid us in the 12 months before the claim.
+    </p>
+
+    <h2>Ending these terms</h2>
+    <p>
+        You can stop using Cellwise and delete your account at any time. If you have a subscription,
+        cancel it in the billing portal as well.
+    </p>
+
+    <h2>Changes to these terms</h2>
+    <p>
+        If we change these terms, we'll update this page and the date at the top. For changes that
+        affect what you pay or what your plan includes, we'll also tell you before they take effect.
+    </p>
+</Legal>

@@ -160,7 +160,7 @@ Return the APIs the screen workers use.`,
     })),
     finish: [{
       name: 'content-gaps',
-      prompt: `TASK: close every engine, check and format gap the unit writers reported (listed in the merge result) so all 183 launch exercises pass check:content, then mark every CONTENT surface live and run the whole suite. Read ten exercises from different units against the voice file and fix copy that drifts.`,
+      prompt: `TASK: close every engine, check and format gap the unit writers reported (listed in the merge result) so all 183 launch exercises pass check:content, then mark every CONTENT surface live and run the whole suite. Read ten exercises from different units against the voice file and fix copy that drifts. Then retire the hand-kept exercise rows in apps/site/src/content.ts: add a light subpath export to @cellwise/content (id, title, format, minutes, free per exercise, with no exercise bodies, engine or grid code) and have the site read it, so the site's unit pages always match the written units; apps/site/src/content.test.ts must keep passing.`,
     }],
   },
 

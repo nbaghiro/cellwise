@@ -5,6 +5,14 @@ import Brand from "./Brand.astro";
 
 // The slot holds the closing call to action, which sits on the same green band as the footer.
 
+// Courses in the reference's order: the learning routes first, then exam practice and keyboard.
+const ORDER = ["starter", "core", "data", "cert", "keys"];
+const rank = (id: string) => {
+    const at = ORDER.indexOf(id);
+    return at === -1 ? ORDER.length : at;
+};
+const courses = [...COURSES].sort((a, b) => rank(a.id) - rank(b.id));
+
 const columns = [
     {
         value: "product",
@@ -20,7 +28,7 @@ const columns = [
     {
         value: "courses",
         title: "Courses",
-        links: COURSES.map((course) => ({ label: course.name, href: APP.course(course.id) })),
+        links: courses.map((course) => ({ label: course.name, href: APP.course(course.id) })),
     },
     {
         value: "learn",

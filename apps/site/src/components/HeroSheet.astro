@@ -1,0 +1,320 @@
+---
+import { SITE } from "../testids";
+
+// The hero band as a faint sheet: the cell under the pointer is highlighted, a drag selects a
+// range with its count, and the headline and the line under it sit in merged cells.
+---
+
+<canvas class="hero-sheet" data-testid={SITE.heroSheet} aria-hidden="true"></canvas>
+<span class="hero-sheet-label" data-testid={SITE.heroSheetLabel} aria-hidden="true"></span>
+
+<script>
+    import { SITE } from "../testids";
+
+    const CW = 92;
+    const RH = 28;
+    const EPS = 1e-6;
+
+    interface Area {
+        c1: number;
+        c2: number;
+        r1: number;
+        r2: number;
+    }
+
+    const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const hero = byId(SITE.hero);
+    const canvas = byId(SITE.heroSheet);
+    const label = byId(SITE.heroSheetLabel);
+    const ctx = canvas instanceof HTMLCanvasElement ? canvas.getContext("2d") : null;
+
+    if (hero && canvas instanceof HTMLCanvasElement && label && ctx) {
+        const texts = [byId(SITE.headline), byId(SITE.sub)].filter(
+            (el): el is HTMLElement => el !== null,
+        );
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let gx = 0;
+        let merges: Area[] = [];
+        let pointer: { x: number; y: number } | null = null;
+        let sel: Area | null = null;
+        let dragging = false;
+        let visible = true;
+        let queued = false;
+
+        const colName = (c: number) => {
+            let s = "";
+            let n = c + 1;
+            while (n > 0) {
+                const m = (n - 1) % 26;
+                s = String.fromCharCode(65 + m) + s;
+                n = Math.floor((n - 1) / 26);
+            }
+            return s;
+        };
+        // The partial column left of the first full line is A.
+        const name = (c: number, r: number) => `${colName(c + (gx > 0 ? 1 : 0))}${String(r + 1)}`;
+
+        // Reads every rect before writing, and writes --gx on the hero only when it moves, so a
+        // relayout costs one style pass for the band rather than the whole page.
+        const layout = () => {
+            const box = canvas.getBoundingClientRect();
+            const rects = texts.map((el) => el.getBoundingClientRect());
+            const first = rects[0];
+            if (!first) return;
+            const next = (((first.left - box.left - 14) % CW) + CW) % CW;
+            if (next !== gx || !hero.style.getPropertyValue("--gx")) {
+                gx = next;
+                hero.style.setProperty("--gx", `${String(gx)}px`);
+            }
+            merges = rects.map((r) => {
+                const left = r.left - box.left;
+                const right = r.right - box.left;
+                const top = r.top - box.top;
+                const bottom = r.bottom - box.top;
+                return {
+                    c1: Math.floor((left - 14 - gx) / CW + EPS),
+                    c2: Math.floor((right + 6 - gx) / CW),
+                    r1: Math.floor(top / RH),
+                    r2: Math.floor((bottom - 2) / RH),
+                };
+            });
+        };
+
+        const size = () => {
+            dpr = Math.min(2, devicePixelRatio || 1);
+            const box = canvas.getBoundingClientRect();
+            width = box.width;
+            height = box.height;
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            layout();
+        };
+
+        const mergeAt = (c: number, r: number) =>
+            merges.find((m) => c >= m.c1 && c <= m.c2 && r >= m.r1 && r <= m.r2);
+
+        const grow = (a: Area): Area => {
+            let g = { ...a };
+            let changed = true;
+            while (changed) {
+                changed = false;
+                for (const m of merges) {
+                    if (m.c2 < g.c1 || m.c1 > g.c2 || m.r2 < g.r1 || m.r1 > g.r2) continue;
+                    const n = {
+                        c1: Math.min(g.c1, m.c1),
+                        c2: Math.max(g.c2, m.c2),
+                        r1: Math.min(g.r1, m.r1),
+                        r2: Math.max(g.r2, m.r2),
+                    };
+                    if (n.c1 !== g.c1 || n.c2 !== g.c2 || n.r1 !== g.r1 || n.r2 !== g.r2) {
+                        g = n;
+                        changed = true;
+                    }
+                }
+            }
+            return g;
+        };
+
+        const selected = (): Area | null =>
+            sel
+                ? grow({
+                      c1: Math.min(sel.c1, sel.c2),
+                      c2: Math.max(sel.c1, sel.c2),
+                      r1: Math.min(sel.r1, sel.r2),
+                      r2: Math.max(sel.r1, sel.r2),
+                  })
+                : null;
+
+        const tagOf = (a: Area) => {
+            const n = (a.c2 - a.c1 + 1) * (a.r2 - a.r1 + 1);
+            return n > 1
+                ? `${name(a.c1, a.r1)}:${name(a.c2, a.r2)}  Count ${String(n)}`
+                : name(a.c1, a.r1);
+        };
+
+        const hovered = () => {
+            if (!pointer || dragging) return null;
+            const pc = Math.floor((pointer.x - gx) / CW);
+            const pr = Math.floor(pointer.y / RH);
+            const m = mergeAt(pc, pr);
+            const area = m ?? { c1: pc, c2: pc, r1: pr, r2: pr };
+            if (area.r1 < 0 || area.c1 < -1) return null;
+            return { area, merged: m !== undefined };
+        };
+
+        const updateLabel = () => {
+            const range = selected();
+            const hover = hovered();
+            let text = "";
+            if (dragging && range) text = tagOf(range);
+            else if (hover)
+                text = hover.merged
+                    ? `${name(hover.area.c1, hover.area.r1)}, merged`
+                    : name(hover.area.c1, hover.area.r1);
+            else if (range) text = tagOf(range);
+            if (label.textContent !== text) label.textContent = text;
+        };
+
+        const rect = (a: Area) => ({
+            x: gx + a.c1 * CW,
+            y: a.r1 * RH,
+            w: (a.c2 - a.c1 + 1) * CW,
+            h: (a.r2 - a.r1 + 1) * RH,
+        });
+
+        const style = getComputedStyle(document.body);
+        const band = style.getPropertyValue("--primary").trim();
+        const ink = style.getPropertyValue("--ink").trim();
+        const draw = () => {
+            queued = false;
+            if (!visible) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+            ctx.font = "500 11px 'Roboto Mono', monospace";
+            // Merged cells hide the gridlines inside them; the outline stays an ordinary gridline.
+            for (const m of merges) {
+                const { x, y, w, h } = rect(m);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = band;
+                ctx.fillRect(x + 1, y + 1, w - 1, h - 1);
+                ctx.strokeStyle = "rgba(255,255,255,.06)";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+            }
+            const range = selected();
+            if (range) {
+                const { x, y, w, h } = rect(range);
+                ctx.fillStyle = "rgba(255,255,255,.1)";
+                ctx.fillRect(x, y, w, h);
+                ctx.globalAlpha = 0.85;
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(x + w - 4, y + h - 4, 7, 7);
+                const tag = tagOf(range);
+                const tw = ctx.measureText(tag).width + 14;
+                ctx.globalAlpha = 1;
+                ctx.fillRect(x, y - 20, tw, 18);
+                ctx.fillStyle = ink;
+                ctx.fillText(tag, x + 7, y - 7);
+            }
+            const hover = hovered();
+            if (hover) {
+                const { x, y, w, h } = rect(hover.area);
+                ctx.fillStyle = "#fde68a";
+                ctx.globalAlpha = 0.1;
+                ctx.fillRect(x, y, w, h);
+                ctx.globalAlpha = 0.55;
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(x + w - 4, y + h - 4, 7, 7);
+                ctx.fillStyle = "rgba(255,255,255,.6)";
+                const at = name(hover.area.c1, hover.area.r1);
+                if (hover.merged) ctx.fillText(`${at}, merged`, x + 4, y - 7);
+                else ctx.fillText(at, x + 6, y + h - 9);
+            }
+            ctx.globalAlpha = 1;
+        };
+
+        const redraw = () => {
+            updateLabel();
+            if (!visible || queued) return;
+            queued = true;
+            requestAnimationFrame(draw);
+        };
+
+        const relayout = () => {
+            size();
+            redraw();
+        };
+
+        const cellAt = (e: PointerEvent) => {
+            const box = canvas.getBoundingClientRect();
+            const x = e.clientX - box.left;
+            const y = e.clientY - box.top;
+            if (x < 0 || y < 0 || x > width || y > height) return null;
+            return { c: Math.floor((x - gx) / CW), r: Math.floor(y / RH) };
+        };
+
+        // Touch scrolls the page as usual; only a mouse or pen points at cells.
+        hero.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "touch" || e.button !== 0) return;
+            if (e.target instanceof Element && e.target.closest(".win, a, button")) return;
+            const cell = cellAt(e);
+            if (!cell) {
+                sel = null;
+                redraw();
+                return;
+            }
+            e.preventDefault();
+            dragging = true;
+            sel = { c1: cell.c, r1: cell.r, c2: cell.c, r2: cell.r };
+            redraw();
+        });
+        addEventListener(
+            "pointermove",
+            (e) => {
+                if (e.pointerType === "touch" || (!visible && !dragging)) return;
+                const box = canvas.getBoundingClientRect();
+                const x = e.clientX - box.left;
+                const y = e.clientY - box.top;
+                pointer = x >= 0 && y >= 0 && x <= width && y <= height ? { x, y } : null;
+                if (dragging && sel) {
+                    const cell = cellAt(e);
+                    if (cell) {
+                        sel.c2 = cell.c;
+                        sel.r2 = cell.r;
+                    }
+                }
+                redraw();
+            },
+            { passive: true },
+        );
+        addEventListener("pointerup", () => {
+            if (!dragging) return;
+            dragging = false;
+            redraw();
+        });
+
+        new IntersectionObserver(([entry]) => {
+            visible = entry?.isIntersecting ?? true;
+            if (visible) redraw();
+        }).observe(canvas);
+        const watch = new ResizeObserver(relayout);
+        watch.observe(canvas);
+        // The entrance animation moves the text while it runs; measure again once it settles.
+        for (const el of texts) {
+            watch.observe(el);
+            el.addEventListener("animationend", relayout);
+        }
+        document.fonts.ready.then(relayout).catch(() => {
+            // Fonts that fail to load leave the fallback layout, which is already measured.
+        });
+        relayout();
+    }
+</script>
+
+<style>
+    .hero-sheet {
+        position: absolute;
+        left: 0;
+        top: -64px;
+        width: 100%;
+        height: calc(100% + 64px - var(--overhang));
+        z-index: -1;
+        pointer-events: none;
+    }
+    .hero-sheet-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: pre;
+    }
+</style>

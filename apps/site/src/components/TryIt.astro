@@ -1,0 +1,340 @@
+---
+import "@cellwise/grid/grid.css";
+import "./home/embed.css";
+import { icon } from "@cellwise/brand";
+import { getUnit } from "../content";
+import { APP } from "../links";
+import { SITE } from "../testids";
+
+// The try-it exercise: a real sheet on our grid and engine, checked here in the page. It saves
+// nothing, so a reload starts it fresh. It's the first step of "Lock it with $", which Keep going
+// opens in the app.
+
+const formulas = getUnit("formulas");
+const lesson = formulas.exercises.find((e) => e.id === "formulas/lock-it-with-dollar");
+if (!lesson) throw new Error("The try-it's exercise, formulas/lock-it-with-dollar, is missing");
+const next = APP.exercise(lesson.id);
+const color = formulas.color;
+---
+
+<div class="try">
+    <div class="try-sheet" data-testid={SITE.tryGrid}>
+        <div id="trygrid" tabindex="0" role="group" aria-label="Practice sheet"></div>
+    </div>
+    <div class="try-side">
+        <span class="k">Formulas, exercise 1</span>
+        <h3>Subtotal for one row</h3>
+        <p>
+            In <code>D2</code>, multiply the price by the quantity. Type <code>=</code>, click{" "}
+            <code>B2</code>, type <code>*</code>, click <code>C2</code> and press Enter.
+        </p>
+        <div
+            class="try-status"
+            data-testid={SITE.tryStatus}
+            data-next={next}
+            data-color={color}
+            aria-live="polite"
+        >
+            <Fragment set:html={icon("scan-eye", { size: "20px" })} />
+            <span>
+                D2 is empty. Select it and type <code>=</code> to start a formula.
+            </span>
+        </div>
+    </div>
+</div>
+
+<script>
+    import { icon } from "@cellwise/brand";
+    import type { CellFormat, MemoryWorkbookInit } from "@cellwise/grid/model";
+    import { SITE } from "../testids";
+    import { postmark } from "./home/badge";
+    import { embed, loadSheet, whenNear } from "./home/embed";
+
+    const host = document.getElementById("trygrid");
+    const status = document.querySelector<HTMLElement>(`[data-testid="${SITE.tryStatus}"]`);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const S = "Sheet1";
+    const money: CellFormat = { number: "currency" };
+    const cells: Record<string, string> = {
+        A1: "Item",
+        B1: "Price",
+        C1: "Qty",
+        D1: "Subtotal",
+        A2: "Notebook",
+        B2: "4.5",
+        C2: "12",
+        A3: "Pens",
+        B3: "1.2",
+        C3: "40",
+        A4: "Stapler",
+        B4: "8",
+        C4: "3",
+        A5: "Folders",
+        B5: "2.75",
+        C5: "20",
+    };
+    const formats = { B2: money, B3: money, B4: money, B5: money, D2: money };
+    const init = (extra: Record<string, string> = {}): MemoryWorkbookInit => ({
+        sheets: [{ name: S, cells: { ...cells, ...extra }, formats }],
+    });
+    const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+    function burst(el: Element): void {
+        const r = el.getBoundingClientRect();
+        const colours = ["--ref1", "--ref2", "--ref3", "--ref4", "--ref5", "--hi"];
+        for (let i = 0; i < 26; i++) {
+            const d = document.createElement("i");
+            d.className = "burst";
+            const a = Math.random() * Math.PI * 2;
+            const dist = 60 + Math.random() * 120;
+            d.style.cssText = `left:${String(r.left + r.width / 2)}px;top:${String(r.top + r.height / 2)}px;background:var(${colours[i % colours.length] ?? "--hi"});--dx:${String(Math.cos(a) * dist)}px;--dy:${String(Math.sin(a) * dist - 40)}px`;
+            document.body.append(d);
+            setTimeout(() => {
+                d.remove();
+            }, 950);
+        }
+    }
+
+    let started = false;
+    async function start(host: HTMLElement, status: HTMLElement): Promise<void> {
+        if (started) return;
+        started = true;
+        const [{ Grid }, { EngineWorkbook, isError }] = await loadSheet();
+        const { parse } = await import("@cellwise/engine");
+        const focused = document.activeElement === host;
+        host.removeAttribute("tabindex");
+        host.removeAttribute("aria-label");
+        host.removeAttribute("role");
+        const book = new EngineWorkbook(init());
+        const grid = new Grid(host, {
+            workbook: book,
+            rows: 7,
+            cols: 5,
+            pad: false,
+            fill: false,
+            headers: ["A1:D1"],
+            widths: { A: 140, B: 110, C: 80, D: 130, E: 90 },
+            start: "D2",
+        });
+        embed(host, grid);
+        // Tab lands on the sheet itself, so arrows and typing work from the keyboard alone.
+        host.querySelector(`[data-testid="grid-name-box"]`)?.setAttribute("tabindex", "-1");
+        if (focused) grid.focus();
+        grid.mark("D2", "target");
+        const next = status.dataset["next"] ?? "";
+        let done = false;
+
+        const check = (): [string, boolean] => {
+            const raw = book.getInput(S, "D2").trim();
+            if (!raw)
+                return [
+                    "D2 is empty. Select it and type <code>=</code> to start a formula.",
+                    false,
+                ];
+            const shown = esc(book.display(S, "D2"));
+            if (!raw.startsWith("=")) {
+                if (typeof book.getValue(S, "D2") === "number")
+                    return [
+                        "That's a typed number. If the price changes it won't follow. Write a formula that reads B2 and C2.",
+                        false,
+                    ];
+                return [
+                    `D2 holds the text ${esc(JSON.stringify(raw))}. Start with <code>=</code> so it's read as a formula, then multiply B2 by C2.`,
+                    false,
+                ];
+            }
+            try {
+                parse(raw.slice(1));
+            } catch {
+                return [
+                    `The formula in D2 isn't finished. Add the cell after the last operator, such as <code>=B2*C2</code>.`,
+                    false,
+                ];
+            }
+            const value = book.getValue(S, "D2");
+            if (isError(value)) {
+                if (value.code === "#NAME?")
+                    return [
+                        "D2 shows #NAME?: a word in the formula isn't a cell or a function. Use the cells B2 and C2.",
+                        false,
+                    ];
+                return [
+                    `D2 shows ${value.code}. Multiply the price in B2 by the quantity in C2.`,
+                    false,
+                ];
+            }
+            const changed = new EngineWorkbook(init({ B2: "7", D2: raw }));
+            if (value === 54 && changed.getValue(S, "D2") === 84)
+                return ["Right: $54.00. Change the price in B2 and D2 follows it.", true];
+            return [`D2 shows ${shown}. Multiply the price in B2 by the quantity in C2.`, false];
+        };
+
+        const show = ([msg, ok]: [string, boolean]) => {
+            status.classList.toggle("ok", ok);
+            if (ok) {
+                const badge = postmark({
+                    icon: "lock",
+                    color: status.dataset["color"] ?? "",
+                    size: 54,
+                });
+                const lead = msg.split(". ")[0] ?? msg;
+                status.innerHTML = `<span class="stampin">${badge}</span><span><b>${lead}.</b> In the app, this badge would be yours. <a href="${next}" data-testid="${SITE.tryContinue}">Keep going</a></span>`;
+                const art = status.querySelector(".stampin");
+                if (art && !still)
+                    setTimeout(() => {
+                        burst(art);
+                    }, 150);
+            } else {
+                status.innerHTML = `${icon("scan-eye", { size: "20px" })}<span>${msg}</span>`;
+            }
+        };
+
+        show(check());
+        grid.on((event) => {
+            if (event.type !== "change" || done) return;
+            const result = check();
+            if (result[1]) {
+                done = true;
+                grid.mark("D2", "ok");
+            }
+            show(result);
+        });
+    }
+
+    if (host && status) {
+        const go = () => {
+            start(host, status).catch(() => {
+                started = false;
+            });
+        };
+        whenNear(host, go);
+        host.addEventListener("focus", go, { once: true });
+    }
+</script>
+
+<style>
+    .try {
+        margin-top: 52px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        border-radius: var(--r-lg);
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+    }
+    .try-sheet {
+        padding: 28px;
+        border-right: 1px solid var(--grid);
+        background: var(--band);
+        min-width: 0;
+    }
+    .try-side {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .k {
+        font: 500 12.5px var(--fm);
+        color: var(--ink3);
+    }
+    h3 {
+        font-size: 26px;
+    }
+    p {
+        margin: 0;
+        color: var(--ink2);
+        font-size: 15.5px;
+    }
+    code,
+    .try-status :global(code) {
+        font: 13px var(--fm);
+        background: var(--head);
+        border: 1px solid var(--grid);
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+    .try-status {
+        margin-top: auto;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px;
+        border-radius: var(--r);
+        border: 1px solid var(--grid);
+        background: var(--band);
+        font-size: 14.5px;
+        color: var(--ink2);
+        min-height: 76px;
+    }
+    .try-status > :global(svg) {
+        color: var(--ink3);
+        flex: none;
+    }
+    .try-status.ok {
+        background: var(--good-bg);
+        border-color: transparent;
+        color: var(--good);
+    }
+    .try-status :global(a) {
+        color: var(--primary);
+        font-weight: 700;
+    }
+    .try-status :global(.stampin) {
+        flex: none;
+        line-height: 0;
+        animation: stampin 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    @keyframes stampin {
+        from {
+            transform: scale(1.8) rotate(-12deg);
+            opacity: 0;
+        }
+    }
+    #trygrid:not(.cw-grid) {
+        height: 300px;
+        border: 1px solid var(--rule);
+        border-radius: var(--r);
+        background: var(--panel);
+    }
+    #trygrid :global([data-addr="D2"][data-state="target"]) {
+        outline: 2px dashed var(--cursor);
+        outline-offset: -4px;
+        background: color-mix(in srgb, var(--hi) 45%, var(--panel));
+    }
+    :global(.burst) {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        pointer-events: none;
+        z-index: 100;
+        border-radius: 2px;
+        animation: burst 0.9s ease-out forwards;
+    }
+    @keyframes burst {
+        to {
+            transform: translate(var(--dx), var(--dy)) rotate(260deg);
+            opacity: 0;
+        }
+    }
+    @media (max-width: 1000px) {
+        .try {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .try-sheet {
+            border-right: 0;
+            border-bottom: 1px solid var(--grid);
+            overflow-x: auto;
+            padding: 16px;
+        }
+        .try-side {
+            padding: 20px 16px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .try-status :global(.stampin) {
+            animation: none;
+        }
+    }
+</style>

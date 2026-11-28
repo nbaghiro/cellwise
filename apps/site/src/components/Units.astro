@@ -1,0 +1,75 @@
+---
+import { ATTR, SITE } from "../testids";
+import { unitStamp } from "./home/badge";
+import { UNITS } from "../content";
+
+// One row per launch unit, each opening the unit's page on the site.
+---
+
+<div class="ulist">
+    {UNITS.map((u) => (
+        <a
+            class="urow"
+            href={`/units/${u.slug}`}
+            data-testid={SITE.unitRow}
+            {...{ [ATTR.unit]: u.slug }}
+        >
+            <span class="art" set:html={unitStamp({ icon: u.icon, color: u.color, size: 40 })} />
+            <span>
+                <b>{u.name}</b>
+                <small>{u.summary}</small>
+            </span>
+            <em>
+                {u.exercises.length} exercises
+                <br />
+                {u.minutes} min
+            </em>
+        </a>
+    ))}
+</div>
+
+<style>
+    .ulist {
+        margin-top: 52px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 48px;
+        border-top: 1px solid var(--rule);
+    }
+    .urow {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+        padding: 16px 6px;
+        border-bottom: 1px solid var(--grid);
+        transition: background 0.15s;
+    }
+    .urow:hover {
+        background: var(--band);
+    }
+    .art {
+        line-height: 0;
+    }
+    b {
+        font: 700 16.5px var(--fd);
+        letter-spacing: -0.01em;
+        display: block;
+    }
+    small {
+        display: block;
+        color: var(--ink2);
+        font-size: 14px;
+    }
+    em {
+        font: normal 12.5px var(--fm);
+        color: var(--ink3);
+        text-align: right;
+        white-space: nowrap;
+    }
+    @media (max-width: 1000px) {
+        .ulist {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

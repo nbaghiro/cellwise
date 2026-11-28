@@ -4,7 +4,7 @@
         "build": {
             "dependsOn": ["^build"],
             "outputs": ["dist/**"],
-            "env": ["SITE_URL", "WEB_URL", "VITE_*"]
+            "env": ["SITE_URL", "SITE_INDEXABLE", "WEB_URL", "VITE_*"]
         },
         "typecheck": {
             "dependsOn": ["^typecheck"]
@@ -20,6 +20,7 @@
                 "SENTRY_DSN",
                 "SENTRY_ENVIRONMENT",
                 "SITE_URL",
+                "SITE_INDEXABLE",
                 "WEB_URL",
                 "CELLWISE_*"
             ]

@@ -65,8 +65,9 @@ surface("SITE-PHONE", () => {
             await expect(still.first()).toHaveAttribute("alt", /\S/);
             return;
         }
-        const frame = await box(preview.locator("iframe"));
-        const parent = await box(preview.locator("iframe").locator("xpath=.."));
+        const scaled = tid(preview, SITE.previewFrame);
+        const frame = await box(scaled.locator(":scope > *").first());
+        const parent = await box(scaled);
         expect(Math.abs(frame.width - parent.width)).toBeLessThanOrEqual(1);
         expect(frame.height).toBeGreaterThan(120);
     });

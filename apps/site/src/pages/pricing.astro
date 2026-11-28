@@ -1,0 +1,89 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Faq from "../components/shared/Faq.astro";
+import Plans from "../components/shared/Plans.astro";
+import { PAGE_PLANS, PAGE_QUESTIONS } from "../components/shared/plans";
+import Base from "../layouts/Base.astro";
+import { SITE } from "../testids";
+---
+
+<Base
+    title="Pricing · Cellwise"
+    description="Cellwise is free for the Excel starter course and the first exercise of every unit. Pro opens every exercise for $9 a month billed yearly, with a 14-day free trial."
+    image="/og/pricing.png"
+>
+    <Nav />
+    <main class="wrap pricing" id="main" data-testid={SITE.pricing}>
+        <header class="head">
+            <h1>Pricing</h1>
+            <p>
+                Every plan opens every exercise it includes from the start. There are no paths to
+                unlock.
+            </p>
+            <Plans plans={PAGE_PLANS} intervals />
+        </header>
+        <section class="questions" aria-labelledby="questions">
+            <h2 id="questions">Questions</h2>
+            <Faq questions={PAGE_QUESTIONS} testid={SITE.faq} />
+        </section>
+    </main>
+    <Footer />
+</Base>
+
+<style>
+    .pricing {
+        padding-top: 120px;
+    }
+    .head {
+        text-align: center;
+    }
+    .head > h1,
+    .head > p {
+        max-width: 720px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    h1 {
+        font-size: 50px;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+    }
+    .head > p {
+        margin-top: 16px;
+        margin-bottom: 0;
+        font-size: 18px;
+        color: var(--ink2);
+    }
+    .head :global(.plans) {
+        text-align: left;
+        margin-top: 40px;
+    }
+    .questions {
+        padding-top: 120px;
+    }
+    h2 {
+        max-width: 800px;
+        margin: 0 auto;
+        font-size: 34px;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+    }
+    .questions :global(.faq) {
+        margin-top: 28px;
+    }
+    @media (max-width: 1000px) {
+        .pricing {
+            padding-top: 72px;
+        }
+        h1 {
+            font-size: 34px;
+        }
+        .questions {
+            padding-top: 80px;
+        }
+        h2 {
+            font-size: 28px;
+        }
+    }
+</style>

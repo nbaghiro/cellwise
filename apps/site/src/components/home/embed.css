@@ -1,0 +1,12 @@
+/* The home page's small sheets, sized like the reference's kit.css rather than the app's grid. */
+.cw-embed.cw-grid {
+    box-shadow: none;
+}
+.cw-embed .cw-table td {
+    height: 28px;
+    font-size: 13px;
+}
+.cw-embed .cw-rangebtn,
+.cw-embed .cw-calc {
+    display: none;
+}
