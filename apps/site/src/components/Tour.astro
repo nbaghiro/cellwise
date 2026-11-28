@@ -1,0 +1,1276 @@
+---
+import "@cellwise/grid/grid.css";
+import { icon, mark } from "@cellwise/brand";
+import type { IconName } from "@cellwise/brand";
+import { postmark, unitStamp } from "./home/badge";
+import { EARNED, stampDate, TOTAL_EXERCISES, UNITS, unitBySlug } from "./home/catalog";
+
+// The app preview in the home page's window: library, a unit, an exercise solved in a real sheet
+// on our grid and engine, then badges, looping. Drawn at 1440 by 864 and scaled by Preview; it
+// takes no input. Each stage posts { cwTour: stage } on the window: 0 library, 1 unit, 2 exercise,
+// 3 badges.
+
+const today = new Date();
+const unit = unitBySlug("everyday-functions");
+const unitNo = UNITS.indexOf(unit) + 1;
+const COURSES = 5;
+const totalBadges = TOTAL_EXERCISES + UNITS.length + COURSES;
+
+interface Row {
+    title: string;
+    desc: string;
+    icon: IconName;
+    format: string;
+    level: string;
+    mins: number;
+    done?: number;
+}
+
+const rows: Row[] = [
+    {
+        title: "SUM, AVERAGE, COUNT",
+        desc: "The three you'll use every day.",
+        icon: "sigma",
+        format: "Guided build",
+        level: "Starter",
+        mins: 6,
+        done: 4,
+    },
+    {
+        title: "COUNTA and COUNTBLANK",
+        desc: "Count what's filled in and what's missing.",
+        icon: "hash",
+        format: "Guided build",
+        level: "Starter",
+        mins: 5,
+    },
+    {
+        title: "MIN, MAX, LARGE",
+        desc: "Find the top and bottom values.",
+        icon: "arrow-up-down",
+        format: "Guided build",
+        level: "Starter",
+        mins: 8,
+    },
+    {
+        title: "Rounding",
+        desc: "ROUND, ROUNDUP and when rounding hides money.",
+        icon: "target",
+        format: "Explore",
+        level: "Starter",
+        mins: 6,
+        done: 9,
+    },
+    {
+        title: "IF",
+        desc: "Return one value or another.",
+        icon: "split",
+        format: "Formula challenge",
+        level: "Core",
+        mins: 7,
+    },
+    {
+        title: "AND, OR, NOT",
+        desc: "Combine tests in one formula.",
+        icon: "toggle-left",
+        format: "Formula challenge",
+        level: "Core",
+        mins: 6,
+    },
+    {
+        title: "IFS and SWITCH",
+        desc: "Many outcomes without nesting.",
+        icon: "list-tree",
+        format: "Assemble",
+        level: "Core",
+        mins: 7,
+    },
+    {
+        title: "SUMIFS",
+        desc: "Add the rows that meet several conditions.",
+        icon: "square-sigma",
+        format: "Formula challenge",
+        level: "Core",
+        mins: 7,
+    },
+    {
+        title: "COUNTIFS",
+        desc: "Count the rows that meet several conditions.",
+        icon: "list-ordered",
+        format: "Formula challenge",
+        level: "Stretch",
+        mins: 6,
+    },
+    {
+        title: "AVERAGEIFS, MAXIFS, MINIFS",
+        desc: "Averages and extremes by group.",
+        icon: "gauge",
+        format: "Formula challenge",
+        level: "Stretch",
+        mins: 8,
+    },
+];
+const sumifs = rows[7];
+
+const recent = EARNED.filter((e) => e.title !== "SUMIFS").map((e) => {
+    const u = unitBySlug(e.unit);
+    return { ...e, color: u.color, unitName: u.name };
+});
+const libraryUnits = UNITS.slice(0, 12);
+const progress = [14, 7, 2, 3, 9, 3, 1, 0, 4, 2, 1, 1];
+
+const ic = (name: IconName, size = "16px") => icon(name, { size });
+---
+
+<div class="app" id="tour" inert aria-hidden="true">
+    <header class="bar">
+        <span class="brand">
+            <Fragment set:html={mark({ size: "24px" })} />
+            Cellwise
+        </span>
+        <div class="fbar">
+            <span class="nb" id="tour-nb">
+                Library!A1
+            </span>
+            <span class="fx">fx</span>
+            <span class="ft" id="tour-ft">
+                =COUNTA(exercises) {TOTAL_EXERCISES}
+            </span>
+        </div>
+        <span class="count">
+            <Fragment set:html={ic("award", "18px")} />
+            <b id="tour-count">30</b> badges
+        </span>
+        <span class="me">
+            <i>JL</i>Learner
+            <Fragment set:html={ic("chevron-down", "14px")} />
+        </span>
+    </header>
+    <nav class="rail">
+        <span class="on" data-rail="library">
+            <Fragment set:html={ic("library", "20px")} />
+            Library
+        </span>
+        <span data-rail="badges">
+            <Fragment set:html={ic("award", "20px")} />
+            Badges
+        </span>
+        <span>
+            <Fragment set:html={ic("book-open", "20px")} />
+            Reference
+        </span>
+    </nav>
+
+    <section class="screen on" data-screen="library">
+        <div class="main">
+            <div class="h1">Library</div>
+            <p class="lede">
+                {COURSES} courses, {UNITS.length} units and {TOTAL_EXERCISES} exercises. Everything
+                is open, so start wherever you like. Each exercise you finish earns its badge.
+            </p>
+            <div class="h2">All units</div>
+            <div class="units">
+                {libraryUnits.map((u, i) => (
+                    <div class="ucard" data-unit={u.slug}>
+                        <Fragment
+                            set:html={unitStamp({ icon: u.icon, color: u.color, size: 40 })}
+                        />
+                        <b>{u.name}</b>
+                        <small>
+                            {u.exercises} exercises, {u.minutes} min
+                        </small>
+                        <span class="meter">
+                            <i
+                                style={`width:${String((100 * (progress[i] ?? 0)) / u.exercises)}%;background:${u.color}`}
+                            />
+                        </span>
+                        <em>
+                            {progress[i]}/{u.exercises}
+                        </em>
+                    </div>
+                ))}
+            </div>
+        </div>
+        <aside class="side">
+            <div class="panel">
+                <div class="h3">Continue</div>
+                {[
+                    ["Lock it with $", "Formulas, 5 min", "lock"],
+                    ["FILTER", "Dynamic arrays, 7 min", "filter"],
+                    ["TEXTSPLIT", "Text, 6 min", "type"],
+                ].map(([t, s, i]) => (
+                    <div class="cont">
+                        <span class="ring">
+                            <Fragment set:html={ic(i as IconName, "14px")} />
+                        </span>
+                        <span>
+                            <b>{t}</b>
+                            <small>{s}</small>
+                        </span>
+                        <Fragment set:html={ic("play", "16px")} />
+                    </div>
+                ))}
+            </div>
+            <div class="panel">
+                <div class="h3">Your badges</div>
+                <p class="big">
+                    <b>30</b> of {totalBadges}
+                </p>
+                <div class="row">
+                    {recent.map((e) => (
+                        <Fragment set:html={postmark({ icon: e.icon, color: e.color, size: 30 })} />
+                    ))}
+                </div>
+                <small>Latest: {recent[0]?.title}, today</small>
+            </div>
+        </aside>
+    </section>
+
+    <section class="screen" data-screen="unit">
+        <div class="main">
+            <span class="crumb">
+                <Fragment set:html={ic("arrow-left", "14px")} />
+                Library
+            </span>
+            <div class="uhead">
+                <Fragment set:html={unitStamp({ icon: unit.icon, color: unit.color, size: 56 })} />
+                <div>
+                    <span class="k">
+                        Unit {unitNo} of {UNITS.length}
+                    </span>
+                    <div class="h1">{unit.name}</div>
+                    <p>{unit.blurb}</p>
+                </div>
+            </div>
+            <table class="ex">
+                <thead>
+                    <tr>
+                        <th>Exercise</th>
+                        <th>Format</th>
+                        <th>Level</th>
+                        <th>Time</th>
+                        <th>Badge</th>
+                        <th />
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((r) => (
+                        <tr data-ex={r.title}>
+                            <td>
+                                <span class="exn">
+                                    {r.done === undefined ? (
+                                        <span class="ring">
+                                            <Fragment set:html={ic(r.icon, "13px")} />
+                                        </span>
+                                    ) : (
+                                        <Fragment
+                                            set:html={postmark({
+                                                icon: r.icon,
+                                                color: unit.color,
+                                                size: 28,
+                                            })}
+                                        />
+                                    )}
+                                    <span>
+                                        <b>{r.title}</b>
+                                        <small>{r.desc}</small>
+                                    </span>
+                                </span>
+                            </td>
+                            <td class="dim">{r.format}</td>
+                            <td class="dim">{r.level}</td>
+                            <td class="mono">{r.mins} min</td>
+                            <td class={r.done === undefined ? "dim" : "good"}>
+                                {r.done === undefined
+                                    ? "Not yet"
+                                    : stampDate(today, r.done).replace(/ \d{4}$/, "")}
+                            </td>
+                            <td>
+                                {r.done === undefined ? (
+                                    <span class="go">
+                                        <Fragment set:html={ic("play", "12px")} />
+                                        Start
+                                    </span>
+                                ) : (
+                                    <span class="again">
+                                        <Fragment set:html={ic("rotate-ccw", "12px")} />
+                                        Do again
+                                    </span>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        <aside class="side">
+            <div class="panel">
+                <div class="h3">Unit badge</div>
+                <div class="ub">
+                    <Fragment
+                        set:html={unitStamp({ icon: unit.icon, color: unit.color, size: 44 })}
+                    />
+                    <span>
+                        <b class="mono">2 of {unit.exercises}</b>
+                        <small>{unit.exercises - 2} exercises to go, in any order.</small>
+                    </span>
+                </div>
+                <div class="cells">
+                    {Array.from({ length: unit.exercises }, (_, i) => (
+                        <i class:list={{ on: i === 0 || i === 3 }} style={`--uc:${unit.color}`} />
+                    ))}
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <section class="screen" data-screen="exercise">
+        <div class="strip">
+            <Fragment set:html={ic("x", "20px")} />
+            <span>
+                <b>{sumifs?.title}</b> {unit.name}, exercise 8
+            </span>
+            <span class="track">
+                <i id="tour-track" />
+            </span>
+            <span class="earn">
+                <span class="ring">
+                    <Fragment set:html={ic("square-sigma", "12px")} />
+                </span>
+                Finish to earn this badge
+            </span>
+        </div>
+        <div class="task">
+            <span class="k">Formula challenge</span>
+            <div class="h2">North region revenue</div>
+            <p>
+                In <code>E2</code>, write a formula for the total revenue of the North region.
+            </p>
+            <div class="how">
+                <b>How it's checked</b>
+                <ul>
+                    <li>Any formula that gets the right answer passes.</li>
+                    <li>
+                        Your formula runs again with changed inputs, so a typed number doesn't pass.
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="sheet">
+            <div id="tour-grid"></div>
+        </div>
+        <div class="foot" id="tour-foot">
+            <span class="msg">
+                <Fragment set:html={ic("scan-eye", "22px")} />
+                <span>
+                    <b>Write a formula in E2.</b>It's checked when you press Enter.
+                </span>
+            </span>
+            <span class="msg ok">
+                <Fragment set:html={ic("circle-check", "26px")} />
+                <span>
+                    <b>Solved, and it holds up with changed inputs.</b>The badge is yours.
+                </span>
+            </span>
+            <span class="cta">Continue</span>
+        </div>
+    </section>
+
+    <section class="screen" data-screen="badges">
+        <div class="main wide">
+            <div class="h1">Badges</div>
+            <p class="lede">
+                <b id="tour-earned">30</b> of {totalBadges} earned. Each one is dated the day you
+                earned it.
+            </p>
+            <div class="h2">Latest</div>
+            <div class="stamps">
+                <figure class="fresh">
+                    <Fragment
+                        set:html={postmark({
+                            icon: "square-sigma",
+                            color: unit.color,
+                            size: 128,
+                            unit: unit.name,
+                            date: stampDate(today, 0),
+                        })}
+                    />
+                    <figcaption>
+                        SUMIFS<small>Just now</small>
+                    </figcaption>
+                </figure>
+                {recent.map((e) => (
+                    <figure>
+                        <Fragment
+                            set:html={postmark({
+                                icon: e.icon,
+                                color: e.color,
+                                size: 128,
+                                unit: e.unitName,
+                                date: stampDate(today, e.ago),
+                            })}
+                        />
+                        <figcaption>
+                            {e.title}
+                            <small>
+                                {e.ago === 0
+                                    ? "Today"
+                                    : e.ago === 1
+                                      ? "Yesterday"
+                                      : stampDate(today, e.ago)}
+                            </small>
+                        </figcaption>
+                    </figure>
+                ))}
+            </div>
+            <div class="h2">Units</div>
+            <div class="ustamps">
+                {UNITS.slice(0, 8).map((u, i) => (
+                    <span class:list={{ off: i > 0 }}>
+                        <Fragment
+                            set:html={unitStamp({
+                                icon: u.icon,
+                                color: i > 0 ? "var(--ink3)" : u.color,
+                                size: 64,
+                            })}
+                        />
+                        <small>{u.name}</small>
+                    </span>
+                ))}
+            </div>
+        </div>
+    </section>
+
+    <div class="cursor" id="tour-cursor" aria-hidden="true">
+        <i></i>
+        <svg viewBox="0 0 24 24" width="22" height="22">
+            <path
+                d="M4 2l15 9.5-6.6 1.3 3.9 7.6-2.8 1.4-3.9-7.6L4 18.6z"
+                fill="#fff"
+                stroke="#111"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+            ></path>
+        </svg>
+    </div>
+</div>
+
+<script>
+    import { Grid } from "@cellwise/grid";
+    import { EngineWorkbook } from "@cellwise/grid/model";
+    import type { CellFormat } from "@cellwise/grid/model";
+
+    const ANSWER = '=SUMIF(A2:A8,"North",C2:C8)';
+    const DATA: Record<string, string> = {
+        A1: "Region",
+        B1: "Rep",
+        C1: "Revenue",
+        E1: "North total",
+        A2: "North",
+        B2: "Ana",
+        C2: "1200",
+        A3: "South",
+        B3: "Ben",
+        C3: "950",
+        A4: "North",
+        B4: "Chen",
+        C4: "780",
+        A5: "East",
+        B5: "Dee",
+        C5: "1430",
+        A6: "North",
+        B6: "Eli",
+        C6: "610",
+        A7: "West",
+        B7: "Fay",
+        C7: "1105",
+        A8: "South",
+        B8: "Gus",
+        C8: "870",
+    };
+    const money: CellFormat = { number: "currency" };
+    const formats: Record<string, CellFormat> = { E2: money };
+    for (let r = 2; r <= 8; r++) formats[`C${String(r)}`] = money;
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.getElementById("tour") ?? document.body;
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    // Runs only while the window is on screen.
+    let visible = true;
+    new IntersectionObserver(([entry]) => {
+        visible = entry?.isIntersecting ?? true;
+    }).observe(root);
+    const onScreen = async () => {
+        while (!visible) await sleep(500);
+    };
+    const post = (stage: number) => {
+        postMessage({ cwTour: stage }, location.origin);
+    };
+
+    const cursor = $("#tour-cursor");
+    const place = (x: number, y: number, instant = false) => {
+        if (!cursor) return;
+        if (instant) cursor.style.transition = "none";
+        cursor.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
+        if (instant) {
+            cursor.getBoundingClientRect();
+            cursor.style.transition = "";
+        }
+    };
+    const moveTo = async (el: Element | null, dx = 0.5, dy = 0.5, ms = 850) => {
+        if (!el) return;
+        // The preview is scaled to its window; the cursor moves in the unscaled 1440 by 864 space.
+        const r = el.getBoundingClientRect();
+        const box = root.getBoundingClientRect();
+        const k = box.width / 1440 || 1;
+        place((r.left - box.left + r.width * dx) / k, (r.top - box.top + r.height * dy) / k);
+        await sleep(ms);
+    };
+    const click = async (el: Element | null, dx?: number, dy?: number) => {
+        await moveTo(el, dx, dy);
+        cursor?.classList.remove("click");
+        cursor?.getBoundingClientRect();
+        cursor?.classList.add("click");
+        await sleep(180);
+    };
+
+    const show = (name: string) => {
+        for (const s of root.querySelectorAll<HTMLElement>(".screen"))
+            s.classList.toggle("on", s.dataset["screen"] === name);
+        for (const r of root.querySelectorAll<HTMLElement>("[data-rail]"))
+            r.classList.toggle(
+                "on",
+                r.dataset["rail"] === (name === "badges" ? "badges" : "library"),
+            );
+    };
+    const bar = (nb: string, ft: string) => {
+        const n = $("#tour-nb");
+        const f = $("#tour-ft");
+        if (n) n.textContent = nb;
+        if (f) f.textContent = ft;
+    };
+    const setCount = (n: number) => {
+        for (const id of ["#tour-count", "#tour-earned"]) {
+            const el = $(id);
+            if (el) el.textContent = String(n);
+        }
+    };
+
+    const libraryFormula = $("#tour-ft")?.textContent ?? "";
+    let grid: Grid | null = null;
+    let book: EngineWorkbook | null = null;
+    const host = $("#tour-grid");
+
+    const resetSheet = () => {
+        grid?.destroy();
+        if (!host) return;
+        book = new EngineWorkbook({ sheets: [{ name: "Sheet1", cells: DATA, formats }] });
+        grid = new Grid(host, {
+            workbook: book,
+            rows: 10,
+            cols: 12,
+            pad: false,
+            fill: false,
+            formulaBar: true,
+            statusBar: false,
+            headers: ["A1:C1", "E1"],
+            widths: { A: 110, B: 90, C: 120, D: 40, E: 150 },
+            start: "E3",
+        });
+        grid.mark("E2", "target");
+        $("#tour-foot")?.classList.remove("good");
+        const track = $("#tour-track");
+        if (track) track.style.width = "48%";
+    };
+
+    // The answer is re-run with other inputs on a second workbook, as the app's check does.
+    const passes = (): boolean => {
+        if (!book) return false;
+        const value = book.getValue("Sheet1", "E2");
+        const changed = { ...DATA, C2: "1000", C6: "700", E2: ANSWER };
+        const other = new EngineWorkbook({ sheets: [{ name: "Sheet1", cells: changed }] });
+        return value === 2590 && other.getValue("Sheet1", "E2") === 2480;
+    };
+
+    const typeAnswer = async () => {
+        const cell = host?.querySelector<HTMLElement>('[data-addr="E2"]');
+        const formula = host?.querySelector<HTMLElement>('[data-testid="grid-formula-input"]');
+        const body = host?.querySelector<HTMLElement>(".cw-body");
+        if (!cell || !body) return;
+        const editor = document.createElement("span");
+        editor.className = "tour-editor";
+        editor.style.left = `${String(cell.offsetLeft)}px`;
+        editor.style.top = `${String(cell.offsetTop)}px`;
+        editor.style.minWidth = `${String(cell.offsetWidth + 1)}px`;
+        editor.style.height = `${String(cell.offsetHeight + 1)}px`;
+        body.append(editor);
+        let text = "";
+        for (const ch of ANSWER) {
+            text += ch;
+            editor.textContent = text;
+            if (formula) formula.textContent = text;
+            await sleep(ch === "=" ? 260 : 70);
+        }
+        await sleep(420);
+        editor.remove();
+        book?.setInput("Sheet1", "E2", ANSWER);
+        grid?.select("E2");
+    };
+
+    const loop = async () => {
+        setCount(30);
+        resetSheet();
+        post(0);
+        show("library");
+        bar("Library!A1", libraryFormula);
+        await sleep(900);
+        await moveTo($('[data-unit="formulas"]'), 0.4, 0.4);
+        await moveTo($('[data-unit="lookups"]'), 0.5, 0.45, 600);
+        await click($('[data-unit="everyday-functions"]'), 0.3, 0.3);
+
+        post(1);
+        show("unit");
+        bar("Functions!A1", "=COUNTIF(badges, TRUE) 2");
+        await sleep(900);
+        await moveTo($('[data-ex="IFS and SWITCH"]'), 0.3, 0.5, 600);
+        await click($('[data-ex="SUMIFS"] .go'));
+
+        post(2);
+        show("exercise");
+        bar("SUMIFS!E2", "E2");
+        await sleep(1100);
+        await click(host?.querySelector('[data-addr="E2"]') ?? null);
+        grid?.select("E2");
+        await sleep(300);
+        await typeAnswer();
+        await sleep(500);
+        if (passes()) {
+            grid?.mark("E2", "ok");
+            $("#tour-foot")?.classList.add("good");
+            const track = $("#tour-track");
+            if (track) track.style.width = "100%";
+        }
+        await moveTo($("#tour-foot .cta"), 0.5, 0.5, 1600);
+        await click($("#tour-foot .cta"));
+
+        post(3);
+        setCount(31);
+        show("badges");
+        bar("Badges!A1", "=COUNTIF(badges, TRUE) 31");
+        const fresh = $(".fresh");
+        fresh?.classList.remove("stamp");
+        fresh?.getBoundingClientRect();
+        fresh?.classList.add("stamp");
+        await moveTo(fresh, 0.5, 0.4, 1400);
+        await moveTo($(".ustamps span"), 0.5, 0.4, 1600);
+        await sleep(900);
+    };
+
+    const run = async () => {
+        place(864, 600, true);
+        for (;;) {
+            await onScreen();
+            await loop();
+            await sleep(400);
+        }
+    };
+
+    if (still) {
+        resetSheet();
+        post(0);
+        cursor?.remove();
+    } else {
+        setTimeout(() => {
+            run().catch(() => {
+                // The preview is decorative; if it stops, the window shows the screen it reached.
+            });
+        }, 300);
+    }
+</script>
+
+<style>
+    .app {
+        position: relative;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.6;
+        text-align: left;
+        cursor: default;
+        width: 1440px;
+        height: 864px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        grid-template-rows: 62px 1fr;
+        font-size: 15px;
+    }
+    .bar {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 24px 0 18px;
+        border-bottom: 1px solid var(--rule);
+        background: var(--paper);
+    }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 800 19px var(--fd);
+        letter-spacing: -0.02em;
+        margin-right: 6px;
+    }
+    .fbar {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid var(--rule);
+        border-radius: var(--r);
+        background: var(--panel);
+        font: 13px var(--fm);
+        height: 30px;
+        width: 384px;
+    }
+    .fbar > span {
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+    }
+    .nb {
+        width: 96px;
+        border-right: 1px solid var(--grid);
+    }
+    .fx {
+        font:
+            italic 13px Georgia,
+            serif;
+        color: var(--ink3);
+        border-right: 1px solid var(--grid);
+    }
+    .ft {
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .count {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+    }
+    .count b {
+        font-weight: 700;
+    }
+    .me {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 600;
+        margin-left: 18px;
+    }
+    .me i {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--primary);
+        color: #fff;
+        font: normal 700 12px var(--fu);
+    }
+    .rail {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 6px;
+        border-right: 1px solid var(--grid);
+        background: var(--paper);
+    }
+    .rail span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 0;
+        font-size: 10.5px;
+        color: var(--ink2);
+        border-radius: var(--r);
+        position: relative;
+    }
+    .rail span.on {
+        background: var(--band);
+        color: var(--ink);
+        font-weight: 700;
+    }
+    .rail span.on::before {
+        content: "";
+        position: absolute;
+        left: -6px;
+        top: 6px;
+        bottom: 6px;
+        width: 3px;
+        background: var(--primary);
+    }
+
+    .screen {
+        display: none;
+        grid-column: 2;
+        grid-row: 2;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .screen.on {
+        display: grid;
+    }
+    .screen[data-screen="library"],
+    .screen[data-screen="unit"] {
+        grid-template-columns: 1fr 300px;
+        gap: 28px;
+        padding: 30px 28px 0 30px;
+    }
+    .h1,
+    .h2,
+    .h3 {
+        font-family: var(--fd);
+        font-weight: 800;
+        line-height: 1.2;
+    }
+    .h1 {
+        font-size: 34px;
+        letter-spacing: -0.03em;
+        font-weight: 800;
+    }
+    .h2 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+        margin: 26px 0 12px;
+    }
+    .h3 {
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        margin-bottom: 12px;
+    }
+    .lede {
+        margin: 6px 0 0;
+        color: var(--ink2);
+        max-width: 660px;
+    }
+    small {
+        display: block;
+        color: var(--ink2);
+        font-size: 12.5px;
+    }
+    .mono {
+        font-family: var(--fm);
+        font-size: 12.5px;
+    }
+    .k {
+        font: 500 12px var(--fm);
+        color: var(--ink3);
+    }
+    .units {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+    .ucard {
+        border: 1px solid var(--grid);
+        border-radius: var(--r-lg);
+        background: var(--panel);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        position: relative;
+    }
+    .ucard b {
+        margin-top: 8px;
+        font-size: 14.5px;
+    }
+    .ucard em {
+        position: absolute;
+        right: 14px;
+        top: 16px;
+        font: normal 12px var(--fm);
+        color: var(--ink3);
+    }
+    .meter {
+        height: 4px;
+        background: var(--grid);
+        margin-top: 8px;
+        border-radius: 2px;
+        overflow: hidden;
+    }
+    .meter i {
+        display: block;
+        height: 100%;
+    }
+    .panel {
+        border: 1px solid var(--grid);
+        background: var(--panel);
+        border-radius: var(--r-lg);
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+    .cont {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--grid);
+        border-radius: var(--r);
+        margin-top: 8px;
+        background: var(--paper);
+    }
+    .cont b {
+        font-size: 14px;
+    }
+    .cont > :global(svg:last-child) {
+        margin-left: auto;
+        color: var(--primary);
+    }
+    .ring {
+        width: 28px;
+        height: 28px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border: 1px dashed var(--ink3);
+        border-radius: 50%;
+        color: var(--ink3);
+    }
+    .big {
+        margin: 0 0 10px;
+        color: var(--ink2);
+    }
+    .big b {
+        font: 800 26px var(--fd);
+        color: var(--ink);
+    }
+    .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .crumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .uhead {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        margin: 18px 0 20px;
+    }
+    .uhead p {
+        margin: 2px 0 0;
+        color: var(--ink2);
+    }
+    table.ex {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid var(--grid);
+        background: var(--panel);
+        font-size: 13px;
+    }
+    .ex th {
+        text-align: left;
+        font-weight: 500;
+        font-size: 11.5px;
+        color: var(--ink3);
+        background: var(--head);
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--grid);
+    }
+    .ex td {
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--grid);
+        white-space: nowrap;
+    }
+    .exn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .exn b {
+        font-size: 13.5px;
+    }
+    .dim {
+        color: var(--ink2);
+    }
+    .good {
+        color: var(--good);
+        font-weight: 600;
+    }
+    .go,
+    .again {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: var(--r);
+        font-weight: 700;
+        font-size: 12.5px;
+    }
+    .go {
+        background: var(--primary);
+        color: #fff;
+    }
+    .again {
+        border: 1px solid var(--rule);
+    }
+    .ub {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+    }
+    .cells {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin-top: 14px;
+    }
+    .cells i {
+        width: 16px;
+        height: 16px;
+        background: var(--band);
+        border: 1px solid var(--grid);
+    }
+    .cells i.on {
+        background: var(--uc);
+        border-color: var(--uc);
+    }
+
+    .screen[data-screen="exercise"] {
+        grid-template-columns: 340px 1fr;
+        grid-template-rows: 56px 1fr 72px;
+    }
+    .strip {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--grid);
+        font-size: 14px;
+        color: var(--ink2);
+    }
+    .strip b {
+        color: var(--ink);
+    }
+    .track {
+        width: 520px;
+        height: 14px;
+        border: 1px solid var(--rule);
+        background: var(--panel);
+    }
+    .track i {
+        display: block;
+        height: 100%;
+        width: 48%;
+        background: var(--hi);
+        transition: width 0.6s;
+    }
+    .earn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+    }
+    .earn .ring {
+        width: 22px;
+        height: 22px;
+    }
+    .task {
+        padding: 26px 22px;
+        border-right: 1px solid var(--grid);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .task .h2 {
+        margin: 0;
+        font-size: 26px;
+    }
+    .task p {
+        margin: 0;
+        font-size: 15.5px;
+    }
+    code {
+        font: 13px var(--fm);
+        background: var(--head);
+        border: 1px solid var(--grid);
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+    .how {
+        background: var(--band);
+        padding: 14px;
+        font-size: 13.5px;
+        color: var(--ink2);
+    }
+    .how b {
+        color: var(--ink);
+    }
+    .how ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+    }
+    .sheet {
+        padding: 24px;
+        min-width: 0;
+    }
+    .sheet :global(.tour-editor) {
+        position: absolute;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        padding: 0 7px;
+        font: 13.5px var(--fm);
+        white-space: pre;
+        border: 2px solid var(--cursor);
+        background: var(--panel);
+        margin: -1px 0 0 -1px;
+        box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
+    }
+    .foot {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 22px;
+        border-top: 1px solid var(--grid);
+        background: var(--band);
+        transition: background 0.3s;
+    }
+    .msg {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--ink2);
+    }
+    .msg b {
+        display: block;
+        color: var(--ink);
+    }
+    .msg.ok,
+    .foot.good .msg:not(.ok) {
+        display: none;
+    }
+    .foot.good {
+        background: var(--good-bg);
+    }
+    .foot.good .msg.ok {
+        display: flex;
+        color: var(--good);
+    }
+    .foot.good .msg.ok b {
+        color: var(--good);
+        font-size: 16.5px;
+    }
+    .cta {
+        margin-left: auto;
+        padding: 12px 26px;
+        border-radius: var(--r);
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        opacity: 0.4;
+    }
+    .foot.good .cta {
+        opacity: 1;
+    }
+
+    .wide {
+        padding: 30px 30px 0;
+    }
+    .stamps {
+        display: flex;
+        gap: 22px;
+    }
+    figure {
+        margin: 0;
+        width: 170px;
+        padding: 18px 10px 14px;
+        border: 1px solid var(--grid);
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 13.5px;
+    }
+    figure.stamp :global(svg) {
+        animation: stamp 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+    @keyframes stamp {
+        0% {
+            transform: scale(2.2) rotate(-14deg);
+            opacity: 0;
+        }
+        60% {
+            opacity: 1;
+        }
+        100% {
+            transform: none;
+        }
+    }
+    .ustamps {
+        display: flex;
+        gap: 18px;
+    }
+    .ustamps span {
+        width: 120px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+    }
+    .ustamps span.off :global(svg) {
+        opacity: 0.45;
+    }
+
+    .cursor {
+        position: absolute;
+        z-index: 99;
+        left: 0;
+        top: 0;
+        width: 22px;
+        height: 22px;
+        pointer-events: none;
+        transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.25, 1);
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+    }
+    .cursor i {
+        position: absolute;
+        left: -14px;
+        top: -14px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--primary);
+        opacity: 0;
+    }
+    .cursor:global(.click) i {
+        animation: tap 0.45s ease-out;
+    }
+    @keyframes tap {
+        from {
+            transform: scale(0.3);
+            opacity: 0.45;
+        }
+        to {
+            transform: scale(1.4);
+            opacity: 0;
+        }
+    }
+</style>

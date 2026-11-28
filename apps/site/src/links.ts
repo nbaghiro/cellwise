@@ -20,12 +20,11 @@ export const HOME = {
     faq: "/#faq",
 };
 
-// The launch courses, as the approved page lists them. They move to @cellwise/content with the catalog.
+// The launch courses (catalog-review.md section 5). They move to @cellwise/content with the catalog.
 export const COURSES = [
     { id: "starter", name: "Excel starter" },
     { id: "core", name: "Excel foundations" },
     { id: "data", name: "Data analysis" },
-    { id: "finance", name: "Financial modelling" },
-    { id: "cert", name: "MO-200 practice" },
+    { id: "cert", name: "Excel Associate exam practice" },
     { id: "keys", name: "Keyboard only" },
 ];

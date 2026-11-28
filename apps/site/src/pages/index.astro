@@ -1,7 +1,16 @@
 ---
+import Faq from "../components/Faq.astro";
 import Footer from "../components/Footer.astro";
+import HeroSheet from "../components/HeroSheet.astro";
+import { TOTAL_EXERCISES, UNITS } from "../components/home/catalog";
+import HowItWorks from "../components/HowItWorks.astro";
 import Nav from "../components/Nav.astro";
+import Plans from "../components/Plans.astro";
+import Preview from "../components/Preview.astro";
+import TryIt from "../components/TryIt.astro";
+import Units from "../components/Units.astro";
 import Base from "../layouts/Base.astro";
+import { APP, HOME } from "../links";
 import { SITE } from "../testids";
 ---
 
@@ -14,54 +23,137 @@ import { SITE } from "../testids";
 
     <header class="hero" data-testid={SITE.hero}>
         <div class="bgl" aria-hidden="true"></div>
+        <HeroSheet />
         <div class="wrap">
             <h1 class="headline in d1" data-testid={SITE.headline}>
                 Excel practice in a <span class="hl">real sheet</span>, one short exercise at a time
             </h1>
             <div class="hero-row in d2">
                 <p class="sub" id="sub" data-testid={SITE.sub}>
-                    Exercises from cell basics to Power Query, all open from the start. Finish one
-                    and you keep its badge.
+                    {TOTAL_EXERCISES} exercises from cell basics to dynamic arrays and PivotTables,
+                    all open from the start. Finish one and you keep its badge.
                 </p>
             </div>
         </div>
-        <div class="stage in d3" id="stage" data-testid={SITE.preview}>
-            <div class="win" id="win">
-                <div class="win-bar" aria-hidden="true">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                    <span>cellwise</span>
-                </div>
-                <div class="win-frame" id="frame" data-testid={SITE.previewFrame}></div>
-            </div>
-        </div>
+        <Preview />
     </header>
 
     <main class="wrap" id="main">
-        <section class="s" id="features" data-testid={SITE.features}></section>
-        <section class="s" id="try" data-testid={SITE.try}></section>
-        <section class="s" id="units" data-testid={SITE.units}></section>
+        <section class="s" id="features" data-testid={SITE.features}>
+            <div class="s-head">
+                <div class="k">How it works</div>
+                <h2>Built like the tool you're learning</h2>
+                <p>
+                    Each exercise is a few minutes long and runs in a sheet with Excel's formulas,
+                    references and shortcuts. You work the way you would at your desk.
+                </p>
+            </div>
+            <HowItWorks />
+        </section>
+
+        <section class="s" id="try" data-testid={SITE.try}>
+            <div class="s-head">
+                <div class="k">Try one</div>
+                <h2>This is a real exercise</h2>
+                <p>
+                    Click D2, type a formula and press Enter. It's checked the same way as every
+                    exercise in the app.
+                </p>
+            </div>
+            <TryIt />
+        </section>
+
+        <section class="s" id="units" data-testid={SITE.units}>
+            <div class="s-head">
+                <div class="k">Exercises</div>
+                <h2 data-testid={SITE.unitsHeading}>
+                    {UNITS.length} units, {TOTAL_EXERCISES} exercises
+                </h2>
+                <p>
+                    From moving around the grid to summarising data with PivotTables and charts.
+                    Each unit ends with its own stamp.
+                </p>
+            </div>
+            <Units />
+        </section>
+
         <section class="s" id="pricing" data-testid={SITE.pricing}>
-            <div class="faq" id="faq" data-testid={SITE.faq}></div>
+            <div class="s-head center">
+                <div class="k">Pricing</div>
+                <h2>Start free, upgrade when you want more</h2>
+                <p>
+                    Every plan opens all the exercises it includes from the first day. You keep your
+                    badges whatever you choose.
+                </p>
+            </div>
+            <Plans />
+            <Faq />
         </section>
     </main>
 
     <Footer>
-        <div class="close wrap" data-testid={SITE.close}></div>
+        <div class="close wrap" data-testid={SITE.close}>
+            <h2>Open any exercise and start</h2>
+            <p>The Excel starter course is free, and so is the first exercise of every unit.</p>
+            <div class="cta">
+                <a class="btn solid" href={APP.library} data-testid={SITE.closeStart}>
+                    Start for free
+                </a>
+                <a class="btn" href={HOME.pricing} data-testid={SITE.closePricing}>
+                    See pricing
+                </a>
+            </div>
+        </div>
     </Footer>
 </Base>
+
+<style is:global>
+    /* Entrance: one sequence on load. */
+    .in {
+        opacity: 0;
+        transform: translateY(12px);
+        animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+    .in.d1 {
+        animation-delay: 0.06s;
+    }
+    .in.d2 {
+        animation-delay: 0.14s;
+    }
+    .in.d3 {
+        animation-delay: 0.22s;
+    }
+    @keyframes rise {
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .in {
+            opacity: 1;
+            transform: none;
+            animation: none;
+        }
+    }
+</style>
 
 <style>
     .hero {
         position: relative;
         isolation: isolate;
         padding: 150px 0 0;
+        cursor: cell;
+        user-select: none;
+        -webkit-user-select: none;
         /* How far the preview hangs below the band. */
         --overhang: 380px;
     }
-    .hero .wrap,
-    .stage {
+    .hero :global(.win),
+    .hero :global(.win *) {
+        cursor: default;
+    }
+    .hero .wrap {
         position: relative;
     }
 
@@ -111,96 +203,64 @@ import { SITE } from "../testids";
         max-width: 640px;
     }
 
-    /* The app preview window. The tour iframe goes in the frame. */
-    .stage {
-        margin: 72px auto 0;
-        max-width: 1200px;
-        padding: 0 32px;
-    }
-    .win {
-        position: relative;
-        z-index: 1;
-        border-radius: var(--r-lg);
-        border: 1px solid var(--rule);
-        background: var(--panel);
-        overflow: hidden;
-        box-shadow:
-            0 1px 2px rgba(11, 31, 51, 0.06),
-            0 30px 70px -36px rgba(11, 31, 51, 0.35);
-    }
-    .win-bar {
-        height: 36px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 14px;
-        background: var(--head);
-        border-bottom: 1px solid var(--grid);
-    }
-    .win-bar i {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--rule);
-    }
-    .win-bar span {
-        margin: 0 auto;
-        font: 500 12px var(--fm);
-        color: var(--ink3);
-        background: var(--panel);
-        border: 1px solid var(--grid);
-        border-radius: 3px;
-        padding: 2px 60px;
-    }
-    .win-frame {
-        position: relative;
-        height: 0;
-        padding-bottom: 60%;
-        overflow: hidden;
-    }
-
     section.s {
         padding: 140px 0 0;
     }
-    section.s:empty {
-        padding: 0;
+    .s-head {
+        max-width: 720px;
     }
-    .faq {
-        max-width: 800px;
-        margin: 52px auto 0;
-        scroll-margin-top: 90px;
+    .s-head.center {
+        margin: 0 auto;
+        text-align: center;
     }
-    .faq:empty {
-        margin: 0;
+    .k {
+        font: 500 13px var(--fm);
+        color: var(--primary);
     }
+    .s-head h2 {
+        font-size: 50px;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+        margin-top: 12px;
+    }
+    .s-head p {
+        font-size: 18px;
+        color: var(--ink2);
+        margin: 16px 0 0;
+    }
+
     .close {
         text-align: center;
         padding: 120px 32px 110px;
     }
-    .close:empty {
-        padding: 0;
+    .close h2 {
+        font-size: 56px;
+        line-height: 1.04;
+        letter-spacing: -0.04em;
+        max-width: 760px;
+        margin: 0 auto;
     }
-
-    /* Entrance: one sequence on load. */
-    .in {
-        opacity: 0;
-        transform: translateY(12px);
-        animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    .close p {
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 18px;
+        margin: 18px auto 0;
+        max-width: 560px;
     }
-    .in.d1 {
-        animation-delay: 0.06s;
+    .cta {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 32px;
     }
-    .in.d2 {
-        animation-delay: 0.14s;
+    .cta .btn.solid {
+        background: #fff;
+        color: var(--primary);
+        border-color: #fff;
     }
-    .in.d3 {
-        animation-delay: 0.22s;
-    }
-    @keyframes rise {
-        to {
-            opacity: 1;
-            transform: none;
-        }
+    .cta .btn:not(.solid) {
+        background: transparent;
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.4);
     }
 
     @media (max-width: 1000px) {
@@ -219,21 +279,15 @@ import { SITE } from "../testids";
         .sub {
             font-size: 17px;
         }
-        .stage {
-            padding: 0 16px;
-        }
         section.s {
             padding-top: 96px;
         }
+        .s-head h2,
+        .close h2 {
+            font-size: 34px;
+        }
         .close {
             padding: 80px 16px;
-        }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .in {
-            opacity: 1;
-            transform: none;
-            animation: none;
         }
     }
 </style>

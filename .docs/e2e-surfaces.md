@@ -385,7 +385,7 @@ until M4 puts them in the exercise page. References are the step types in
 | SITE-NAV         | M7        | `nav.top#nav`                                          | Navigation                 |
 | SITE-HERO        | M7        | `header.hero`, `h1`, `#sub`; Green background only     | Hero band                  |
 | SITE-HEROSHEET   | M7        | hero sheet script (`#bg` canvas, `layout`, `mergeAt`, `grow`) | Hover, drag, merged cells |
-| SITE-PREVIEW     | M7        | `#stage`, `#win`, `#tour` iframe; `simple/tour.js`     | App preview tour           |
+| SITE-PREVIEW     | M7        | `#stage`, `#win`; drawn in the page on grid and engine | App preview tour           |
 | SITE-BENTO       | M7        | `#features .bento`                                     | How it works               |
 | SITE-TRY         | M7        | `#try`, `KIT.subtotal` in `site/kit.js`                | Try-it exercise            |
 | SITE-UNITS       | M7        | `#units`, `#ulist`                                     | Units list                 |
@@ -1405,13 +1405,13 @@ section at once, or wait for the animation to finish before checking visibility.
 
 | Id              | Steps                                         | Expected                                                                                 |
 | --------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| SITE-PREVIEW-01 | Open `/`                                      | A flat window with the bar and "cellwise", and the app iframe titled "The Cellwise app, running a short tour" |
+| SITE-PREVIEW-01 | Open `/`                                      | A flat window with the bar and "cellwise", and the app preview drawn in the page (no iframe), `inert` and `aria-hidden` |
 | SITE-PREVIEW-02 | Wait                                          | The tour runs library, a unit, an exercise solved with `=SUMIF(A2:A8,"North",C2:C8)`, then badges, and loops |
-| SITE-PREVIEW-03 | Tab through the page                          | The iframe isn't focusable (`tabindex="-1"`) and nothing inside it takes focus           |
-| SITE-PREVIEW-04 | Resize                                        | The iframe scales to the frame width                                                     |
+| SITE-PREVIEW-03 | Tab through the page                          | Nothing inside the preview takes focus                                                   |
+| SITE-PREVIEW-04 | Resize                                        | The preview scales to the frame width                                                    |
 | SITE-PREVIEW-05 | Read the floats                               | Four earned badges drift at the edges of the preview, decorative (`aria-hidden`)         |
 | SITE-PREVIEW-06 | Reduced motion                                | The tour shows a still library screen                                                    |
-| SITE-PREVIEW-07 | The tour's progress                           | It never writes to the visitor's app progress (the iframe uses its own storage key)      |
+| SITE-PREVIEW-07 | The tour's progress                           | It never writes to the visitor's app progress (it stores nothing)                         |
 
 ### SITE-BENTO
 

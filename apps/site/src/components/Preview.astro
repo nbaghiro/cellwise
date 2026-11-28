@@ -1,0 +1,170 @@
+---
+import { SITE } from "../testids";
+import { postmark } from "./home/badge";
+import { EARNED, stampDate, unitBySlug } from "./home/catalog";
+import Tour from "./Tour.astro";
+
+// A flat window running the app preview at 1440 by 864, scaled to the window's width, with four
+// earned badges drifting at its edges. The preview is decorative: inert and hidden from readers.
+
+const today = new Date();
+const spots = [
+    { place: "left:-46px;top:12%", size: 96, turn: -8 },
+    { place: "left:-30px;top:58%", size: 76, turn: 6 },
+    { place: "right:-50px;top:22%", size: 104, turn: 7 },
+    { place: "right:-34px;top:66%", size: 72, turn: -5 },
+];
+const floats = spots.map((spot, i) => {
+    const earned = EARNED[i] ?? EARNED[0];
+    if (!earned) throw new Error("No earned badges to show");
+    const unit = unitBySlug(earned.unit);
+    return {
+        style: `${spot.place};--r:${String(spot.turn)}deg`,
+        svg: postmark({
+            icon: earned.icon,
+            color: unit.color,
+            size: spot.size,
+            unit: unit.name,
+            date: stampDate(today, earned.ago),
+        }),
+    };
+});
+---
+
+<div class="stage in d3" data-testid={SITE.preview}>
+    <div class="floats" data-testid={SITE.floats} aria-hidden="true">
+        {floats.map((f) => (
+            <span style={f.style} set:html={f.svg} />
+        ))}
+    </div>
+    <div class="win">
+        <div class="win-bar" aria-hidden="true">
+            <i></i>
+            <i></i>
+            <i></i>
+            <span>cellwise</span>
+        </div>
+        <div class="win-frame" data-testid={SITE.previewFrame}>
+            <Tour />
+        </div>
+    </div>
+</div>
+
+<script>
+    import { SITE } from "../testids";
+
+    const frame = document.querySelector<HTMLElement>(`[data-testid="${SITE.previewFrame}"]`);
+    const app = frame?.querySelector<HTMLElement>("#tour");
+    if (frame && app) {
+        const fit = () => {
+            app.style.transform = `scale(${String(frame.clientWidth / 1440)})`;
+        };
+        new ResizeObserver(fit).observe(frame);
+        fit();
+    }
+</script>
+
+<style>
+    .stage {
+        position: relative;
+        margin: 72px auto 0;
+        max-width: 1200px;
+        padding: 0 32px;
+    }
+    .floats {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+    }
+    .floats span {
+        position: absolute;
+        display: block;
+        line-height: 0;
+        transform: rotate(var(--r, 0deg));
+        animation: bob 7s ease-in-out infinite;
+        filter: drop-shadow(0 8px 16px rgba(11, 31, 51, 0.14));
+    }
+    .floats span:nth-child(2) {
+        animation-duration: 8.5s;
+        animation-delay: -2s;
+    }
+    .floats span:nth-child(3) {
+        animation-duration: 6.5s;
+        animation-delay: -4s;
+    }
+    .floats span:nth-child(4) {
+        animation-duration: 9s;
+        animation-delay: -1s;
+    }
+    @keyframes bob {
+        0%,
+        100% {
+            transform: translateY(0) rotate(var(--r, 0deg));
+        }
+        50% {
+            transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 4deg));
+        }
+    }
+    .win {
+        position: relative;
+        z-index: 1;
+        border-radius: var(--r-lg);
+        border: 1px solid var(--rule);
+        background: var(--panel);
+        overflow: hidden;
+        box-shadow:
+            0 1px 2px rgba(11, 31, 51, 0.06),
+            0 30px 70px -36px rgba(11, 31, 51, 0.35);
+    }
+    .win-bar {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px;
+        background: var(--head);
+        border-bottom: 1px solid var(--grid);
+    }
+    .win-bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--rule);
+    }
+    .win-bar span {
+        margin: 0 auto;
+        font: 500 12px var(--fm);
+        color: var(--ink3);
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 3px;
+        padding: 2px 60px;
+    }
+    .win-frame {
+        position: relative;
+        height: 0;
+        padding-bottom: 60%;
+        overflow: hidden;
+    }
+    .win-frame :global(#tour) {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+    }
+    @media (max-width: 1000px) {
+        .stage {
+            padding: 0 16px;
+        }
+        .floats {
+            display: none;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .floats span {
+            animation: none;
+        }
+    }
+</style>

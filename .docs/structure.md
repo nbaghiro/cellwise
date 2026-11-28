@@ -128,7 +128,7 @@ After launch, for teaching: `classes` (id, owner_id, name, join code, created_at
   edit. Hints use the engine's precedents.
 - Progress lives in browser storage until sign-in, then merges into the account.
 - The site's try-it exercise uses the same content, grid and engine with no account. The home
-  page preview is the web app in tour mode.
+  page preview is a short tour drawn on the same grid and engine.
 - Free covers the starter course and the first exercise of every unit. Pro exercises come from the
   API only to Pro accounts, so they can't be read from the app bundle.
 - Neon Auth and Stripe have stand-ins (`CELLWISE_STAND_INS=1`), so the whole end-to-end suite,
