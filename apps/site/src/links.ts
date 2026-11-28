@@ -9,6 +9,9 @@ export const APP = {
     badges: app("/badges"),
     reference: app("/reference"),
     course: (id: string) => app(`/course/${id}`),
+    unit: (slug: string) => app(`/unit/${slug}`),
+    /** Exercise ids are "unit/exercise". */
+    exercise: (id: string) => app(`/exercise/${id}`),
 };
 
 /** Sections of the home page, linked from the nav and footer on every page. */
@@ -20,11 +23,5 @@ export const HOME = {
     faq: "/#faq",
 };
 
-// The launch courses (catalog-review.md section 5). They move to @cellwise/content with the catalog.
-export const COURSES = [
-    { id: "starter", name: "Excel starter" },
-    { id: "core", name: "Excel foundations" },
-    { id: "data", name: "Data analysis" },
-    { id: "cert", name: "Excel Associate exam practice" },
-    { id: "keys", name: "Keyboard only" },
-];
+// The launch courses, from the catalogue in content.ts.
+export { COURSES } from "./content";

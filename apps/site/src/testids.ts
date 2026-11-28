@@ -1,5 +1,9 @@
 // The site's names from the test-id contract in e2e/src/contract/testids.ts. Keep the two in step.
 export const ATTR = {
+    /** Exercise id, "unit/exercise", such as "formulas/lock-it-with-dollar". */
+    exercise: "data-exercise",
+    /** Exercise format id, such as "predict" or "case". */
+    format: "data-format",
     /** Unit slug, such as "formulas". */
     unit: "data-unit",
     /** Plan id: "free", "pro" or "teams". */

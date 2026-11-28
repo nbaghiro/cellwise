@@ -17,6 +17,8 @@
         "@cellwise/content": "workspace:*",
         "@cellwise/engine": "workspace:*",
         "@cellwise/grid": "workspace:*",
+        "@fontsource/manrope": "^5.3.0",
+        "@resvg/resvg-js": "2.6.2",
         "astro": "^7.4.4"
     },
     "devDependencies": {

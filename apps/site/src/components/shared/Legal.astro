@@ -1,0 +1,54 @@
+---
+import Page from "../../layouts/Page.astro";
+import { SITE } from "../../testids";
+import { LEGAL_UPDATED } from "./company";
+
+interface Props {
+    title: string;
+    description: string;
+    heading: string;
+}
+
+const { title, description, heading } = Astro.props;
+---
+
+<Page title={title} description={description} heading={heading} testid={SITE.legal}>
+    <div class="updated">Last updated {LEGAL_UPDATED}</div>
+    <div class="legal">
+        <slot />
+    </div>
+</Page>
+
+<style>
+    .updated {
+        margin-top: 14px;
+        font: 500 13px var(--fm);
+        color: var(--ink3);
+    }
+    .legal {
+        max-width: 680px;
+        margin-top: 24px;
+    }
+    .legal :global(h2) {
+        margin-top: 48px;
+        font-size: 24px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+    }
+    .legal :global(ul) {
+        margin: 14px 0 0;
+        padding-left: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 17px;
+        color: var(--ink2);
+    }
+    .legal :global(b) {
+        color: var(--ink);
+    }
+    .legal :global(li a) {
+        color: var(--primary);
+        font-weight: 700;
+    }
+</style>
