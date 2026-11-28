@@ -5,8 +5,8 @@ import {
     expect,
     isPhone,
     literal,
-    notWritten,
     pending,
+    personaProgress,
     rail,
     railTab,
     screenHeading,
@@ -15,11 +15,20 @@ import {
     test,
     tid,
 } from "../../src/support";
+import {
+    badges,
+    earnedBadges,
+    finishLock,
+    LOCK,
+    openExercise,
+    readCourseMap,
+    readOutline,
+} from "./app-support";
 
 // Ids from .docs/e2e-surfaces.md, APP-SHELL.
 
-const UNIT = "formulas";
-const EXERCISE = "formulas/lock-it-with-dollar";
+const UNIT = LOCK.unit;
+const EXERCISE = LOCK.id;
 
 // Each screen's name box and formula. The count after the formula arrives with content.
 const LOCATIONS: readonly [path: string, nameBox: string, formula: string][] = [
@@ -153,9 +162,26 @@ test.describe("APP-SHELL Top bar, location box, badge count, account menu, icon 
         await expect(tid(page, SHELL.badgeCount)).toHaveText("0 badges");
     });
 
-    test("APP-SHELL-11 the count follows seeded and new badges", () => {
+    test("APP-SHELL-11 the count follows seeded and new badges", async ({
+        page,
+        seedProgress,
+        setKeyboard,
+    }) => {
         pending("APP-PROGRESS", "APP-DONE");
-        notWritten();
+        const catalog = await readOutline(page);
+        const courses = await readCourseMap(page);
+        const progress = personaProgress("midway", catalog);
+        const seeded = earnedBadges(progress, catalog, courses);
+        await setKeyboard("win");
+        await seedProgress(progress);
+        await openExercise(page, LOCK.id);
+        await expect(tid(page, SHELL.badgeCount)).toHaveText(badges(seeded));
+        await page.evaluate(() => {
+            document.documentElement.dataset["e2eMarker"] = "same page";
+        });
+        await finishLock(page, "win");
+        await expect(tid(page, SHELL.badgeCount)).toHaveText(badges(seeded + 1));
+        await expect(page.locator("html")).toHaveAttribute("data-e2e-marker", "same page");
     });
 
     test("APP-SHELL-12 Tab reveals the skip link, which moves focus to the heading", async ({
