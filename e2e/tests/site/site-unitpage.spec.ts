@@ -16,6 +16,9 @@ import {
 
 const UNIT = "formulas";
 
+// The browser logs the real 404 status of /units/not-a-unit as a console error.
+test.use({ allowedErrors: [/status of 404 \(Not Found\) \S+\/units\/not-a-unit/] });
+
 surface("SITE-UNITPAGE", () => {
     test.use(STILL);
 

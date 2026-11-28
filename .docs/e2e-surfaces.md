@@ -78,7 +78,7 @@ A milestone writes its journeys as specs while it builds, then flips `live: true
 it finishes, in the same commit as the code. The live surfaces today are `APP-SHELL`,
 `APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `A11Y-SHELL`,
-`X-HARNESS`, `SITE-SKELETON`, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
+`X-HARNESS`, every `SITE-` surface, `API-HEALTH` and `X-REACHABLE`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -1517,7 +1517,7 @@ section at once, or wait for the animation to finish before checking visibility.
 | SITE-SEO-01 | Every site page                          | Unique title and description, canonical link, `lang="en"`                      |
 | SITE-SEO-02 | (build) `/sitemap-index.xml`             | Lists home, pricing, every unit page and the legal pages on the `SITE_URL` origin; no app routes |
 | SITE-SEO-03 | `/robots.txt`                            | Allows the site, points to the sitemap; staging disallows everything           |
-| SITE-SEO-04 | App pages                                | `noindex` on the app's signed-in screens and harness routes                    |
+| SITE-SEO-04 | (after APP-LIBRARY) App pages            | `noindex` on the app's signed-in screens and harness routes                    |
 
 ### SITE-OG
 
