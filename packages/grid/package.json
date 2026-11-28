@@ -5,7 +5,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./model": "./src/model.ts"
+        "./model": "./src/model/index.ts",
+        "./grid.css": "./styles/grid.css"
     },
     "scripts": {
         "typecheck": "tsc --noEmit"

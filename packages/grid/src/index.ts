@@ -1,2 +1,8 @@
 // The spreadsheet component: rendering, selection and Excel keys on the DOM, with no framework.
-export type { CellAddress, GridValues } from "./model";
+// Styles come from @cellwise/grid/grid.css; formulas come through a WorkbookPort.
+export { Grid } from "./grid";
+export type { CellMark, GridEvent, GridOptions } from "./grid";
+export { detectOs, keyLabel } from "./keys";
+export type { KeyboardOs } from "./keys";
+export { GRID } from "./testids";
+export type * from "./model";

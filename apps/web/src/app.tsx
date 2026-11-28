@@ -1,4 +1,5 @@
 import { Route, Router } from "@solidjs/router";
+import { devRoutes } from "./dev/routes";
 import type { ScreenId } from "./screens";
 import { NotFound } from "./screens/not-found";
 import { Placeholder } from "./screens/placeholder";
@@ -21,6 +22,7 @@ export function App() {
             {screen("/sign-in", "sign-in")}
             {screen("/billing", "billing")}
             {screen("/u/:handle", "public-profile")}
+            {devRoutes()}
             <Route path="*" info={{ screen: "not-found" }} component={NotFound} />
         </Router>
     );
