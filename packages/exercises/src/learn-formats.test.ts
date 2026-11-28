@@ -6,7 +6,7 @@ import { createSheet } from "./core/sheet";
 import type { FormatDefinition } from "./core/format";
 import type { StepBase } from "./core/types";
 import assemble, { assembleHint, bankOf, judgeAssemble } from "./formats/assemble";
-import kase, { caseIntro } from "./formats/case";
+import kase, { caseMinutes } from "./formats/case";
 import choice, { judgeChoice } from "./formats/choice";
 import concept from "./formats/concept";
 import explore, { judgeExplore } from "./formats/explore";
@@ -161,8 +161,7 @@ describe("assemble", () => {
 
 describe("case", () => {
     it("opens with an intro that needs no check", () => {
-        const intro = caseIntro(kase.sample);
-        expect(intro?.minutes).toBe(15);
+        expect(caseMinutes(kase.sample)).toBe(12);
         const formats = registry();
         const session = new StepSession(kase.sample, { formats: (id) => formats.get(id) });
         expect(session.state.passed).toBe(true);

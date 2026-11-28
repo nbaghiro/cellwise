@@ -1,0 +1,139 @@
+.fmt-run {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 24px;
+    align-items: start;
+    max-width: 1080px;
+    width: 100%;
+}
+.run-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+.run-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: var(--r);
+    background: var(--ink);
+    color: var(--paper);
+}
+.run-q {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
+}
+.run-q b {
+    font: 700 18px var(--fd);
+}
+.run-q code {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--paper) 14%, transparent);
+    font: 0.9em var(--fm);
+}
+.run-n {
+    color: color-mix(in srgb, var(--paper) 62%, transparent);
+    font: 13px var(--fm);
+}
+.run-k {
+    color: color-mix(in srgb, var(--paper) 72%, transparent);
+    font-size: 12.5px;
+}
+.run-t {
+    min-width: 80px;
+    font: 600 28px var(--fm);
+    text-align: right;
+}
+.run-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    background: var(--good-bg);
+    color: var(--good);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.run-chip.bad {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+.run-chip svg {
+    width: 14px;
+    height: 14px;
+}
+.run-grid .cw-scroll {
+    max-height: 420px;
+}
+.run-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.run-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.run-split {
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 6px;
+    border-radius: var(--r-sm);
+    font-size: 13px;
+}
+.run-split[data-state="now"] {
+    background: color-mix(in srgb, var(--hi) 55%, transparent);
+    font-weight: 600;
+}
+.run-split[data-state="done"] {
+    color: var(--ink2);
+}
+.run-sn,
+.run-st {
+    color: var(--ink3);
+    font: 12.5px var(--fm);
+}
+.run-st i {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: 11.5px;
+}
+.run-st i.fast {
+    color: var(--good);
+}
+.run-st i.slow {
+    color: var(--bad);
+}
+.run-best {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+}
+.run-best span {
+    color: var(--ink2);
+}
+.run-best b {
+    font-family: var(--fm);
+}
+
+@media (max-width: 1000px) {
+    .fmt-run {
+        grid-template-columns: 1fr;
+    }
+}

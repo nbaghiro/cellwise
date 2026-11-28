@@ -1,85 +1,80 @@
-// A case: a timed set of mixed tasks on one theme. It opens with an intro card (where, title, the
-// rules and the mix of formats), then each task plays in its own format. There is no pass mark:
-// finishing earns the badge like any exercise, and running out of time doesn't fail it.
-import type { CellFormat } from "@cellwise/grid/model";
+// Case: a timed, multi-part problem at the end of a unit. An intro card sets out the rules and the
+// mix of formats, and a clock in the header counts down from the case's minutes. The steps after
+// the intro use their own formats. Hints are off, and there's no pass mark: finishing earns the
+// badge, and running out of time doesn't fail it.
 import { defineFormat } from "../core/format";
-import type { CellInput, SheetSpec } from "../core/sheet";
+import type { RichText } from "../core/text";
 import type { ExerciseDefinition, StepBase } from "../core/types";
+import { ORDERS_SHEET } from "./exam-task";
 
-export interface CaseStep extends StepBase {
-    /** A short location line, such as "Formulas!Z1". */
+export interface CaseIntroStep extends StepBase {
+    /** A sheet reference for the setting, such as "Orders!A1". */
     readonly where: string;
-    /** Minutes on the clock. */
+    /** The case's minutes, shown on the header clock. */
     readonly minutes: number;
-    readonly text: string;
-    /** Rules as [title, detail], shown in a grid. */
-    readonly rules: readonly (readonly [string, string])[];
-    /** The formats the tasks use, as [label, icon]. */
-    readonly mix: readonly (readonly [string, string])[];
+    readonly text: RichText;
+    /** Rules as a title and a line each. */
+    readonly rules: readonly (readonly [title: string, detail: string])[];
+    /** The formats the case mixes, as a label and its icon. */
+    readonly mix: readonly (readonly [label: string, icon: string])[];
 }
 
-/** The intro step of a case exercise, if it has one. */
-export function caseIntro(exercise: ExerciseDefinition): CaseStep | null {
-    const first = exercise.steps[0];
-    return first?.format === "case" ? (first as CaseStep) : null;
+const isIntro = (step: StepBase): step is CaseIntroStep =>
+    step.format === "case" && typeof (step as Partial<CaseIntroStep>).minutes === "number";
+
+/** The case's minutes, from its intro card. */
+export function caseMinutes(exercise: ExerciseDefinition): number | null {
+    const intro = exercise.steps.find(isIntro);
+    return intro ? intro.minutes : null;
 }
 
-const amounts = [420, 1280, 315, 760, 2140, 95, 640, 1875];
-const regions = ["North", "South", "East", "West"];
-const reps = ["Ana", "Ben", "Chen", "Dee"];
-const cur: CellFormat = { number: "currency" };
-
-function orderRows(): Record<string, CellInput> {
-    const cells: Record<string, CellInput> = {};
-    amounts.forEach((amount, i) => {
-        const r = String(i + 2);
-        cells[`A${r}`] = `SO-${String(1041 + i)}`;
-        cells[`B${r}`] = regions[(i * 3) % 4] ?? "";
-        cells[`C${r}`] = reps[(i * 5) % 4] ?? "";
-        cells[`D${r}`] = amount;
-    });
-    return cells;
+/** Formats a clock reading, such as 9:05. */
+export function clockText(seconds: number): string {
+    const s = Math.max(0, Math.floor(seconds));
+    return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** The orders sheet the reference's exam tasks and checkpoint use. */
-export const ORDERS_SHEET: SheetSpec = {
-    rows: 11,
-    cols: 6,
-    cells: {
-        A1: "Order",
-        B1: "Region",
-        C1: "Rep",
-        D1: "Amount",
-        E1: "Size",
-        ...orderRows(),
-    },
-    formats: Object.fromEntries(amounts.map((_, i) => [`D${String(i + 2)}`, cur])),
-    widths: { A: 86, B: 76, C: 70, D: 90, E: 70, F: 80 },
-    locked: ["A1:E1", "A2:D9"],
-    headers: ["A1:E1"],
-};
-
-// Steps in other formats: they are written as plain data so this file doesn't depend on them.
-const totalOrders = {
+const SUM_STEP = {
     format: "exam-task",
     title: "Total the orders",
-    objective: "Formulas, lesson 2",
+    objective: "Formulas, Add it up",
     task: "In `D10`, total the amounts with a function.",
-    sheet: ORDERS_SHEET,
     start: "D10",
     checks: [
-        { kind: "formula", cells: "D10", functions: ["SUM"] },
-        { kind: "value", cells: "D10", expect: { formula: "=SUM(D2:D9)" } },
+        {
+            kind: "formula",
+            cells: "D10",
+            functions: ["SUM"],
+            messages: {
+                empty: { lead: "{cell} is empty.", detail: "Select it and write a formula." },
+                function: {
+                    lead: "{cell} gives the right kind of answer without SUM.",
+                    detail: "This task asks for the SUM function.",
+                },
+            },
+        },
+        {
+            kind: "value",
+            cells: "D10",
+            expect: { formula: "=SUM(D2:D9)" },
+            formula: true,
+            messages: {
+                wrong: {
+                    lead: "{cell} shows {value}.",
+                    detail: "The total should cover D2 to D9.",
+                },
+            },
+        },
     ],
+    pass: { lead: "`D10` shows 7525." },
     solution: [{ do: "enter", cell: "D10", text: "=SUM(D2:D9)" }],
 } as const;
 
-const labelOrders = {
+const LABEL_STEP = {
     format: "exam-task",
     title: "Label each order",
-    objective: "Formulas, lesson 6",
+    objective: "Formulas, Make a decision",
     task: "In `E2:E9`, show **High** when the amount is over 500 and **Low** otherwise. Write it once and fill down.",
-    sheet: "keep",
     start: "E2",
     checks: [
         {
@@ -88,13 +83,18 @@ const labelOrders = {
             expect: { formula: '=IF(D2>500,"High","Low")' },
             formula: true,
             messages: {
+                typed: {
+                    lead: "{cell} has no formula.",
+                    detail: "Write it once at the top, then fill down.",
+                },
                 wrong: {
-                    lead: "{cell} shows {value}.",
+                    lead: "{cell} shows {value}, expected {expected}.",
                     detail: "Compare that row's amount with 500.",
                 },
             },
         },
     ],
+    pass: { lead: "`E2:E9` is filled." },
     solution: [
         { do: "enter", cell: "E2", text: '=IF(D2>500,"High","Low")' },
         { do: "select", range: "E2:E9" },
@@ -102,13 +102,16 @@ const labelOrders = {
     ],
 } as const;
 
-const cleanNames = {
+const CLEAN_STEP = {
     format: "clean",
     title: "Fix the rep names",
-    task: "Clean the names into `B`.",
+    task: "Clean the names into column `B`.",
+    src: "A",
+    dst: "B",
+    problems: "extra spaces and mixed capitals",
+    formula: "=PROPER(TRIM(A2))",
+    expected: ["Ana Silva", "Ben Okafor", "Chen Wei"],
     sheet: {
-        rows: 5,
-        cols: 2,
         cells: {
             A1: "Rep (raw)",
             B1: "Rep",
@@ -116,65 +119,76 @@ const cleanNames = {
             A3: "BEN okafor ",
             A4: "  chen wei",
         },
-        headers: ["A1:B1"],
+        rows: 5,
+        cols: 2,
+        widths: { A: 200, B: 190 },
         locked: ["A1:B1", "A2:A4"],
-        widths: { A: 140, B: 140 },
+        headers: ["A1:B1"],
         start: "B2",
     },
     start: "B2",
-    src: "A",
-    dst: "B",
-    formula: "=PROPER(TRIM(A2))",
     checks: [{ kind: "value", cells: "B2:B4", expect: ["Ana Silva", "Ben Okafor", "Chen Wei"] }],
+    pass: { lead: "Column `B` is clean." },
+    solution: [
+        { do: "enter", cell: "B2", text: "=PROPER(TRIM(A2))" },
+        { do: "select", range: "B2:B4" },
+        { do: "keys", shortcut: "fillDown" },
+    ],
 } as const;
 
-const drillKeys = {
+const DRILL_STEP = {
     format: "drill",
     title: "Three shortcuts",
-    task: "Press each once.",
-    items: ["fillDown", "autoSum", "currency"],
+    task: "Press each shortcut once.",
+    items: ["fill", "sum", "cur"],
     max: 3,
 } as const;
 
-const intro: CaseStep = {
+const INTRO: CaseIntroStep = {
     format: "case",
-    title: "Formulas case",
-    where: "Formulas!Z1",
-    minutes: 15,
-    text: "Four tasks drawn from the whole Formulas unit: a total, a label filled down, a clean-up and three shortcuts. Hints are off, but feedback still names the cell.",
+    title: "Orders review",
+    where: "Orders!A1",
+    minutes: 12,
+    text: "Four tasks on the orders sheet, with a clock. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",
     rules: [
-        ["15 minutes", "The clock is a guide; a case can't run out"],
+        ["12 minutes", "The clock is a guide. You can still finish after it runs out"],
         ["No hints", "Feedback still names the cell"],
         ["Any method", "Only the result is checked"],
-        ["Try again any time", "Your badge stays once earned"],
+        ["No pass mark", "Finishing earns the badge"],
     ],
     mix: [
         ["Exam task", "clipboard-check"],
         ["Clean", "eraser"],
         ["Drill", "keyboard"],
     ],
+    layout: "center",
 };
 
-const kase = defineFormat<CaseStep>({
+const caseFormat = defineFormat<CaseIntroStep>({
     id: "case",
     label: "Case",
     icon: "castle",
     kicker: "Case",
     family: "prove",
     description:
-        "Mixed tasks on one theme with a clock: each task uses its own format, and there are no hints.",
+        "A timed problem at the end of a unit that mixes the unit's formats. No hints and no pass mark: finish it to earn the badge.",
     checked: false,
+    hints: false,
+    clock: caseMinutes,
     idle: () => "The clock is running. Continue to the first task.",
-    validate: (step) => {
+    validate(step) {
         const problems: string[] = [];
-        if (!(step.minutes > 0)) problems.push("A case needs minutes on the clock.");
-        if (!step.rules.length) problems.push("A case lists its rules.");
+        if (!isIntro(step)) return ["A case's own step is its intro card, with minutes"];
+        if (!(step.minutes > 0)) problems.push("A case needs its minutes");
+        if (!step.rules.length) problems.push("A case needs its rules");
+        if (!step.mix.length) problems.push("A case needs its mix of formats");
         return problems;
     },
     sample: {
         format: "case",
-        steps: [{ ...intro, layout: "center" }, totalOrders, labelOrders, cleanNames, drillKeys],
+        sheet: ORDERS_SHEET,
+        steps: [INTRO, SUM_STEP, LABEL_STEP, CLEAN_STEP, DRILL_STEP],
     },
 });
 
-export default kase;
+export default caseFormat;

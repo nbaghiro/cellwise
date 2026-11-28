@@ -57,6 +57,8 @@ export interface StepHandlers {
 export interface SessionOptions {
     readonly formats: (id: string) => FormatDefinition | undefined;
     readonly sheet?: SheetOptions;
+    /** False turns hints off for every step, as a case does. */
+    readonly hints?: boolean;
     readonly now?: () => number;
     readonly onDone?: (state: SessionState) => void;
 }
@@ -174,6 +176,7 @@ export class StepSession {
     }
 
     private hasHints(step: StepBase): boolean {
+        if (this.options.hints === false) return false;
         return !!step.hints?.length || !!step.checks?.length || !!this.handlers.hint;
     }
 

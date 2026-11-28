@@ -1,0 +1,224 @@
+.fmt-drill {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 24px;
+    align-items: start;
+    max-width: 1040px;
+    width: 100%;
+}
+.drill-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.drill-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.drill-progress {
+    flex: 1;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--grid);
+    overflow: hidden;
+}
+.drill-progress i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--primary);
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.drill-count {
+    font: 13px var(--fm);
+    color: var(--ink2);
+}
+.drill-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 190px;
+    padding: 28px 30px;
+    border-radius: var(--r-lg);
+    background: var(--ink);
+    color: var(--paper);
+}
+.drill-n {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    opacity: 0.5;
+    font: 13px var(--fm);
+}
+.drill-name {
+    font: 800 30px var(--fd);
+    letter-spacing: -0.02em;
+}
+.drill-keys .combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--paper);
+}
+.drill-keys kbd,
+.drill-last kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--rule);
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    font: 500 15px var(--fm);
+}
+.drill-last kbd {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    font-size: 12px;
+}
+.drill-memory {
+    color: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.drill-again {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: color-mix(in srgb, var(--hi) 80%, var(--paper));
+}
+.drill-again svg {
+    width: 14px;
+    height: 14px;
+}
+.drill-last {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--grid);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--ink2);
+    font-size: 13px;
+    transition: background 0.2s;
+}
+.drill-last.ok {
+    background: var(--good-bg);
+}
+.drill-last .combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.drill-stats {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.drill-stats th {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink2);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+.drill-stats td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--grid);
+    vertical-align: middle;
+}
+.drill-stats .num {
+    font-family: var(--fm);
+}
+.drill-empty {
+    color: var(--ink3);
+    font-size: 12.5px;
+}
+.drill-tbar {
+    display: inline-block;
+    width: 90px;
+    height: 6px;
+    margin-right: 8px;
+    border-radius: 3px;
+    background: var(--grid);
+    overflow: hidden;
+    vertical-align: middle;
+}
+.drill-tbar i {
+    display: block;
+    height: 100%;
+    background: var(--good);
+}
+.drill-tbar.slow i {
+    background: var(--bad);
+}
+.drill-queue {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.drill-cap {
+    margin-bottom: 6px;
+    color: var(--ink2);
+    font-size: 12px;
+    font-weight: 700;
+}
+.drill-item {
+    display: grid;
+    grid-template-columns: 1fr 56px 52px;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 6px;
+    border-radius: var(--r-sm);
+    font-size: 13px;
+}
+.drill-item[data-state="now"] {
+    background: color-mix(in srgb, var(--hi) 55%, transparent);
+    font-weight: 600;
+}
+.drill-item[data-state="done"],
+.drill-item[data-state="off"] {
+    color: var(--ink3);
+}
+.drill-mbar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--grid);
+    overflow: hidden;
+}
+.drill-mbar i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+}
+.drill-left {
+    display: inline-flex;
+    justify-content: flex-end;
+    color: var(--ink3);
+    font: 12px var(--fm);
+}
+.drill-left svg {
+    width: 14px;
+    height: 14px;
+}
+.drill-reserved {
+    margin: 8px 0 0;
+    color: var(--ink2);
+    font-size: 12.5px;
+}
+
+@media (max-width: 1000px) {
+    .fmt-drill {
+        grid-template-columns: 1fr;
+    }
+}

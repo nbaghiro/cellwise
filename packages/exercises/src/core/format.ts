@@ -23,6 +23,10 @@ export interface FormatSpec<S extends StepBase> {
     readonly checked?: boolean;
     /** True when checks run on every edit and pass the step as soon as they hold. */
     readonly live?: boolean;
+    /** False when an exercise led by this format offers no hints, as a case doesn't. */
+    readonly hints?: boolean;
+    /** Minutes on the header clock for an exercise led by this format, or null for none. */
+    readonly clock?: (exercise: ExerciseDefinition) => number | null;
     /** The footer line before anything happens. */
     readonly idle?: (step: S) => string;
     /** The exercise /dev/formats/<id> plays. */
