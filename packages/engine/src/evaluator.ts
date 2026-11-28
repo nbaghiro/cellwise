@@ -62,6 +62,10 @@ export class EvalContext implements Context {
         fn.params.forEach((p, i) => scope.set(p, args[i] ?? OMITTED));
         return evaluate(fn.body, this.with(scope));
     }
+    nameValue(name: string, sheet = this.sheet): Value | undefined {
+        const def = this.host.name(name.toUpperCase(), sheet);
+        return def ? evaluate(def.ast, this.at(def.sheet)) : undefined;
+    }
 }
 
 /** Evaluates an expression; errors come back as values. */
@@ -256,6 +260,13 @@ function ev(ast: Ast, ctx: EvalContext): Value {
             return new RefValue(areas);
         }
         case "name": {
+            if (ast.sheet !== undefined) {
+                const id = ctx.host.sheetId(ast.sheet);
+                if (id === undefined) throw ERR.REF;
+                const def = ctx.host.name(ast.name, id);
+                if (!def) throw ERR.NAME;
+                return ev(def.ast, ctx.at(def.sheet));
+            }
             const bound = ctx.scope.get(ast.name);
             if (bound === OMITTED) return null;
             if (bound !== undefined) return bound;

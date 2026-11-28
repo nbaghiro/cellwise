@@ -846,6 +846,63 @@ describe("reference operators", () => {
     });
 });
 
+describe("INDIRECT", () => {
+    const cells = { A1: 1, A2: 2, A3: 3, B1: 10, B2: 20, B3: 30 };
+
+    it.each<[string, Scalar]>([
+        ['=INDIRECT("R2C1",FALSE)', 2],
+        ['=INDIRECT("r3c2",FALSE)', 30],
+        ['=SUM(INDIRECT("R1C1:R3C1",FALSE))', 6],
+        ['=SUM(INDIRECT("R2",FALSE))', 22],
+        ['=SUM(INDIRECT("C2",FALSE))', 60],
+        ['=INDIRECT("R0C1",FALSE)', ERR.REF],
+        ['=INDIRECT("A1",FALSE)', ERR.REF],
+        ['=INDIRECT("R1C1",TRUE)', ERR.REF],
+        ['=INDIRECT("A2")', 2],
+    ])("%s is %s", (f, v) => {
+        expect(calc(f, cells)).toBe(v);
+    });
+
+    it("reads R1C1 brackets relative to the formula's cell", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", { ...cells, C2: '=INDIRECT("R[-1]C[-1]",FALSE)' });
+        wb.setInput("Sheet1", "C3", '=INDIRECT("RC[-2]",FALSE)');
+        expect(wb.getValue("Sheet1", "C2")).toBe(10);
+        expect(wb.getValue("Sheet1", "C3")).toBe(3);
+    });
+
+    it("reads a sheet in R1C1 style", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Q1 Data"] });
+        wb.setInput("Q1 Data", "B2", 42);
+        wb.setInput("Sheet1", "A1", "=INDIRECT(\"'Q1 Data'!R2C2\",FALSE)");
+        wb.setInput("Sheet1", "A2", '=INDIRECT("Nope!R1C1",FALSE)');
+        expect(wb.getValue("Sheet1", "A1")).toBe(42);
+        expect(wb.getValue("Sheet1", "A2")).toBe(ERR.REF);
+    });
+
+    it("resolves defined names and tables", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2"] });
+        wb.setInputs("Sheet1", { ...cells, D1: "Qty", D2: 4, D3: 5 });
+        wb.defineName("Sales", "=Sheet1!$B$1:$B$3");
+        wb.defineName("Rate", "=0.1");
+        wb.defineName("Local", "=Sheet2!$A$1", "Sheet2");
+        wb.setInput("Sheet2", "A1", 7);
+        wb.addTable("Orders", "Sheet1", "D1:D3");
+        wb.setInputs("Sheet1", {
+            F1: '=SUM(INDIRECT("Sales"))',
+            F2: '=INDIRECT("Rate")',
+            F3: '=INDIRECT("Sheet2!Local")',
+            F4: '=INDIRECT("Local")',
+            F5: '=SUM(INDIRECT("Orders[Qty]"))',
+        });
+        expect(wb.getValue("Sheet1", "F1")).toBe(60);
+        expect(wb.getValue("Sheet1", "F2")).toBe(ERR.REF);
+        expect(wb.getValue("Sheet1", "F3")).toBe(7);
+        expect(wb.getValue("Sheet1", "F4")).toBe(ERR.REF);
+        expect(wb.getValue("Sheet1", "F5")).toBe(9);
+    });
+});
+
 describe("operators and errors", () => {
     it.each<[string, Scalar]>([
         ["=1+2*3", 7],

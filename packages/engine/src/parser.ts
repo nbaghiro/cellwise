@@ -44,6 +44,8 @@ export interface Token {
     end: number;
     ref?: RefSpec;
     spill?: boolean;
+    /** For a name written with a sheet, as in `Sheet2!Rate`: the sheet. */
+    sheet?: string;
 }
 
 const SHEET_PREFIX = /^(?:'((?:[^']|'')+)'|([A-Za-z_À-￿][\w.À-￿]*)(?::([A-Za-z_À-￿][\w.À-￿]*))?)!/;
@@ -226,6 +228,16 @@ export function tokenize(src: string): Token[] {
             push("ref", i, spill ? end + 1 : end, { ref: ref.ref, spill });
             continue;
         }
+        const qualified = SHEET_PREFIX.exec(rest);
+        if (qualified && !qualified[3]) {
+            const id = IDENT.exec(rest.slice(qualified[0].length));
+            const end = i + qualified[0].length + (id?.[0].length ?? 0);
+            if (id && src[end] !== "[" && src[end] !== "(") {
+                const sheet = qualified[1]?.replace(/''/g, "'") ?? qualified[2] ?? "";
+                push("name", i, end, { sheet });
+                continue;
+            }
+        }
         const num = NUM.exec(rest);
         if (num) {
             push("num", i, i + num[0].length);
@@ -295,7 +307,7 @@ export type Ast =
     | { t: "isect"; l: Ast; r: Ast }
     /** `(A1,C3)`: several references as one. */
     | { t: "union"; items: Ast[] }
-    | { t: "name"; name: string }
+    | { t: "name"; name: string; sheet?: string }
     | { t: "struct"; table: string | null; spec: string }
     | { t: "call"; name: string; args: Ast[] }
     | { t: "invoke"; fn: Ast; args: Ast[] }
@@ -421,6 +433,10 @@ export function parse(src: string): Ast {
                 };
             }
             case "name": {
+                const name =
+                    t.sheet === undefined ? t.text : t.text.slice(t.text.lastIndexOf("!") + 1);
+                if (t.sheet !== undefined)
+                    return { t: "name", name: name.toUpperCase(), sheet: t.sheet };
                 if (isText(peek(), "(")) {
                     p++;
                     return { t: "call", name: normalizeFunctionName(t.text), args: args() };

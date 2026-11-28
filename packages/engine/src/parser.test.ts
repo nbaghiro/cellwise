@@ -110,6 +110,17 @@ describe("parse", () => {
         expect(ast.t === "call" && ast.args[0]?.t === "union" && ast.args[0].items.length).toBe(2);
     });
 
+    it("reads a name with a sheet", () => {
+        expect(parse("Sheet2!Rate*2")).toEqual({
+            t: "bin",
+            op: "*",
+            l: { t: "name", name: "RATE", sheet: "Sheet2" },
+            r: { t: "num", v: 2 },
+        });
+        expect(parse("'Q1 Data'!Cap")).toEqual({ t: "name", name: "CAP", sheet: "Q1 Data" });
+        expect(parse("Sheet2!A1").t).toBe("ref");
+    });
+
     it("rejects broken formulas", () => {
         expect(() => parse("SUM(1,")).toThrow(ParseError);
         expect(() => parse("1+")).toThrow(ParseError);

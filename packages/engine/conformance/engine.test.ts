@@ -5,10 +5,7 @@ import { cases, runCase } from "./index";
 import { createRunner } from "./runner";
 
 const KNOWN_FAILURES: Record<string, string> = {
-    "ref-functions-06": "INDIRECT in R1C1 style",
     "sheet-edits-02": "Deleting the end sheet of a 3-D range",
-    "names-12": "INDIRECT on a defined name",
-    "names-15": "A sheet-scoped name reached from another sheet",
     "stack-14": "GROUPBY (check case)",
     "spill-08": "A reference to a blocked spill (check case)",
 };

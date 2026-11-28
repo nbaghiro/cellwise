@@ -44,4 +44,6 @@ export interface Context {
     readonly scope: Scope;
     /** Calls a LAMBDA; `OMITTED` stands for an argument left empty. */
     apply(fn: LambdaValue, args: readonly Binding[]): Value;
+    /** A defined name's value, as the formula's sheet (or `sheet`) sees it; undefined if unknown. */
+    nameValue(name: string, sheet?: number): Value | undefined;
 }

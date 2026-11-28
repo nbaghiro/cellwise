@@ -1,4 +1,4 @@
-import { formatAddress, parseAddress, quoteSheet } from "../address";
+import { formatAddress, MAX_COLS, MAX_ROWS, parseAddress, quoteSheet } from "../address";
 import { compareScalars, toBool, toText } from "../coerce";
 import type { Context } from "../context";
 import { hasWildcards, wildcardRegex } from "../criteria";
@@ -145,7 +145,7 @@ function tableLookup(horizontal: boolean) {
     );
 }
 
-/** Resolves INDIRECT's text: an A1 reference, optionally with a sheet, or a range. */
+/** Resolves INDIRECT's text in A1 style: a reference, a range, a defined name or a table. */
 function indirect(ref: string, ctx: Context): Value {
     let toks;
     try {
@@ -154,11 +154,81 @@ function indirect(ref: string, ctx: Context): Value {
         throw ERR.REF;
     }
     const t = toks[0];
-    if (toks.length !== 1 || t?.type !== "ref" || !t.ref || t.spill) throw ERR.REF;
+    if (toks.length !== 1 || !t) throw ERR.REF;
+    if (t.type === "name") {
+        const sheet = t.sheet === undefined ? ctx.sheet : ctx.host.sheetId(t.sheet);
+        const name = t.text.slice(t.text.lastIndexOf("!") + 1);
+        const v = sheet === undefined ? undefined : ctx.nameValue(name, sheet);
+        if (v instanceof RefValue) return v;
+        throw ERR.REF;
+    }
+    if (t.type === "struct") {
+        const b = t.text.indexOf("[");
+        const table = b > 0 ? t.text.slice(0, b) : null;
+        const v = ctx.host.structured(table, t.text.slice(b), ctx.sheet, ctx.row, ctx.col);
+        if (v instanceof RefValue) return v;
+        throw ERR.REF;
+    }
+    if (t.type !== "ref" || !t.ref || t.spill) throw ERR.REF;
     const spec = t.ref;
     const sheet = spec.sheet === null ? ctx.sheet : ctx.host.sheetId(spec.sheet);
     if (sheet === undefined || spec.sheetTo !== null) throw ERR.REF;
     return new RefValue([{ sheet, r1: spec.r1, c1: spec.c1, r2: spec.r2, c2: spec.c2 }]);
+}
+
+const R1C1_PART = /^(?:R(\[-?\d+\]|\d+)?)?(?:C(\[-?\d+\]|\d+)?)?$/i;
+
+/**
+ * Resolves INDIRECT's text in R1C1 style: `R2C1`, `R[-1]C`, `R1C1:R3C2`, whole rows such as `R2`
+ * and whole columns such as `C3`, with an optional sheet. Brackets are relative to the formula.
+ */
+function indirectR1C1(ref: string, ctx: Context): Value {
+    let body = ref.trim();
+    let sheet = ctx.sheet;
+    const bang = body.lastIndexOf("!");
+    if (bang >= 0) {
+        let name = body.slice(0, bang);
+        if (/^'.*'$/.test(name)) name = name.slice(1, -1).replace(/''/g, "'");
+        const id = ctx.host.sheetId(name);
+        if (id === undefined) throw ERR.REF;
+        sheet = id;
+        body = body.slice(bang + 1);
+    }
+    const parts = body.split(":");
+    if (parts.length > 2 || !body) throw ERR.REF;
+    const read = (part: string) => {
+        const m = R1C1_PART.exec(part);
+        if (!m || !/^[RC]/i.test(part)) throw ERR.REF;
+        const hasR = /^R/i.test(part);
+        const hasC = /C/i.test(part);
+        const at = (spec: string | undefined, base: number, max: number): number | null => {
+            if (spec === undefined) return null;
+            const n = spec.startsWith("[") ? base + Number(spec.slice(1, -1)) : Number(spec) - 1;
+            if (n < 0 || n >= max) throw ERR.REF;
+            return n;
+        };
+        return {
+            r: hasR ? (at(m[1], ctx.row, MAX_ROWS) ?? ctx.row) : null,
+            c: hasC ? (at(m[2], ctx.col, MAX_COLS) ?? ctx.col) : null,
+        };
+    };
+    const a = read(parts[0] ?? "");
+    const b = parts[1] === undefined ? a : read(parts[1]);
+    // "R2" alone is a whole row and "C3" a whole column; "R" alone is the formula's row.
+    const r1 = a.r ?? 0;
+    const r2 = b.r ?? MAX_ROWS - 1;
+    const c1 = a.c ?? 0;
+    const c2 = b.c ?? MAX_COLS - 1;
+    if ((a.r === null) !== (b.r === null) || (a.c === null) !== (b.c === null)) throw ERR.REF;
+    return new RefValue([
+        {
+            sheet,
+            r1: Math.min(r1, r2),
+            c1: Math.min(c1, c2),
+            r2: Math.max(r1, r2),
+            c2: Math.max(c1, c2),
+        },
+    ]);
 }
 
 export const LOOKUP_FNS: FnTable = {
@@ -341,7 +411,8 @@ export const LOOKUP_FNS: FnTable = {
     ),
     INDIRECT: def(1, 2, ([ref, a1], ctx) => {
         ctx.host.markVolatile();
-        if (a1 !== undefined && !toBool(scalarOf(a1, ctx))) throw ERR.REF;
+        if (a1 !== undefined && !toBool(scalarOf(a1, ctx)))
+            return indirectR1C1(text(ref, ctx), ctx);
         return indirect(text(ref, ctx), ctx);
     }),
     ADDRESS: def(2, 5, ([r, c, absNum, a1, sheet], ctx) => {

@@ -135,6 +135,11 @@ export function renameSheetInFormula(text: string, from: string, to: string): st
     for (const t of toks) {
         out += body.slice(at, t.start);
         at = t.end;
+        if (t.type === "name" && t.sheet !== undefined) {
+            const sheet = t.sheet.toLowerCase() === key ? to : t.sheet;
+            out += `${quoteSheet(sheet)}!${splitPrefix(t.text)[1]}`;
+            continue;
+        }
         const spec = t.ref;
         const first = spec?.sheet ?? null;
         if (t.type !== "ref" || !spec || first === null) {

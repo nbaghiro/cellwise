@@ -344,6 +344,33 @@ describe("names", () => {
         expect(wb.getValue("Sheet2", "A1")).toBe(20);
     });
 
+    it("reaches a sheet-scoped name from another sheet through its sheet", () => {
+        const wb = new Workbook({ sheets: ["Sheet1", "Sheet2", "Q1 Data"] });
+        wb.defineName("Rate", "=0.1");
+        wb.defineName("Rate", "=Sheet2!$A$1", "Sheet2");
+        wb.defineName("Cap", "=9", "Q1 Data");
+        wb.setInput("Sheet2", "A1", 0.5);
+        wb.setInputs("Sheet1", {
+            A1: "=Sheet2!Rate",
+            A2: "=Rate",
+            A3: "='Q1 Data'!Cap*2",
+            A4: "=Sheet1!Rate",
+            A5: "=Sheet2!Nope",
+            A6: "=Gone!Rate",
+        });
+        expect(wb.getValue("Sheet1", "A1")).toBe(0.5);
+        expect(wb.getValue("Sheet1", "A2")).toBe(0.1);
+        expect(wb.getValue("Sheet1", "A3")).toBe(18);
+        expect(wb.getValue("Sheet1", "A4")).toBe(0.1);
+        expect(wb.getValue("Sheet1", "A5")).toBe(ERR.NAME);
+        expect(wb.getValue("Sheet1", "A6")).toBe(ERR.REF);
+        wb.setInput("Sheet2", "A1", 0.25);
+        expect(wb.getValue("Sheet1", "A1")).toBe(0.25);
+        wb.renameSheet("Sheet2", "Rates");
+        expect(wb.getFormula("Sheet1", "A1")).toBe("=Rates!Rate");
+        expect(wb.getValue("Sheet1", "A1")).toBe(0.25);
+    });
+
     it("calls a LAMBDA saved as a name", () => {
         const wb = new Workbook();
         wb.defineName("DOUBLE", "=LAMBDA(x,x*2)");

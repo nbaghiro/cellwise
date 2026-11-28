@@ -745,13 +745,15 @@ export class Workbook {
                 }
                 return;
             case "name": {
-                const n = this.lookupName(ast.name, sheet);
-                const id = `${ast.name}@${sheet}`;
+                const home = ast.sheet === undefined ? sheet : this.find(ast.sheet)?.id;
+                if (home === undefined) return;
+                const n = this.lookupName(ast.name, home);
+                const id = `${ast.name}@${home}`;
                 if (n?.ast && !seen.has(id)) {
                     seen.add(id);
                     this.collect(n.ast, n.sheet, f, seen);
                 }
-                const t = n ? undefined : this.tableDefs.get(ast.name);
+                const t = n || ast.sheet !== undefined ? undefined : this.tableDefs.get(ast.name);
                 if (t) f.ranges.push({ sheet: t.sheet, r1: t.r1, c1: t.c1, r2: t.r2, c2: t.c2 });
                 return;
             }
