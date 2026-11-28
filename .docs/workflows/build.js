@@ -125,8 +125,8 @@ Port semantics from .scratchpad/simple (player.js, lt-learn.js, lt-skill.js, dat
   },
 
   app: {
-    title: 'The learner app on local progress, accounts and sync, and the marketing site with billing',
-    prefixes: 'APP-, ACCT-, API-, BILL-, SITE-, X- (all except those that need launch content beyond Formulas)',
+    title: 'The learner app on local progress, accounts and sync, and billing',
+    prefixes: 'APP-, ACCT-, API-, BILL-, X- (all except those that need launch content beyond Formulas)',
     prepare: [{
       name: 'app-foundations',
       prompt: `TASK: what the screen workers share. Own apps/web/src/state/, apps/web/src/lib/, packages/badges.
@@ -143,12 +143,9 @@ Return the APIs the screen workers use.`,
 - Neon Auth (email code and Google) behind an auth module with a stand-in for tests and CI (CELLWISE_STAND_INS=1) that the e2e support's account helpers drive.
 - Progress endpoints and the merge of browser progress on first sign-in (the upsert from the schema work), sync across devices, badges from progress, the catalogue endpoint that serves Pro exercise bodies only to Pro or trial accounts, the server re-check built but switched off, rate limits.
 - Make the ACCT- and API- journeys pass when forced, with Postgres.` },
-      { name: 'billing', prompt: `TASK: plans and billing. Own apps/api/src/{billing,stripe}.ts, apps/web/src/billing/, and apps/site/src/pages/pricing.astro.
+      { name: 'billing', prompt: `TASK: plans and billing. Own apps/api/src/{billing,stripe}.ts and apps/web/src/billing/. The marketing site is built in its own run; only point its plan buttons at Checkout or the trial, and list any site change you need in open_issues.
 - Stripe Checkout and the customer portal through GalleoApp, Inc. (prices namespaced cellwise_), the no-card 14-day trial from trial_started_at, webhooks that set pro_until, cancelled, lapsed and failed payment handling, plan limits in the API and labels in the app (free covers the starter course and the first exercise of every unit; Pro exercises are labelled, not hidden). A Stripe stand-in for tests and CI.
-- The pricing page from the reference's plans section.
 - Make the BILL- journeys pass when forced.` },
-      { name: 'site-home', prompt: `TASK: the home page of apps/site to match .scratchpad/site/index.html with the Green background, owning apps/site/src/components/ (except Nav, Footer, Brand) and pages/index.astro, plus apps/web/src/tour/ for the preview. The hero sheet script (pointer highlight, drag-select with the "B16:E20  Count 20" label, the headline and sub in merged cells drawn as ordinary gridlines, no live reference boxes), the flat app preview running the web app in tour mode, How it works, the playable try-it exercise built on content, grid and engine, the units list, plans, FAQ and the closing band. Make the SITE- home journeys pass when forced.` },
-      { name: 'site-pages', prompt: `TASK: the rest of apps/site: one page per unit at /units/[slug] generated from @cellwise/content, real privacy, terms and cookies copy for GalleoApp, Inc. (plain and accurate to what the product stores, per structure.md), Open Graph images, sitemap and robots, and the 404. Own apps/site/src/pages/ except index and pricing, and apps/site/src/og/. Make those SITE- journeys pass when forced.` },
     ],
     finish: [],
   },
