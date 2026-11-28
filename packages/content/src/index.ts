@@ -1,5 +1,22 @@
-// Courses, units and exercises as typed data, validated by the content checker.
-import { z } from "zod";
-
-export const ExerciseId = z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/);
-export type ExerciseId = z.infer<typeof ExerciseId>;
+// Courses, units and exercises as typed data, validated against the content schema.
+export { allExercises, catalog, findCourse, findExercise, findUnit } from "./catalog";
+export type { ExerciseRef } from "./catalog";
+export { COURSES, UNITS } from "./outline";
+export type { CourseOutline, UnitOutline, UnitSlug } from "./outline";
+export {
+    Access,
+    accessByRule,
+    CatalogSchema,
+    CourseSchema,
+    defineExercise,
+    ExerciseId,
+    exerciseId,
+    ExerciseSchema,
+    HexColor,
+    IconName,
+    LEVEL_LABELS,
+    Level,
+    Slug,
+    UnitSchema,
+} from "./schema";
+export type { Catalog, Course, ExerciseEntry, Unit } from "./schema";

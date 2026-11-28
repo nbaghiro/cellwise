@@ -8,10 +8,17 @@ import { lazy } from "solid-js";
 export function devRoutes() {
     if (!import.meta.env.DEV && import.meta.env.MODE !== "test") return null;
     return (
-        <Route
-            path="/dev/grid"
-            info={{ screen: "exercise" }}
-            component={lazy(() => import("./grid-harness"))}
-        />
+        <>
+            <Route
+                path="/dev/grid"
+                info={{ screen: "exercise" }}
+                component={lazy(() => import("./grid-harness"))}
+            />
+            <Route
+                path="/dev/formats/:format?"
+                info={{ screen: "exercise" }}
+                component={lazy(() => import("./formats/format-harness"))}
+            />
+        </>
     );
 }

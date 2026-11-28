@@ -80,3 +80,17 @@
         height: 96px;
     }
 }
+
+.harness-player {
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+    border: var(--bw) solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper);
+    overflow: hidden;
+}
+.harness-empty {
+    margin: 0;
+    color: var(--ink2);
+}
