@@ -309,7 +309,7 @@ function standInPage(title: string, lines: string[], buttons: [string, string][]
         )
         .join("");
     return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>${escape(title)}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:420px;margin:48px auto;padding:0 16px;color:#1d2a24}
 h1{font-size:22px}.row{display:flex;gap:8px;margin-top:20px}button{font:inherit;padding:9px 16px;border-radius:6px;border:1px solid #9aa9a1;background:#fff;cursor:pointer}
 form:first-child button{background:#1f6b4a;color:#fff;border-color:#1f6b4a}</style></head>
