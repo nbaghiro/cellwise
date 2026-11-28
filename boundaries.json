@@ -1,8 +1,9 @@
 {
+    "e2e": { "internal": [], "external": [], "node": true },
     "packages/engine": { "internal": [], "external": [], "node": false },
     "packages/grid": { "internal": ["@cellwise/engine"], "external": [], "node": false },
     "packages/exercises": {
-        "internal": ["@cellwise/engine", "@cellwise/grid"],
+        "internal": ["@cellwise/engine", "@cellwise/grid/model"],
         "external": [],
         "node": false
     },

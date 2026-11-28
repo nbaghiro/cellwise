@@ -6,6 +6,9 @@
 //   4. Every import in every source file: other workspaces, npm packages, Node builtins, relative paths.
 // pnpm's strict node_modules stops most undeclared packages resolving, but a root devDependency and a
 // relative path both still resolve, so those need checking here.
+// An internal entry may name a subpath, such as "@cellwise/grid/model": the workspace may then import
+// that subpath and nothing else from the package. The e2e suite is all tooling, so it may use its dev
+// dependencies and Node, but no other workspace.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
@@ -37,13 +40,28 @@ const BUILTINS = new Set(builtinModules);
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 
 function workspaceDirs(root: string): string[] {
-    return ["apps", "packages"].flatMap((group) => {
-        const base = join(root, group);
-        if (!existsSync(base)) return [];
-        return readdirSync(base)
-            .filter((entry) => statSync(join(base, entry)).isDirectory())
-            .map((entry) => `${group}/${entry}`);
-    });
+    const single = ["e2e"].filter((dir) => existsSync(join(root, dir, "package.json")));
+    return single.concat(
+        ["apps", "packages"].flatMap((group) => {
+            const base = join(root, group);
+            if (!existsSync(base)) return [];
+            return readdirSync(base)
+                .filter((entry) => statSync(join(base, entry)).isDirectory())
+                .map((entry) => `${group}/${entry}`);
+        }),
+    );
+}
+
+/** Package names a rule allows, and for each, the subpaths it's limited to (empty: all of it). */
+function allowedImports(rule: Rule): Map<string, string[]> {
+    const allowed = new Map<string, string[]>();
+    for (const entry of rule.internal) {
+        const name = packageNameOf(entry);
+        const subpaths = allowed.get(name) ?? [];
+        if (entry !== name) subpaths.push(entry);
+        allowed.set(name, rule.internal.includes(name) ? [] : subpaths);
+    }
+    return allowed;
 }
 
 function importsIn(file: string): string[] {
@@ -77,7 +95,7 @@ function findCycle(rules: Record<string, Rule>): string[] | null {
     const byName = new Map(Object.entries(rules).map(([d, r]) => [`${SCOPE}${basename(d)}`, r]));
     const visit = (name: string, trail: string[]): string[] | null => {
         if (trail.includes(name)) return [...trail, name];
-        for (const next of byName.get(name)?.internal ?? []) {
+        for (const next of new Set((byName.get(name)?.internal ?? []).map(packageNameOf))) {
             const cycle = visit(next, [...trail, name]);
             if (cycle) return cycle;
         }
@@ -99,8 +117,9 @@ function checkTsconfig(root: string, dir: string, errors: string[]): void {
         return;
     }
     const config = readJson(path) as { extends?: string | string[]; compilerOptions?: object };
-    if (![config.extends].flat().includes("../../tsconfig.base.json")) {
-        errors.push(`${dir}/tsconfig.json: must extend ../../tsconfig.base.json`);
+    const base = relative(join(root, dir), join(root, "tsconfig.base.json")).split(sep).join("/");
+    if (![config.extends].flat().includes(base)) {
+        errors.push(`${dir}/tsconfig.json: must extend ${base}`);
     }
     for (const option of Object.keys(config.compilerOptions ?? {})) {
         if (!TSCONFIG_OPTIONS.has(option)) {
@@ -137,7 +156,8 @@ export function checkBoundaries(root: string): string[] {
         if (manifest.name !== `${SCOPE}${basename(dir)}`) {
             errors.push(`${dir}/package.json: must be named ${SCOPE}${basename(dir)}`);
         }
-        for (const name of rule.internal) {
+        const allowed = allowedImports(rule);
+        for (const name of allowed.keys()) {
             if (apps.has(name))
                 errors.push(`boundaries.json: ${dir} may not depend on app ${name}`);
         }
@@ -147,7 +167,7 @@ export function checkBoundaries(root: string): string[] {
         const dev = manifest.devDependencies ?? {};
         for (const [name, version] of Object.entries({ ...deps, ...dev })) {
             if (!name.startsWith(SCOPE)) continue;
-            if (!rule.internal.includes(name)) {
+            if (!allowed.has(name)) {
                 errors.push(`${dir}/package.json: may not depend on ${name}`);
             }
             if (version !== "workspace:*") {
@@ -162,7 +182,7 @@ export function checkBoundaries(root: string): string[] {
 
         const base = join(root, dir);
         for (const file of filesUnder(base, SOURCE)) {
-            const tooling = TOOLING.test(file);
+            const tooling = dir === "e2e" || TOOLING.test(file);
             const isTest = /\.test\.tsx?$/.test(file);
             for (const spec of importsIn(file)) {
                 const at = `${relative(root, file)}: "${spec}"`;
@@ -180,8 +200,11 @@ export function checkBoundaries(root: string): string[] {
                 } else if (spec.startsWith(SCOPE)) {
                     const name = packageNameOf(spec);
                     const target = byName.get(name);
-                    if (!rule.internal.includes(name)) {
+                    const subpaths = allowed.get(name);
+                    if (!subpaths) {
                         errors.push(`${at} ${dir} may not import ${name}`);
+                    } else if (subpaths.length > 0 && !subpaths.includes(spec)) {
+                        errors.push(`${at} ${dir} may import only ${subpaths.join(", ")}`);
                     } else if (!(name in deps) && !(name in dev)) {
                         errors.push(`${at} ${name} is not declared in ${dir}/package.json`);
                     } else if (target && !exportsSubpath(target, `.${spec.slice(name.length)}`)) {
