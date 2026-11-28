@@ -765,6 +765,46 @@ describe("empty arguments", () => {
     });
 });
 
+describe("LAMBDA parameters", () => {
+    const names = (wb: Workbook) => {
+        wb.defineName("Double", "=LAMBDA(x,x*2)");
+        wb.defineName("Greet", '=LAMBDA(name,[greeting],IF(ISOMITTED(greeting),"Hi","")&name)');
+    };
+    const run = (formula: string): Scalar => {
+        const wb = new Workbook();
+        names(wb);
+        wb.setInput("Sheet1", "A1", formula);
+        return wb.getValue("Sheet1", "A1");
+    };
+
+    it.each<[string, Scalar]>([
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1)", 1],
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1,2)", 3],
+        ["=LAMBDA(x,[y],IF(ISOMITTED(y),x,x+y))(1,)", 1],
+        ["=LAMBDA(x,y,ISOMITTED(y))(1,)", true],
+        ["=LAMBDA(x,[y],x+y)(1)", 1],
+        ["=LAMBDA([x],ISOMITTED(x))()", true],
+        ["=LAMBDA(x,ISOMITTED(x))(0)", false],
+        ["=LET(y,1,ISOMITTED(y))", false],
+        ["=ISOMITTED(A1)", false],
+        ["=LAMBDA([x],y,1)(1,2)", ERR.VALUE],
+        ["=LAMBDA(x,x,1)(1,2)", ERR.VALUE],
+        ["=LAMBDA(x,y,x+y)(1)", ERR.VALUE],
+        ["=LAMBDA(x,x)(1,2)", ERR.VALUE],
+        ["=Double()", ERR.VALUE],
+        ["=Double(4)", 8],
+        ['=Greet("Ana")', "HiAna"],
+        ['=Greet("Ana","x")', "Ana"],
+        ["=MAP({1,2},LAMBDA(a,b,a))", ERR.VALUE],
+    ])("%s is %s", (f, v) => {
+        expect(run(f)).toBe(v);
+    });
+
+    it("lists ISOMITTED among the functions", () => {
+        expect(Workbook.functions()).toContain("ISOMITTED");
+    });
+});
+
 describe("operators and errors", () => {
     it.each<[string, Scalar]>([
         ["=1+2*3", 7],

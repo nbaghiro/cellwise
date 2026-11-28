@@ -19,7 +19,7 @@ import {
     renameSheetInFormula,
     type StructuralEdit,
 } from "./formula-text";
-import { FUNCTIONS } from "./functions";
+import { FUNCTIONS, functionNames } from "./functions";
 import { materialize, areaGrid } from "./helpers";
 import { type Ast, parse, ParseError, type RefSpec } from "./parser";
 import { resolveStructured, type TableDef } from "./tables";
@@ -588,17 +588,7 @@ export class Workbook {
 
     /** Every function the engine knows, for autocomplete and for checking content. */
     static functions(): string[] {
-        return [
-            ...Object.keys(FUNCTIONS),
-            "IF",
-            "IFS",
-            "IFERROR",
-            "IFNA",
-            "CHOOSE",
-            "SWITCH",
-            "LET",
-            "LAMBDA",
-        ].sort();
+        return functionNames();
     }
 
     // ---------- internals ----------

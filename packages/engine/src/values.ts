@@ -84,16 +84,24 @@ export class ArrayValue {
     }
 }
 
-export type Scope = ReadonlyMap<string, Value>;
+/** A LAMBDA parameter left out of a call. It reads as blank, and ISOMITTED is TRUE for it. */
+export const OMITTED: unique symbol = Symbol("omitted");
+
+export type Binding = Value | typeof OMITTED;
+
+export type Scope = ReadonlyMap<string, Binding>;
 
 export class LambdaValue {
     readonly params: readonly string[];
     readonly body: Ast;
     readonly scope: Scope;
-    constructor(params: readonly string[], body: Ast, scope: Scope) {
+    /** How many leading parameters a call must pass; the rest were written in brackets. */
+    readonly required: number;
+    constructor(params: readonly string[], body: Ast, scope: Scope, required = params.length) {
         this.params = params;
         this.body = body;
         this.scope = scope;
+        this.required = required;
     }
 }
 

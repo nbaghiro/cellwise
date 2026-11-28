@@ -16,8 +16,6 @@ const KNOWN_FAILURES: Record<string, string> = {
     "names-15": "A sheet-scoped name reached from another sheet",
     "stack-14": "GROUPBY (check case)",
     "spill-08": "A reference to a blocked spill (check case)",
-    "lambda-17": "ISOMITTED (check case)",
-    "lambda-20": "A named LAMBDA called with too few arguments (check case)",
 };
 
 describe("our engine on the conformance tables", () => {

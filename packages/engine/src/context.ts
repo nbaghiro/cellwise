@@ -1,5 +1,14 @@
 import type { Ast } from "./parser";
-import type { Area, ArrayValue, CellError, LambdaValue, Scalar, Scope, Value } from "./values";
+import type {
+    Area,
+    ArrayValue,
+    Binding,
+    CellError,
+    LambdaValue,
+    Scalar,
+    Scope,
+    Value,
+} from "./values";
 
 /** What the evaluator needs from the workbook around it. */
 export interface EvalHost {
@@ -33,5 +42,6 @@ export interface Context {
     readonly row: number;
     readonly col: number;
     readonly scope: Scope;
-    apply(fn: LambdaValue, args: Value[]): Value;
+    /** Calls a LAMBDA; `OMITTED` stands for an argument left empty. */
+    apply(fn: LambdaValue, args: readonly Binding[]): Value;
 }
