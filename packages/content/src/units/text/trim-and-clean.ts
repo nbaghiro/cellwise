@@ -19,7 +19,6 @@ const spaces: CleanStep = {
     task: "These names were pasted from a web form. Put each one in `B` with no spaces at the ends and one space between the words.",
     concept:
         "**TRIM** removes spaces from the start and end and turns every run of spaces inside into one.",
-    keys: [["Flash Fill", "[[flashFill]]"]],
     sheet: {
         rows: 7,
         cols: 2,

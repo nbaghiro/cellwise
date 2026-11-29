@@ -109,7 +109,7 @@ const blocked: PredictStep = {
     solution: [{ do: "press", key: "2" }],
 };
 
-const ORDER = "Oat milk, 3; Bagels, 12; Coffee beans, 2; Napkins, 500";
+const ORDER = "Milk, 3; Bagels, 12; Coffee, 2; Cups, 50";
 
 const rows: GuidedStep = {
     format: "guided",
@@ -121,7 +121,7 @@ const rows: GuidedStep = {
         rows: 7,
         cols: 4,
         cells: { A1: "Order", C1: "Item", D1: "Qty", A2: ORDER },
-        widths: { A: 220, B: 24, C: 120, D: 70 },
+        widths: { A: 330, B: 24, C: 100, D: 70 },
         locked: ["A1:D1", "A2"],
         headers: ["A1", "C1:D1"],
         start: "C2",
@@ -141,8 +141,8 @@ const rows: GuidedStep = {
             formula: true,
             changes: [
                 {
-                    set: { A2: "Tea, 4; Bagels, 6; Coffee beans, 1; Cups, 250" },
-                    label: "the order changed to Tea, 4; Bagels, 6; Coffee beans, 1; Cups, 250",
+                    set: { A2: "Tea, 4; Bagels, 6; Coffee, 1; Cups, 25" },
+                    label: "the order changed to Tea, 4; Bagels, 6; Coffee, 1; Cups, 25",
                 },
             ],
             messages: {

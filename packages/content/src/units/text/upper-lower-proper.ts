@@ -30,7 +30,6 @@ const names: CleanStep = {
     task: "These names were typed in any case. Put each one in `B` with a capital at the start of every word.",
     concept:
         "**PROPER** capitalises the first letter of each word and lowers the rest. Type the first name yourself and Flash Fill offers the others, or fill `=PROPER(A2)` down.",
-    keys: [["Flash Fill", "[[flashFill]]"]],
     sheet: rawSheet(["Name (raw)", "Name"], NAMES),
     source: "A",
     column: "B",
