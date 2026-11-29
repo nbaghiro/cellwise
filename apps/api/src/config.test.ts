@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "./config";
 
+const SECRET = "0123456789abcdef0123456789abcdef";
+const NEON = { NEON_AUTH_BASE_URL: "https://ep-x.neonauth.test/neondb/auth" };
+
 describe("loadConfig", () => {
     it("falls back to the local defaults", () => {
         expect(loadConfig({})).toEqual({
@@ -9,6 +12,7 @@ describe("loadConfig", () => {
             port: 8143,
             databaseUrl: null,
             webOrigin: "http://localhost:8142",
+            neonAuth: null,
             sentry: null,
             standIns: false,
         });
@@ -21,6 +25,8 @@ describe("loadConfig", () => {
             PORT: "18343",
             DATABASE_URL: "postgres://u:p@db:5432/cellwise",
             WEB_URL: "https://app.cellwise.test/some/path",
+            NEON_AUTH_BASE_URL: "https://ep-x.neonauth.test/neondb/auth/",
+            NEON_AUTH_COOKIE_SECRET: SECRET,
             SENTRY_DSN: "https://key@o1.ingest.sentry.io/1",
         });
         expect(config).toEqual({
@@ -29,6 +35,7 @@ describe("loadConfig", () => {
             port: 18343,
             databaseUrl: "postgres://u:p@db:5432/cellwise",
             webOrigin: "https://app.cellwise.test",
+            neonAuth: { baseUrl: "https://ep-x.neonauth.test/neondb/auth", cookieSecret: SECRET },
             sentry: { dsn: "https://key@o1.ingest.sentry.io/1", environment: "production" },
             standIns: false,
         });
@@ -39,6 +46,12 @@ describe("loadConfig", () => {
         expect(config.sentry).toBeNull();
         expect(config.databaseUrl).toBeNull();
         expect(config.port).toBe(8143);
+    });
+
+    it("names everything production is missing", () => {
+        expect(() => loadConfig({ NODE_ENV: "production" })).toThrow(
+            "Production needs DATABASE_URL, WEB_URL and NEON_AUTH_BASE_URL.",
+        );
     });
 
     it("turns the stand-ins on with CELLWISE_STAND_INS=1", () => {
@@ -59,8 +72,19 @@ describe("loadConfig", () => {
             NODE_ENV: "production",
             WEB_URL: "https://app.cellwise.test",
             DATABASE_URL: "postgres://u:p@db:5432/cellwise",
+            ...NEON,
+            NEON_AUTH_COOKIE_SECRET: SECRET,
             CELLWISE_STAND_INS: "1",
         },
+        {
+            NODE_ENV: "production",
+            WEB_URL: "https://app.cellwise.test",
+            DATABASE_URL: "postgres://u:p@db:5432/cellwise",
+        },
+        NEON,
+        { NEON_AUTH_COOKIE_SECRET: SECRET },
+        { ...NEON, NEON_AUTH_COOKIE_SECRET: "too short" },
+        { NEON_AUTH_BASE_URL: "not a url", NEON_AUTH_COOKIE_SECRET: SECRET },
     ])("rejects %o", (env) => {
         expect(() => loadConfig(env)).toThrow(ConfigError);
     });

@@ -26,6 +26,7 @@ export const MESSAGES = {
     wrongPassword: "That email or password didn't match. Check them and try again.",
     network: "Couldn't reach Cellwise. Check your connection and try again.",
     rateLimited: "Too many attempts. Wait a few minutes and try again.",
+    notSetUp: "Sign-in isn't set up yet.",
     unknown: "Something went wrong. Please try again.",
 } as const;
 
@@ -46,6 +47,7 @@ export function apiProblem(err: unknown, codeStep: boolean): { field?: FieldName
     if (!isApiError(err)) return { text: MESSAGES.unknown };
     if (err.code === "network") return { text: MESSAGES.network };
     if (err.code === "rate_limited") return { text: MESSAGES.rateLimited };
+    if (err.code === "not_implemented") return { text: MESSAGES.notSetUp };
     if (err.status === 401) return { text: MESSAGES.wrongPassword };
     const issue = err.issues[0];
     const field = FIELDS.find((f) => f === issue?.path[0]);

@@ -46,7 +46,15 @@
             "@cellwise/engine",
             "@cellwise/badges"
         ],
-        "external": ["hono", "@hono/node-server", "zod", "drizzle-orm", "postgres", "@sentry/node"],
+        "external": [
+            "hono",
+            "@hono/node-server",
+            "zod",
+            "drizzle-orm",
+            "postgres",
+            "@sentry/node",
+            "@neon/auth"
+        ],
         "node": true
     },
     "apps/site": {
