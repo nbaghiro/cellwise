@@ -72,17 +72,6 @@ const weekdays: GuidedStep = {
     ],
     checks: [
         {
-            kind: "formula",
-            cells: "C2:C6",
-            functions: ["TEXT"],
-            messages: {
-                function: {
-                    lead: "{cell} doesn't use TEXT.",
-                    detail: "Write the weekday with TEXT and a date code.",
-                },
-            },
-        },
-        {
             kind: "value",
             cells: "C2:C6",
             expect: { formula: '=TEXT(B2,"ddd")' },
@@ -92,6 +81,17 @@ const weekdays: GuidedStep = {
                 wrong: {
                     lead: "{cell} shows {value}.",
                     detail: "It should show the short weekday, {expected}. Three d's give the short name.",
+                },
+            },
+        },
+        {
+            kind: "formula",
+            cells: "C2:C6",
+            functions: ["TEXT"],
+            messages: {
+                function: {
+                    lead: "{cell} doesn't use TEXT.",
+                    detail: "Write the weekday with TEXT and a date code.",
                 },
             },
         },

@@ -78,7 +78,7 @@ const intro: CaseIntroStep = {
 };
 
 const TARGET: Readonly<Record<string, CellStyle>> = {
-    ...Object.fromEntries(["A1", "B1", "C1", "D1", "E1"].map((a) => [a, { bold: true }])),
+    ...Object.fromEntries(["A1", "B1", "C1", "D1", "E1", "F1"].map((a) => [a, { bold: true }])),
     ...Object.fromEntries(
         ROWS.flatMap((r): [string, CellStyle][] => [
             [`B${R(r)}`, { number: "currency" }],
@@ -96,8 +96,8 @@ const ready = {
 const look: FormatStep = {
     format: "format",
     title: "Format the roster",
-    task: "Make `A1:E7` match the target: bold headers, fees as currency and discounts as percentages.",
-    compare: "A1:E7",
+    task: "Make `A1:F7` match the target: bold headers, fees as currency and discounts as percentages.",
+    compare: "A1:F7",
     target: TARGET,
     keys: [
         ["Bold", "[[bold]]"],
@@ -105,14 +105,14 @@ const look: FormatStep = {
         ["Percent", "[[percent]]"],
     ],
     checks: [
-        { kind: "format", cells: "A1:E1", bold: true },
+        { kind: "format", cells: "A1:F1", bold: true },
         { kind: "format", cells: "B2:B7", number: "currency" },
         { kind: "format", cells: "C2:C7", number: "percent" },
     ],
     done: ready,
     pass: ready,
     solution: [
-        { do: "select", range: "A1:E1" },
+        { do: "select", range: "A1:F1" },
         { do: "keys", shortcut: "bold" },
         { do: "select", range: "B2:B7" },
         { do: "keys", shortcut: "currency" },

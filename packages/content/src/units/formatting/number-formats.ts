@@ -64,7 +64,7 @@ const PRICE_LIST: SheetSpec = {
         C5: 12.75,
         D5: 0.2,
     },
-    widths: { A: 110, B: 96 },
+    widths: { A: 120, B: 110 },
     start: "A1",
 };
 

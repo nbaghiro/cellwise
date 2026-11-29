@@ -44,14 +44,10 @@ const TARGET: Readonly<Record<string, CellStyle>> = {
 const totals: FormatStep = {
     format: "format",
     title: "Headers and a total row",
-    task: "Make `A1:C6` match the target: bold headers, every amount as currency and a bold total row.",
+    task: "Make `A1:C6` match the target: bold headers, every amount as currency and a bold total row. [[bold]] makes a selection bold and [[currency]] shows it as currency.",
     sheet: BUDGET,
     compare: "A1:C6",
     target: TARGET,
-    keys: [
-        ["Bold", "[[bold]]"],
-        ["Currency", "[[currency]]"],
-    ],
     checks: [
         { kind: "format", cells: "B2:C6", number: "currency" },
         { kind: "format", cells: "A1:C1", bold: true },
