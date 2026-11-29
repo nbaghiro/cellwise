@@ -68,7 +68,7 @@ const top: ChallengeStep = {
     title: "The top three",
     task: "In `F2`, list the three shops with the highest revenue, all four columns, highest first.",
     concept:
-        "TAKE keeps rows from the start of an array, or from the end with a negative number. Sort first, then take: `=TAKE(SORT(A2:D9,4,-1),3)`.",
+        "TAKE keeps rows from the start of an array, or from the end with a negative number. `=TAKE(A2:D9,2)` keeps the first two rows.",
     sheet: sheet({ F1: "Shop", G1: "City", H1: "Manager", I1: "Revenue" }, ["I"]),
     cells: ["F2"],
     hints: [
@@ -105,7 +105,7 @@ const rest: ChallengeStep = {
     title: "Everyone but the leader",
     task: "In `F2`, list every shop except the one with the highest revenue, highest first.",
     concept:
-        "DROP is the opposite of TAKE: it removes rows from the start, or from the end with a negative number. `=DROP(SORT(A2:D9,4,-1),1)` sorts, then drops the first row.",
+        "DROP is the opposite of TAKE: it removes rows from the start, or from the end with a negative number. `=DROP(A2:D9,-1)` leaves out the last row.",
     sheet: sheet({ F1: "Shop", G1: "City", H1: "Manager", I1: "Revenue" }, ["I"]),
     cells: ["F2"],
     hints: [
@@ -142,7 +142,7 @@ const pick: ChallengeStep = {
     title: "Only the columns you need",
     task: "In `F2`, list each shop's manager and revenue, in that order, for every shop.",
     concept:
-        "CHOOSECOLS returns the columns you name by number, in any order: `=CHOOSECOLS(A2:D9,3,4)`. CHOOSEROWS does the same for rows.",
+        "CHOOSECOLS returns the columns you name by number, in any order: `=CHOOSECOLS(A2:D9,2,1)` gives City, then Shop. CHOOSEROWS does the same for rows.",
     sheet: sheet({ F1: "Manager", G1: "Revenue" }, ["G"]),
     cells: ["F2"],
     hints: [

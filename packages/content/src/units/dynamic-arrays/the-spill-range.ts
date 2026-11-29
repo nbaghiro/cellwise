@@ -119,7 +119,7 @@ const blocked: PredictStep = {
     task: "Someone typed a note in `E4`. The list of regions is about to go in `E2`.",
     sheet: base({ E1: "Regions", E4: "check" }, "E2"),
     question: "`E2` will hold `=UNIQUE(B2:B9)`. What does it show?",
-    options: ["North, with the list stopping above `E4`", "#SPILL!", "#N/A", "check"],
+    options: ["North, with the list stopping above E4", "#SPILL!", "#N/A", "check"],
     answer: 1,
     reveal: [["E2", "=UNIQUE(B2:B9)"]],
     explain:

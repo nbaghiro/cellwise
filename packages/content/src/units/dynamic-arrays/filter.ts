@@ -64,7 +64,7 @@ const big: ChallengeStep = {
     title: "Orders over $500",
     task: "In `E2`, list every row of the sales table where the amount is over $500, with all three columns.",
     concept:
-        "FILTER takes the rows to return and a test for each row: `=FILTER(A2:C11,C2:C11>500)`. It spills only the rows that pass.",
+        "FILTER takes the rows to return, then a test that's TRUE for each row to keep. It spills only the rows that pass.",
     sheet: sheet(RESULT, "E2"),
     cells: ["E2"],
     hints: [
@@ -102,7 +102,7 @@ const both: ChallengeStep = {
     title: "North and over $500",
     task: "In `E2`, list the rows from the North region with an amount over $500.",
     concept:
-        'Multiply two tests to keep rows that pass both: `(B2:B11="North")*(C2:C11>500)`. Add them instead to keep rows that pass either.',
+        "Multiply two tests, each in brackets, to keep rows that pass both. Add them instead to keep rows that pass either.",
     sheet: sheet(RESULT, "E2"),
     cells: ["E2"],
     hints: [
@@ -143,38 +143,40 @@ const both: ChallengeStep = {
 const none: ChallengeStep = {
     format: "challenge",
     title: "When nothing matches",
-    task: "In `I3`, list the reps for the region in `J1`. Show **No reps** when the region has none, as Central does now.",
-    concept:
-        'FILTER shows #CALC! when no row passes. Its third argument is what to show instead: `=FILTER(A2:A11,B2:B11=J1,"No reps")`.',
+    task: "In `E3`, list the reps for the region in `F1`. Show **No reps** when the region has none, as Central does now.",
+    concept: "FILTER shows #CALC! when no row passes. Its third argument is what to show instead.",
     sheet: {
-        ...sheet({ I1: "Region", J1: "Central", I2: "Reps" }, "I3"),
-        cols: 10,
-        widths: { I: 80, J: 90 },
-        headers: ["A1:C1", "I1", "I2"],
-        locked: ["A1:C11", "I1:I2"],
+        rows: 12,
+        cols: 6,
+        cells: { ...SALES, E1: "Region", F1: "Central", E2: "Reps" },
+        formats: formatCells(["C"], rowsFrom(2, 11), cur),
+        widths: { E: 90, F: 90 },
+        headers: ["A1:C1", "E1", "E2"],
+        locked: ["A1:C11", "E1:E2"],
+        start: "E3",
     },
-    cells: ["I3"],
+    cells: ["E3"],
     hints: [
-        "Filter the names in column A where column B matches `J1`.",
+        "Filter the names in column A where column B matches `F1`.",
         'Add a third argument: `"No reps"`.',
-        '`=FILTER(A2:A11,B2:B11=J1,"No reps")` in `I3`.',
+        '`=FILTER(A2:A11,B2:B11=F1,"No reps")` in `E3`.',
     ],
     checks: [
         {
             kind: "value",
-            cells: "I3",
-            expect: { formula: '=FILTER($A$2:$A$11,$B$2:$B$11=$J$1,"No reps")' },
+            cells: "E3",
+            expect: { formula: '=FILTER($A$2:$A$11,$B$2:$B$11=$F$1,"No reps")' },
             formula: true,
             changes: [
                 {
-                    set: { J1: "West" },
-                    label: "the region in J1 changed to West",
-                    tip: "Read the region from `J1` instead of typing it into the formula.",
+                    set: { F1: "West" },
+                    label: "the region in F1 changed to West",
+                    tip: "Read the region from `F1` instead of typing it into the formula.",
                 },
             ],
             messages: {
                 error: {
-                    lead: "`I3` shows {value}.",
+                    lead: "`E3` shows {value}.",
                     detail: "Give FILTER a third argument to show when nothing matches.",
                 },
             },
@@ -182,10 +184,10 @@ const none: ChallengeStep = {
     ],
     pass: SOLVED,
     solutions: [
-        '=FILTER(A2:A11,B2:B11=J1,"No reps")',
-        '=IFERROR(FILTER(A2:A11,B2:B11=J1),"No reps")',
+        '=FILTER(A2:A11,B2:B11=F1,"No reps")',
+        '=IFERROR(FILTER(A2:A11,B2:B11=F1),"No reps")',
     ],
-    solution: [{ do: "enter", cell: "I3", text: '=FILTER(A2:A11,B2:B11=J1,"No reps")' }],
+    solution: [{ do: "enter", cell: "E3", text: '=FILTER(A2:A11,B2:B11=F1,"No reps")' }],
 };
 
 export default defineExercise({

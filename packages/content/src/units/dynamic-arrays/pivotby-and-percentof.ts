@@ -58,7 +58,7 @@ const online: ChallengeStep = {
     title: "Online's share",
     task: "In `E2`, work out what share of all revenue came from the Online channel.",
     concept:
-        'PERCENTOF divides the sum of some values by the sum of all of them: `=PERCENTOF(FILTER(C2:C9,B2:B9="Online"),C2:C9)`. A SUMIF divided by a SUM gives the same answer.',
+        "PERCENTOF divides the sum of some values by the sum of all of them. It takes the subset first, then the whole.",
     sheet: SHARE,
     cells: ["E2"],
     hints: [
@@ -106,7 +106,7 @@ const byRegion: ChallengeStep = {
     title: "Each region's share",
     task: "In `E2`, list each region with its share of all revenue, and a total of 100% at the bottom.",
     concept:
-        "PERCENTOF works as a GROUPBY function: `=GROUPBY(A2:A9,C2:C9,PERCENTOF)` gives each group's share of the whole.",
+        "PERCENTOF also works as GROUPBY's function, in place of SUM. Each group then shows its share of the whole.",
     sheet: REGIONS,
     cells: ["E2"],
     hints: [
