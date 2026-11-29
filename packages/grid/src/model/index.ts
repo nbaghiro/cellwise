@@ -7,6 +7,7 @@ export * from "./format";
 export * from "./formula-text";
 export * from "./history";
 export * from "./navigation";
+export * from "./series";
 export { EngineWorkbook } from "./engine";
 export type { EngineWorkbookInit } from "./engine";
 export { MemoryWorkbook } from "./memory";

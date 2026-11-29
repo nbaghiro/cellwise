@@ -13,6 +13,7 @@ import type {
 } from "./model";
 import {
     addressesIn,
+    continueSeries,
     applyEdits,
     canInsertRef,
     columnName,
@@ -911,8 +912,70 @@ export class Grid {
         this.fillFrom(source, range);
     }
 
+    /**
+     * The fill handle: each row or column of the source continues its series (months, weekdays,
+     * numbered text, dates, evenly spaced numbers) or, failing that, is copied.
+     */
+    private fillSeries(source: CellRange, target: CellRange): void {
+        const down = target.bottom > source.bottom;
+        const lines = down ? source.right - source.left + 1 : source.bottom - source.top + 1;
+        const count = down ? target.bottom - source.bottom : target.right - source.right;
+        const writes: Write[] = [];
+        for (let i = 0; i < lines; i++) {
+            const cells: CellAddress[] = [];
+            if (down)
+                for (let r = source.top; r <= source.bottom; r++)
+                    cells.push({ row: r, col: source.left + i });
+            else
+                for (let c = source.left; c <= source.right; c++)
+                    cells.push({ row: source.top + i, col: c });
+            const typed = cells.map(({ row, col }) => {
+                const addr = toA1(row, col);
+                const value = this.port.getValue(this.sheet, addr);
+                const input = this.port.getInput(this.sheet, addr);
+                return typeof value === "number" && !input.startsWith("=") ? String(value) : input;
+            });
+            const last = cells[cells.length - 1] ?? { row: source.top, col: source.left };
+            const lastFormat = this.port.getFormat(this.sheet, toA1(last.row, last.col));
+            const next = continueSeries(typed, count, lastFormat.number === "date");
+            if (!next) {
+                const line: CellRange = down
+                    ? {
+                          top: source.top,
+                          bottom: source.bottom,
+                          left: source.left + i,
+                          right: source.left + i,
+                      }
+                    : {
+                          top: source.top + i,
+                          bottom: source.top + i,
+                          left: source.left,
+                          right: source.right,
+                      };
+                const reach: CellRange = down
+                    ? { ...line, bottom: target.bottom }
+                    : { ...line, right: target.right };
+                this.fillFrom(line, reach, false);
+                continue;
+            }
+            next.forEach((input, k) => {
+                const at = down
+                    ? { row: source.bottom + k + 1, col: source.left + i }
+                    : { row: source.top + i, col: source.right + k + 1 };
+                writes.push({
+                    sheet: this.sheet,
+                    addr: toA1(at.row, at.col),
+                    input,
+                    format: lastFormat,
+                });
+            });
+        }
+        if (writes.length) this.writeCells(writes);
+        this.flashRange(target);
+    }
+
     /** Repeats the source block over the target, shifting formulas, as the fill handle does. */
-    private fillFrom(source: CellRange, target: CellRange): void {
+    private fillFrom(source: CellRange, target: CellRange, flash = true): void {
         const h = source.bottom - source.top + 1;
         const w = source.right - source.left + 1;
         const writes: Write[] = [];
@@ -931,7 +994,7 @@ export class Grid {
             }
         }
         this.writeCells(writes);
-        this.flashRange(target);
+        if (flash) this.flashRange(target);
     }
 
     private clearSelection(): void {
@@ -1189,7 +1252,7 @@ export class Grid {
         if (!target) return;
         const extended = this.fillExtent(target);
         if (!extended) return;
-        this.fillFrom(this.rect, extended);
+        this.fillSeries(this.rect, extended);
         this.selections.set(this.sheet, {
             anchor: { row: extended.top, col: extended.left },
             focus: { row: extended.bottom, col: extended.right },
