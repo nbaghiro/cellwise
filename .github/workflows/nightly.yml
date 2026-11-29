@@ -1,0 +1,19 @@
+name: Nightly
+
+# Every surface, including pending and Later ones, so the summary shows how far each one is from
+# going live. Failures are reported on the run summary and in the merged report, and never fail main.
+on:
+    schedule:
+        - cron: "0 9 * * *"
+    workflow_dispatch:
+
+concurrency:
+    group: nightly
+    cancel-in-progress: true
+
+jobs:
+    e2e:
+        uses: ./.github/workflows/e2e.yml
+        with:
+            force: all
+            report-only: true

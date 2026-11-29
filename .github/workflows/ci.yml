@@ -11,9 +11,15 @@ on:
                 type: boolean
                 default: false
 
+# A new push cancels the run still going on the same branch or pull request.
+concurrency:
+    group: ci-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
 jobs:
     check:
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         # The db tests create and drop their own database on this server.
         services:
             postgres:
@@ -41,13 +47,19 @@ jobs:
             - name: Compose file
               run: docker compose config --quiet
 
-    # Runs the Playwright suite against the servers it starts: the dev servers for the site, web
-    # app and API, and production builds of the web app and site served by their preview servers.
-    # Chromium, WebKit, Firefox, a tablet and a phone viewport.
+    # The whole Playwright suite, sharded across parallel jobs, once the checks pass.
     e2e:
+        needs: check
         if: ${{ !inputs.update-baselines }}
+        uses: ./.github/workflows/e2e.yml
+
+    # Visual baselines come from here only: Linux, the bundled Chromium, the fixed clock and seed.
+    # Run the workflow by hand with update-baselines ticked, review the images, then commit them.
+    e2e-baselines:
+        if: ${{ inputs.update-baselines }}
         runs-on: ubuntu-latest
-        # The API runs against this database, with stand-ins for auth, Stripe and Sentry.
+        timeout-minutes: 30
+        # The app snapshots sign in through the stand-ins, which need the database.
         services:
             postgres:
                 image: postgres:18
@@ -67,30 +79,9 @@ jobs:
                   node-version-file: .nvmrc
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
-            - run: pnpm --filter @cellwise/e2e exec playwright install --with-deps chromium webkit firefox
-            - run: pnpm db:migrate
-            - run: pnpm e2e
-            - uses: actions/upload-artifact@v4
-              if: failure()
-              with:
-                  name: playwright-report
-                  path: e2e/playwright-report
-                  retention-days: 7
-
-    # Visual baselines come from here only: Linux, the bundled Chromium, the fixed clock and seed.
-    # Run the workflow by hand with update-baselines ticked, review the images, then commit them.
-    e2e-baselines:
-        if: ${{ inputs.update-baselines }}
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-            - run: pnpm install --frozen-lockfile
             - run: pnpm --filter @cellwise/e2e exec playwright install --with-deps chromium
+            - run: pnpm db:migrate
+            - run: pnpm db:seed
             - run: pnpm e2e --project=visual --update-snapshots
               env:
                   CELLWISE_E2E_FORCE: VIS-APP,VIS-FORMATS,VIS-BADGES,VIS-SITE
