@@ -4,6 +4,7 @@
 import { highlighted } from "../checks/conditional";
 import type { ConditionalRule } from "../core/features";
 import { defineFormat } from "../core/format";
+import { replayRibbon } from "./exam-task";
 import { createSheet } from "../core/sheet";
 import type { ExerciseSheet, SheetSpec } from "../core/sheet";
 import type { Message, RichText } from "../core/text";
@@ -312,6 +313,8 @@ const format = defineFormat<FormatStep>({
     live: false,
     idle: () => "Make your sheet match the target. Any method counts.",
     validate: (step) => (step.compare ? [] : ["A format step needs a range to compare."]),
+    // The ribbon over the sheet: rule buttons, the rule box and the New rule dialog.
+    replay: replayRibbon,
     sample: { format: "format", steps: SAMPLE_STEPS },
 });
 

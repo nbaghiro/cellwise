@@ -161,7 +161,7 @@
     padding: 0 8px;
     border-right: 1px solid var(--grid);
     border-bottom: 1px solid var(--grid);
-    white-space: nowrap;
+    white-space: pre;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--ink);
@@ -180,7 +180,8 @@
     left: 8px;
     display: flex;
     align-items: center;
-    white-space: nowrap;
+    overflow: hidden;
+    white-space: pre;
     pointer-events: none;
 }
 .cw-table td.num {
@@ -202,6 +203,25 @@
     background: var(--head);
     font-family: var(--fu);
     font-size: 13px;
+}
+.cw-table td.flt {
+    position: relative;
+    padding-right: 22px;
+    background-image: linear-gradient(var(--line), var(--line));
+    background-size: 14px 14px;
+    background-position: right 4px center;
+    background-repeat: no-repeat;
+}
+.cw-table td.flt::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    margin-top: -2px;
+    border: 3px solid transparent;
+    border-top-color: var(--ink2);
 }
 .cw-table td.locked {
     color: var(--ink2);

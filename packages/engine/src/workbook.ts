@@ -429,6 +429,29 @@ export class Workbook {
         return this.readCell(s, a.row, a.col);
     }
 
+    /**
+     * Evaluates a formula as if it sat in a cell, without writing it: what a conditional formatting
+     * rule's formula gives for that cell. An array result gives its top-left value.
+     */
+    evaluateAt(sheet: string, address: string, formula: string): Scalar {
+        const s = this.sheet(sheet);
+        const a = this.address(address);
+        if (!this.manual && this.stale) this.calculate();
+        const { ast } = this.parseFormula(formula.startsWith("=") ? formula : `=${formula}`);
+        if (!ast) return ERR.NAME;
+        try {
+            const out = this.finish(
+                evaluate(ast, new EvalContext(this.host, s.id, a.row, a.col)),
+                s.id,
+            );
+            return out instanceof ArrayValue ? (out.get(0, 0) ?? 0) : out;
+        } catch (e) {
+            if (e instanceof CellError) return e;
+            if (e instanceof RangeError) return ERR.NUM;
+            throw e;
+        }
+    }
+
     /** Values of a range, row by row. */
     getRange(sheet: string, range: string): Scalar[][] {
         const s = this.sheet(sheet);

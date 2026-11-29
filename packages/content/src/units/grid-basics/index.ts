@@ -9,11 +9,16 @@ import findAndReplace from "./find-and-replace";
 import flashFill from "./flash-fill";
 import freezePanesAndViews from "./freeze-panes-and-views";
 import goToSpecial from "./go-to-special";
+import gridRun from "./grid-run";
+import movingAround from "./moving-around";
 import pasteSpecial from "./paste-special";
 import rowsColumnsSheets from "./rows-columns-sheets";
+import selectingFast from "./selecting-fast";
 
 export const exercises: readonly ExerciseEntry[] = [
     cellsAndRanges,
+    movingAround,
+    selectingFast,
     enteringData,
     datesAreNumbers,
     autofillAndSeries,
@@ -23,5 +28,6 @@ export const exercises: readonly ExerciseEntry[] = [
     goToSpecial,
     rowsColumnsSheets,
     freezePanesAndViews,
+    gridRun,
     caseShelterIntake,
 ];

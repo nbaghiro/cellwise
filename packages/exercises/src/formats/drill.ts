@@ -4,16 +4,35 @@
 import { defineFormat } from "../core/format";
 import { shortcutChord } from "../core/keys";
 import type { Os, ShortcutId } from "../core/keys";
-import type { StepBase } from "../core/types";
+import type { StepSession } from "../core/session";
+import type { SolutionAction, StepBase } from "../core/types";
 
-export interface DrillItem {
+interface DrillItemBase {
     /** Stable id, the key in the stored drill history, such as "fill". */
     readonly id: string;
     readonly name: string;
-    readonly shortcut: ShortcutId;
     /** A starting mastery from 0 to 100, used before there is any history. */
     readonly mastery: number;
 }
+
+/** A drill card: a chord pressed at once, or a KeyTips sequence pressed one key after another. */
+export type DrillItem =
+    | (DrillItemBase & { readonly shortcut: ShortcutId; readonly sequence?: undefined })
+    | (DrillItemBase & {
+          readonly shortcut?: undefined;
+          /** Keys in order, such as ["Alt", "H", "B", "A"]. */
+          readonly sequence: readonly string[];
+          /** Only this keyboard has it; the other shows it for reference. */
+          readonly os: Os;
+      });
+
+const keytip = (id: string, name: string, keys: string): DrillItem => ({
+    id,
+    name,
+    sequence: ["Alt", ...keys.split("")],
+    os: "win",
+    mastery: 45,
+});
 
 export const DRILL_ITEMS: readonly DrillItem[] = [
     { id: "fill", name: "Fill down", shortcut: "fillDown", mastery: 82 },
@@ -30,10 +49,39 @@ export const DRILL_ITEMS: readonly DrillItem[] = [
     { id: "row", name: "Select the whole row", shortcut: "selectRow", mastery: 55 },
     { id: "home", name: "Go to A1", shortcut: "home", mastery: 75 },
     { id: "lock", name: "Cycle $ signs on a reference", shortcut: "cycleRef", mastery: 35 },
+    { id: "up", name: "Jump to the last filled cell above", shortcut: "jumpUp", mastery: 70 },
+    {
+        id: "edgeRight",
+        name: "Jump to the edge of the data on the right",
+        shortcut: "jumpRight",
+        mastery: 70,
+    },
+    {
+        id: "edgeLeft",
+        name: "Jump to the edge of the data on the left",
+        shortcut: "jumpLeft",
+        mastery: 70,
+    },
+    { id: "end", name: "Go to the last used cell", shortcut: "end", mastery: 65 },
+    {
+        id: "edge",
+        name: "Select to the last filled cell below",
+        shortcut: "selectToEdgeDown",
+        mastery: 45,
+    },
+    { id: "page", name: "Move down one screen", shortcut: "pageDown", mastery: 68 },
+    { id: "fillsel", name: "Enter in every selected cell", shortcut: "fillSelection", mastery: 30 },
+    { id: "col", name: "Select the whole column", shortcut: "selectColumn", mastery: 50 },
+    keytip("kt-borders", "All borders", "HBA"),
+    keytip("kt-wrap", "Wrap text", "HW"),
+    keytip("kt-autofit", "AutoFit column width", "HOI"),
+    keytip("kt-freeze-top", "Freeze the top row", "WFR"),
+    keytip("kt-insert-rows", "Insert sheet rows", "HIR"),
+    keytip("kt-paste-values", "Paste values", "HVV"),
 ];
 
 export interface DrillStep extends StepBase {
-    /** Item ids from DRILL_ITEMS; the first five when left out. */
+    /** Item ids from DRILL_ITEMS; the reference's five when left out. */
     readonly items?: readonly string[];
     /** At most this many cards. */
     readonly max?: number;
@@ -52,15 +100,19 @@ export function isReserved(chord: string): boolean {
 
 /**
  * Shortcuts the grid doesn't act on yet. A drill never asks for one, so the keys it teaches always
- * do something in the sheet.
+ * do something in the sheet. KeyTips sequences are Excel's own and are drilled as keys alone.
  */
-const NOT_IN_GRID: ReadonlySet<ShortcutId> = new Set(["toggleFilter"]);
+const NOT_IN_GRID: ReadonlySet<ShortcutId> = new Set<ShortcutId>();
 
-export const inGrid = (item: DrillItem): boolean => !NOT_IN_GRID.has(item.shortcut);
+export const inGrid = (item: DrillItem): boolean =>
+    item.shortcut === undefined || !NOT_IN_GRID.has(item.shortcut);
 
-/** The step's items, or the first five, leaving out shortcuts the grid doesn't handle. */
+/** The reference's "Today's drill": the cards a drill shows when it names none. */
+const DEFAULT_ITEMS = ["fill", "sum", "cur", "edit", "jump"];
+
+/** The step's items, or the reference's five, leaving out shortcuts the grid doesn't handle. */
 export function drillItems(step: DrillStep): DrillItem[] {
-    if (!step.items) return DRILL_ITEMS.filter(inGrid).slice(0, 5);
+    if (!step.items) return drillItems({ ...step, items: DEFAULT_ITEMS });
     return step.items.flatMap((id) => DRILL_ITEMS.find((x) => x.id === id) ?? []).filter(inGrid);
 }
 
@@ -111,9 +163,7 @@ export function drillOrder(step: DrillStep, history: DrillHistory = {}): DrillIt
  * keeps on this keyboard are left out.
  */
 export function drillQueue(step: DrillStep, os: Os, history: DrillHistory = {}): DrillItem[] {
-    const ranked = rank(step, history).filter(
-        (x) => !isReserved(shortcutChord(x.item.shortcut, os)),
-    );
+    const ranked = rank(step, history).filter((x) => !isReservedItem(x.item, os));
     const rounds = Math.max(0, ...ranked.map((x) => repsFor(x.mastery)));
     const queue: DrillItem[] = [];
     for (let k = 0; k < rounds; k++)
@@ -121,9 +171,91 @@ export function drillQueue(step: DrillStep, os: Os, history: DrillHistory = {}):
     return step.max ? queue.slice(0, step.max) : queue;
 }
 
-/** Whether the browser keeps this item's keys on this keyboard, so it's only shown for reference. */
+/**
+ * Whether this item is only shown for reference on this keyboard: the browser keeps its keys, or
+ * it belongs to the other keyboard.
+ */
 export const isReservedItem = (item: DrillItem, os: Os): boolean =>
-    isReserved(shortcutChord(item.shortcut, os));
+    item.shortcut === undefined ? item.os !== os : isReserved(shortcutChord(item.shortcut, os));
+
+/** Whether a drill has nothing to press on this keyboard because every item is the other's. */
+export const otherKeyboardOnly = (step: DrillStep, os: Os): boolean => {
+    const items = drillItems(step);
+    return items.length > 0 && items.every((x) => x.shortcut === undefined && x.os !== os);
+};
+
+/** The keys to draw for an item, such as ["Ctrl", "D"] or ["Alt", "H", "B", "A"]. */
+export function itemKeys(item: DrillItem, os: Os): string[] {
+    if (item.shortcut !== undefined) return chordKeys(shortcutChord(item.shortcut, os), os);
+    return item.sequence.map((k) => (k.length === 1 ? k.toUpperCase() : k));
+}
+
+/** How an item's keys read in a sentence: "Ctrl+D", or "Alt, H, B, A" for a sequence. */
+export function itemLabel(item: DrillItem, os: Os): string {
+    if (item.shortcut !== undefined) return chordLabel(shortcutChord(item.shortcut, os), os);
+    return itemKeys(item, os).join(", ");
+}
+
+/**
+ * Where a key press leaves a KeyTips sequence: "done" when it completes it, "next" when it's the
+ * key after `at` keys, "wrong" otherwise.
+ */
+export function sequenceStep(
+    sequence: readonly string[],
+    at: number,
+    key: string,
+): "done" | "next" | "wrong" {
+    const want = sequence[at];
+    if (want?.toLowerCase() !== key.toLowerCase()) return "wrong";
+    return at + 1 === sequence.length ? "done" : "next";
+}
+
+/** The reference solution for a drill: every card in the Windows queue with no history. */
+export function drillSolution(step: DrillStep): SolutionAction[] {
+    return drillQueue(step, "win").flatMap((item): SolutionAction[] =>
+        item.shortcut !== undefined
+            ? [{ do: "keys", shortcut: item.shortcut }]
+            : item.sequence.map((key) => ({ do: "press", key })),
+    );
+}
+
+/** A drill step with its reference solution filled in from its queue. */
+export const withDrillSolution = (step: DrillStep): DrillStep => ({
+    ...step,
+    solution: drillSolution(step),
+});
+
+/** A drill being replayed: the queue left and the keys of a sequence pressed so far. */
+const replays = new WeakMap<StepSession, { step: DrillStep; queue: DrillItem[]; at: number }>();
+
+function replayDrill(step: DrillStep, action: SolutionAction, session: StepSession): boolean {
+    if (action.do !== "keys" && action.do !== "press") return false;
+    let state = replays.get(session);
+    if (state?.step !== step) {
+        state = { step, queue: drillQueue(step, "win"), at: 0 };
+        replays.set(session, state);
+        const tracked = state;
+        session.bind({
+            check: () => {
+                if (!tracked.queue.length) session.pass({ lead: "Drill done." });
+                else session.fail({ lead: `${String(tracked.queue.length)} cards are left.` });
+            },
+        });
+    }
+    const card = state.queue[0];
+    if (!card) return true;
+    if (card.shortcut !== undefined) {
+        if (action.do === "keys" && action.shortcut === card.shortcut) state.queue.shift();
+        return true;
+    }
+    if (action.do !== "press") return true;
+    const result = sequenceStep(card.sequence, state.at, action.key);
+    if (result === "done") {
+        state.queue.shift();
+        state.at = 0;
+    } else state.at = result === "next" ? state.at + 1 : 0;
+    return true;
+}
 
 export interface KeyPress {
     readonly code: string;
@@ -255,11 +387,12 @@ const drill = defineFormat<DrillStep>({
             if (step.items?.includes(x.id) && !inGrid(x))
                 problems.push(`The grid doesn't handle ${x.id} yet, so a drill can't ask for it`);
         for (const os of ["win", "mac"] as const) {
-            if (!drillQueue(step, os).length)
+            if (!drillQueue(step, os).length && !otherKeyboardOnly(step, os))
                 problems.push(`Every shortcut in the drill is kept by the browser on ${os}`);
         }
         return problems;
     },
+    replay: replayDrill,
     sample: {
         format: "drill",
         steps: [

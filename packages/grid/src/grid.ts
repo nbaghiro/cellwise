@@ -177,6 +177,8 @@ export class Grid {
     private readonly locked: Set<string>;
     private readonly headers: Set<string>;
     private readonly marks = new Map<string, CellMark>();
+    /** AutoFilter ranges by sheet, turned on and off with Ctrl+Shift+L. */
+    private readonly filters = new Map<string, CellRange>();
     private readonly selections = new Map<string, Selection>();
     private readonly history = new History();
     private readonly listeners = new Set<(event: GridEvent) => void>();
@@ -1442,6 +1444,16 @@ export class Grid {
                     this.autoSum();
                 },
             };
+        if (
+            (e.ctrlKey && e.shiftKey && code === "KeyL") ||
+            (e.metaKey && e.shiftKey && code === "KeyF")
+        )
+            return {
+                cmd: "toggleFilter",
+                action: () => {
+                    this.toggleFilter();
+                },
+            };
         if (e.key === "F2" || (e.ctrlKey && code === "KeyU"))
             return {
                 cmd: "edit",
@@ -1450,6 +1462,18 @@ export class Grid {
                 },
             };
         return null;
+    }
+
+    /** Turns an AutoFilter on over the data around the active cell, or off if one is on. */
+    private toggleFilter(): void {
+        if (this.filters.has(this.sheet)) this.filters.delete(this.sheet);
+        else {
+            const region = currentRegion(this.filled, this.bounds, this.sel.anchor);
+            if (!this.filled(region.top, region.left) && isSingleCell(region)) return;
+            this.filters.set(this.sheet, region);
+        }
+        this.announce(this.filters.has(this.sheet) ? "Filters on." : "Filters off.");
+        this.render();
     }
 
     private today(): void {
@@ -1800,7 +1824,11 @@ export class Grid {
                     c + 1 < this.cols &&
                     (shown[c + 1] ?? "") === "";
                 const spill = this.port.spillSource?.(sheet, addr);
+                const filter = this.filters.get(sheet);
+                const filterHead =
+                    !!filter && r === filter.top && c >= filter.left && c <= filter.right;
                 const classes = [
+                    filterHead ? "flt" : "",
                     isNumber ? "num" : "",
                     isError(value) ? "err" : "",
                     format.bold ? "b" : "",
@@ -1826,6 +1854,15 @@ export class Grid {
                         span.textContent = text;
                         td.replaceChildren(span);
                     } else td.textContent = text;
+                }
+                if (overflow && td.firstElementChild instanceof HTMLElement) {
+                    // Like Excel, overflowing text stops at the next cell that holds anything.
+                    let room = (this.widths[c] ?? DEFAULT_WIDTH) - 16;
+                    for (let n = c + 1; n < this.cols && (shown[n] ?? "") === ""; n++)
+                        room += this.widths[n] ?? DEFAULT_WIDTH;
+                    const max = `${String(room)}px`;
+                    if (td.firstElementChild.style.maxWidth !== max)
+                        td.firstElementChild.style.maxWidth = max;
                 }
                 setAttr(td, "data-state", mark ?? null);
                 setAttr(td, "aria-selected", selected ? "true" : null);

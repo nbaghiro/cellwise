@@ -3,6 +3,7 @@
 // inputs. The step passes once every problem is fixed.
 import type { Check } from "../checks/types";
 import { defineFormat } from "../core/format";
+import { replayRibbon } from "./exam-task";
 import { runChecks } from "../core/runner";
 import type { ExerciseSheet, SheetSpec } from "../core/sheet";
 import type { Message, RichText } from "../core/text";
@@ -245,6 +246,8 @@ const fix = defineFormat<FixStep>({
             problems.push("List every issue's checks in the step's checks, so it can be judged.");
         return problems;
     },
+    // The ribbon over the sheet: rule buttons, the rule box and the New rule dialog.
+    replay: replayRibbon,
     sample: { format: "fix", steps: SAMPLE_STEPS },
 });
 

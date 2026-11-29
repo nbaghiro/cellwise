@@ -15,13 +15,7 @@ import sortAndFilterAPivot from "./sort-and-filter-a-pivot";
 import summariseValuesBy from "./summarise-values-by";
 import yourFirstPivottable from "./your-first-pivottable";
 
-export const exercises: readonly ExerciseEntry[] = [];
-
-/**
- * The unit in order, kept out of the catalogue until check:content can replay it: the pivot and
- * chart formats need a replay for their solutions, and the engine needs GETPIVOTDATA.
- */
-export const waiting: readonly ExerciseEntry[] = [
+export const exercises: readonly ExerciseEntry[] = [
     yourFirstPivottable,
     rowsColumnsValues,
     summariseValuesBy,

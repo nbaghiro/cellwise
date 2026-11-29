@@ -10,11 +10,7 @@ import iconSets from "./icon-sets";
 import managingRules from "./managing-rules";
 import topAndBottomRules from "./top-and-bottom-rules";
 
-/**
- * The whole unit. Each exercise adds rules through the Format tab, which check:content can't play
- * until the rule buttons and their replay exist, so the catalogue lists none of them yet.
- */
-export const written: readonly ExerciseEntry[] = [
+export const exercises: readonly ExerciseEntry[] = [
     conditionalFormatting,
     topAndBottomRules,
     colourScalesAndDataBars,
@@ -25,5 +21,3 @@ export const written: readonly ExerciseEntry[] = [
     managingRules,
     caseStockLevels,
 ];
-
-export const exercises: readonly ExerciseEntry[] = [];

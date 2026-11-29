@@ -15,6 +15,9 @@ import drill, {
     matchesShortcut,
     nextHistory,
     pressedChord,
+    isReservedItem,
+    otherKeyboardOnly,
+    sequenceStep,
 } from "../drill";
 import examTask, { applyRibbon, ORDERS_SHEET } from "../exam-task";
 import run, { goalMet, REVENUE_SHEET, runResult, SAMPLE_TASKS, splitTargets } from "../run";
@@ -60,13 +63,27 @@ describe("the drill queue", () => {
         expect(ids(drillQueue(three, "win"))).toEqual(["cur", "sum", "fill"]);
     });
 
-    it("never asks for a shortcut the grid doesn't handle yet", () => {
+    it("drills filters now that the grid turns them on and off", () => {
         const step = { ...sample, items: ["filter", "fill"] };
-        expect(ids(drillQueue(step, "win"))).toEqual(["fill"]);
-        expect(drill.validate?.(step)).toContain(
-            "The grid doesn't handle filter yet, so a drill can't ask for it",
-        );
+        expect(ids(drillQueue(step, "win"))).toEqual(["filter", "fill", "filter", "filter"]);
+        expect(drill.validate?.(step)).toEqual([]);
         expect(drill.validate?.(sample)).toEqual([]);
+    });
+
+    it("drills KeyTips on Windows and shows them for reference on a Mac", () => {
+        const step = { ...sample, items: ["kt-wrap", "kt-borders"] };
+        expect(ids(drillQueue(step, "win"))).toEqual([
+            "kt-wrap",
+            "kt-borders",
+            "kt-wrap",
+            "kt-borders",
+        ]);
+        expect(drillQueue(step, "mac")).toEqual([]);
+        expect(otherKeyboardOnly(step, "mac")).toBe(true);
+        expect(drill.validate?.(step)).toEqual([]);
+        expect(sequenceStep(["Alt", "H", "W"], 1, "h")).toBe("next");
+        expect(sequenceStep(["Alt", "H", "W"], 2, "w")).toBe("done");
+        expect(sequenceStep(["Alt", "H", "W"], 1, "x")).toBe("wrong");
     });
 
     it("leaves out shortcuts the browser keeps, such as Cmd+Shift+T on a Mac", () => {
@@ -76,7 +93,7 @@ describe("the drill queue", () => {
         expect(isReserved("Control+Shift+KeyL")).toBe(false);
         for (const os of ["win", "mac"] as const)
             for (const x of drillQueue({ ...sample, items: ["lock", "sum", "fill"] }, os))
-                expect(isReserved(shortcutChord(x.shortcut, os))).toBe(false);
+                expect(isReservedItem(x, os)).toBe(false);
     });
 });
 

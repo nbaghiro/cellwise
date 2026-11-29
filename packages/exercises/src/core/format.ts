@@ -5,6 +5,13 @@
 import type { StepSession } from "./session";
 import type { ExerciseDefinition, SolutionAction, StepBase } from "./types";
 
+/** Where the replayed sheet's selection is when a format plays an action. */
+export interface ReplayAt {
+    /** Such as "D2:D9", or "A1" when nothing was selected. */
+    readonly selection: string;
+    readonly sheet: string;
+}
+
 export type FormatFamily = "learn" | "apply" | "drill" | "prove";
 
 export interface FormatSpec<S extends StepBase> {
@@ -37,7 +44,14 @@ export interface FormatSpec<S extends StepBase> {
      * Plays one solution action without a browser, for check:content. Return false for an action
      * the format doesn't handle; sheet actions are handled before this is asked.
      */
-    readonly replay?: (step: S, action: SolutionAction, session: StepSession) => boolean;
+    readonly replay?: (
+        step: S,
+        action: SolutionAction,
+        session: StepSession,
+        at: ReplayAt,
+    ) => boolean;
+    /** Called after every replayed action with the sheet's selection, for goals that read it. */
+    readonly observe?: (step: S, session: StepSession, selection: string) => void;
 }
 
 export interface FormatDefinition<S extends StepBase = StepBase> extends FormatSpec<S> {

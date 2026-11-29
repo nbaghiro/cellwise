@@ -2,6 +2,7 @@
 // off as soon as the sheet (or the selection) matches, records its split and shows the next. The
 // goals and the timing rules live here; the renderer keeps the clock and the personal best.
 import { runChecks } from "../core/runner";
+import type { StepSession } from "../core/session";
 import type { Check } from "../checks/types";
 import { defineFormat } from "../core/format";
 import type { CellInput, ExerciseSheet, SheetSpec } from "../core/sheet";
@@ -164,6 +165,35 @@ const SAMPLE_STEP: RunStep = {
     layout: "split",
 };
 
+/** How far a replayed run has got, by session, reset when the step changes. */
+const progress = new WeakMap<StepSession, { step: RunStep; done: number }>();
+
+/** Ticks off each task whose goal holds after a replayed action, as the renderer does. */
+function observeRun(step: RunStep, session: StepSession, selection: string): void {
+    const sheet = session.state.sheet;
+    if (!sheet) return;
+    let state = progress.get(session);
+    if (state?.step !== step) {
+        state = { step, done: 0 };
+        progress.set(session, state);
+        const tracked = state;
+        session.bind({
+            check: () => {
+                if (tracked.done >= step.tasks.length) session.pass({ lead: "Run done." });
+                else
+                    session.fail({
+                        lead: `${String(step.tasks.length - tracked.done)} tasks are left.`,
+                    });
+            },
+        });
+    }
+    let task = step.tasks[state.done];
+    while (task && goalMet(task.goal, sheet, selection)) {
+        state.done++;
+        task = step.tasks[state.done];
+    }
+}
+
 const run = defineFormat<RunStep>({
     id: "run",
     label: "Task run",
@@ -183,6 +213,7 @@ const run = defineFormat<RunStep>({
             if (!(t.pace > 0)) problems.push(`Task ${String(i + 1)} needs a pace above zero`);
         return problems;
     },
+    observe: observeRun,
     sample: {
         format: "run",
         sheet: REVENUE_SHEET,

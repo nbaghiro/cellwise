@@ -32,7 +32,7 @@ const STOCK: SheetSpec = (() => {
         rows: LAST,
         cols: 5,
         widths: { A: 100, B: 90, C: 60, D: 70, E: 100 },
-        locked: [`A1:D${last}`, "E1"],
+        locked: [`A2:D${last}`],
         headers: ["A1:E1"],
         start: "A1",
     };

@@ -2,9 +2,14 @@
 // shortcut or a formula) because only the result is checked, live. The ribbon's actions that change
 // workbook state beyond the grid (tables, charts, frozen panes, highlight rules) live here, so the
 // content checker can replay a solution that clicks them.
-import type { ChartType } from "../core/features";
+import { parseRange } from "@cellwise/grid/model";
+import { datePeriod } from "../checks/conditional";
+import type { ChartType, ConditionalRule } from "../core/features";
 import { defineFormat } from "../core/format";
+import type { ReplayAt } from "../core/format";
+import type { StepSession } from "../core/session";
 import type { CellInput, ExerciseSheet, SheetSpec } from "../core/sheet";
+import { splitRef } from "../core/sheet";
 import type { SolutionAction, StepBase } from "../core/types";
 
 export type RibbonTab = "Home" | "Insert" | "Format" | "View";
@@ -22,8 +27,26 @@ export type RibbonAction =
     | "linechart"
     | "piechart"
     | "table"
-    | "cf"
+    | RuleAction
     | "freeze";
+
+/** Conditional formatting buttons on the Format tab. Most read the rule box beside them. */
+export type RuleAction =
+    | "cf"
+    | "cfless"
+    | "cfequal"
+    | "cftext"
+    | "cftop"
+    | "cfbottom"
+    | "cfabove"
+    | "cfbelow"
+    | "cfdupes"
+    | "cfdate"
+    | "cfbar"
+    | "cfscale"
+    | "cficons"
+    | "cfclear"
+    | "cfnew";
 
 export const RIBBON_TABS: readonly RibbonTab[] = ["Home", "Insert", "Format", "View"];
 
@@ -52,7 +75,21 @@ export const RIBBON_BUTTONS: Readonly<Record<RibbonTab, readonly RibbonButton[]>
     ],
     Format: [
         { action: "table", icon: "table", label: "Format as table" },
-        { action: "cf", icon: "highlighter", label: "Highlight cells greater than" },
+        { action: "cf", icon: "highlighter", label: "Greater than" },
+        { action: "cfless", icon: "highlighter", label: "Less than" },
+        { action: "cfequal", icon: "highlighter", label: "Equal to" },
+        { action: "cftext", icon: "type", label: "Text contains" },
+        { action: "cftop", icon: "arrow-down-wide-narrow", label: "Top items" },
+        { action: "cfbottom", icon: "arrow-down-0-1", label: "Bottom items" },
+        { action: "cfabove", icon: "chevron-right", label: "Above average" },
+        { action: "cfbelow", icon: "chevron-left", label: "Below average" },
+        { action: "cfdupes", icon: "copy", label: "Duplicate values" },
+        { action: "cfdate", icon: "calendar-days", label: "A date occurring" },
+        { action: "cfbar", icon: "chart-bar", label: "Data bars" },
+        { action: "cfscale", icon: "paint-bucket", label: "Colour scale" },
+        { action: "cficons", icon: "gauge", label: "Icon set" },
+        { action: "cfclear", icon: "eraser", label: "Clear rules" },
+        { action: "cfnew", icon: "plus", label: "New rule" },
     ],
     View: [{ action: "freeze", icon: "panel-top", label: "Freeze top row" }],
 };
@@ -65,6 +102,177 @@ const CHARTS: Partial<Record<RibbonAction, ChartType>> = {
 
 const asRange = (range: string) => (range.includes(":") ? range : `${range}:${range}`);
 
+/** Whether two ranges share a cell, as Clear rules from selected cells reads it. */
+function overlaps(a: string, b: string): boolean {
+    const x = parseRange(a.replace(/\$/g, ""));
+    const y = parseRange(b.replace(/\$/g, ""));
+    return (
+        !!x &&
+        !!y &&
+        x.top <= y.bottom &&
+        y.top <= x.bottom &&
+        x.left <= y.right &&
+        y.left <= x.right
+    );
+}
+
+/** A threshold as the rule stores it: a number, or a reference such as "=$H$1" as typed. */
+const thresholdOf = (text: string): number | string | null => {
+    const t = text.trim();
+    if (t.startsWith("=")) return t.length > 1 ? t : null;
+    const n = Number(t.replace(/[$,]/g, ""));
+    return t !== "" && Number.isFinite(n) ? n : null;
+};
+
+/** The rule a Format tab button adds, from what the rule box holds; null when the box won't do. */
+export function ruleFor(
+    action: RuleAction,
+    value: string,
+): Omit<ConditionalRule, "sheet" | "range"> | null {
+    const compare = (operator: "greater" | "less" | "equal") => {
+        const v = thresholdOf(value);
+        return v === null ? null : { type: "cellIs" as const, operator, values: [v] };
+    };
+    const count = Math.round(Number(value.trim()) || 10);
+    switch (action) {
+        case "cf":
+            return compare("greater");
+        case "cfless":
+            return compare("less");
+        case "cfequal":
+            return compare("equal");
+        case "cftext":
+            return value.trim()
+                ? { type: "text", operator: "contains", values: [value.trim()] }
+                : null;
+        case "cftop":
+            return { type: "top", count };
+        case "cfbottom":
+            return { type: "bottom", count };
+        case "cfabove":
+            return { type: "aboveAverage" };
+        case "cfbelow":
+            return { type: "belowAverage" };
+        case "cfdupes":
+            return { type: "duplicate" };
+        case "cfdate": {
+            const period = datePeriod(value);
+            return period ? { type: "date", values: [period] } : null;
+        }
+        case "cfbar":
+            return { type: "dataBar" };
+        case "cfscale":
+            return { type: "colorScale" };
+        case "cficons":
+            return { type: "iconSet" };
+        case "cfclear":
+        case "cfnew":
+            return null;
+    }
+}
+
+/** Adds a rule as Excel does: on top of any already on the range. */
+export function addRule(sheet: ExerciseSheet, rule: ConditionalRule): void {
+    sheet.updateFeatures((f) => ({ ...f, conditional: [...f.conditional, rule] }));
+}
+
+/** The ribbon test ids a solution clicks, as RIBBON and CF_RULE name them. */
+const RIBBON_IDS = {
+    tab: "ribbon-tab",
+    action: "ribbon-action",
+    threshold: "ribbon-threshold",
+    ruleFormula: "cf-rule-formula",
+    ruleOk: "cf-rule-ok",
+} as const;
+
+interface RibbonReplay {
+    readonly step: StepBase;
+    box: string;
+    formula: string;
+    typing: "box" | "formula" | null;
+    dialog: string | null;
+}
+
+const ribbonReplays = new WeakMap<StepSession, RibbonReplay>();
+
+/**
+ * Plays the ribbon for formats that show it: tab clicks, the rule box, the New rule dialog and
+ * the buttons, on the replayed selection. False for anything else.
+ */
+export function replayRibbon(
+    step: StepBase & { readonly threshold?: number },
+    action: SolutionAction,
+    session: StepSession,
+    at: ReplayAt,
+): boolean {
+    const sheet = session.state.sheet;
+    if (!sheet) return false;
+    let state = ribbonReplays.get(session);
+    if (state?.step !== step) {
+        state = {
+            step,
+            box: String(step.threshold ?? DEFAULT_THRESHOLD),
+            formula: "",
+            typing: null,
+            dialog: null,
+        };
+        ribbonReplays.set(session, state);
+    }
+    if (action.do === "type" && state.typing) {
+        state[state.typing] += action.text;
+        return true;
+    }
+    if (action.do !== "click") return false;
+    const { sheet: on, range } = splitRef(at.selection);
+    const sheetName = on ?? at.sheet;
+    switch (action.testid) {
+        case RIBBON_IDS.tab:
+            state.typing = null;
+            return true;
+        case RIBBON_IDS.threshold:
+            // The box selects its contents on focus, so typing replaces them.
+            state.box = "";
+            state.typing = "box";
+            return true;
+        case RIBBON_IDS.ruleFormula:
+            if (state.dialog === null) return false;
+            state.formula = "";
+            state.typing = "formula";
+            return true;
+        case RIBBON_IDS.ruleOk: {
+            if (state.dialog === null) return false;
+            const target = state.dialog;
+            state.dialog = null;
+            state.typing = null;
+            const formula = state.formula.trim();
+            if (!formula) return false;
+            addRule(sheet, {
+                sheet: sheetName,
+                range: asRange(target),
+                type: "formula",
+                formula: formula.startsWith("=") ? formula : `=${formula}`,
+            });
+            return true;
+        }
+        case RIBBON_IDS.action: {
+            state.typing = null;
+            const value = action.value ?? "";
+            if (!isRibbonAction(value)) return false;
+            if (value === "cfnew") {
+                state.dialog = range;
+                state.formula = "";
+                return true;
+            }
+            return applyRibbon(sheet, value, range, { sheetName, value: state.box });
+        }
+        default:
+            return false;
+    }
+}
+
+/** The rule box's value before the learner types in it. */
+export const DEFAULT_THRESHOLD = 1000;
+
 /**
  * Applies a ribbon action that changes workbook state the grid doesn't hold: a table, a chart, a
  * highlight rule or frozen panes. Returns false for the actions the grid does itself (formats,
@@ -75,7 +283,12 @@ export function applyRibbon(
     sheet: ExerciseSheet,
     action: RibbonAction,
     range: string,
-    options: { readonly sheetName?: string; readonly threshold?: number } = {},
+    options: {
+        readonly sheetName?: string;
+        readonly threshold?: number;
+        /** What the rule box holds, such as "1000", "=$H$1", "Refund" or "Last 7 days". */
+        readonly value?: string;
+    } = {},
 ): boolean {
     const name = options.sheetName ?? sheet.firstSheet;
     const chart = CHARTS[action];
@@ -109,21 +322,34 @@ export function applyRibbon(
             }));
             return true;
         }
-        case "cf": {
+        case "cfclear": {
             const target = asRange(range);
             sheet.updateFeatures((f) => ({
                 ...f,
-                conditional: [
-                    ...f.conditional.filter((r) => !(r.sheet === name && r.range === target)),
-                    {
-                        sheet: name,
-                        range: target,
-                        type: "cellIs",
-                        operator: "greater",
-                        values: [options.threshold ?? 0],
-                    },
-                ],
+                conditional: f.conditional.filter(
+                    (r) => !(r.sheet === name && overlaps(r.range, target)),
+                ),
             }));
+            return true;
+        }
+        case "cfnew":
+            return true;
+        case "cf":
+        case "cfless":
+        case "cfequal":
+        case "cftext":
+        case "cftop":
+        case "cfbottom":
+        case "cfabove":
+        case "cfbelow":
+        case "cfdupes":
+        case "cfdate":
+        case "cfbar":
+        case "cfscale":
+        case "cficons": {
+            const rule = ruleFor(action, options.value ?? String(options.threshold ?? 0));
+            if (!rule) return false;
+            addRule(sheet, { sheet: name, range: asRange(range), ...rule });
             return true;
         }
         case "bold":
@@ -332,7 +558,8 @@ const examTask = defineFormat<ExamTaskStep>({
         if (!step.checks?.length) problems.push("An exam task needs at least one check");
         return problems;
     },
-    replay(step, action, session) {
+    replay(step, action, session, at) {
+        if (replayRibbon(step, action, session, at)) return true;
         if (action.do !== "click" || !action.value || !isRibbonAction(action.value)) return false;
         const sheet = session.state.sheet;
         const range = replayRange(step, action);

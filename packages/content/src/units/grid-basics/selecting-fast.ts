@@ -1,7 +1,8 @@
+import { withDrillSolution } from "@cellwise/exercises/formats/drill";
 import type { DrillStep } from "@cellwise/exercises/formats/drill";
 import { defineExercise } from "../../schema";
 
-const drill: DrillStep = {
+const drill: DrillStep = withDrillSolution({
     format: "drill",
     title: "Select without dragging",
     task: "Press each shortcut when its card comes up. The ones you miss come back.",
@@ -13,19 +14,9 @@ const drill: DrillStep = {
         ["Select the whole column", "[[selectColumn]]"],
         ["Extend to the last filled cell below", "[[selectToEdgeDown]]"],
     ],
-    items: ["region", "row", "column", "toEdge"],
+    items: ["region", "row", "col", "edge"],
     layout: "split",
-    solution: [
-        { do: "keys", shortcut: "selectToEdgeDown" },
-        { do: "keys", shortcut: "selectRow" },
-        { do: "keys", shortcut: "selectColumn" },
-        { do: "keys", shortcut: "selectRegion" },
-        { do: "keys", shortcut: "selectToEdgeDown" },
-        { do: "keys", shortcut: "selectRow" },
-        { do: "keys", shortcut: "selectColumn" },
-        { do: "keys", shortcut: "selectRegion" },
-    ],
-};
+});
 
 export default defineExercise({
     slug: "selecting-fast",
