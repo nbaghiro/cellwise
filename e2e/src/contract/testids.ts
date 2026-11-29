@@ -351,6 +351,8 @@ export const RIBBON = {
     action: "ribbon-action",
     /** The rule box the rule buttons read: a number, a reference such as =$H$1, text or a period. */
     threshold: "ribbon-threshold",
+    /** The Table name box, shown while the selection is inside a table. */
+    tableName: "ribbon-table-name",
 } as const;
 
 /** The New rule dialog the ribbon's New rule button opens, for a formula rule. */

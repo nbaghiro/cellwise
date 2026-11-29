@@ -4,10 +4,11 @@ import { Grid } from "@cellwise/grid";
 import type { GridEvent, KeyboardOs } from "@cellwise/grid";
 import "@cellwise/grid/grid.css";
 import { useSearchParams } from "@solidjs/router";
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { Ribbon } from "../player/parts/ribbon";
 import { SheetView } from "../player/sheet-view";
 import { createWorkbook, FIXTURE_NAMES, FIXTURES } from "./fixtures";
+import type { Fixture } from "./fixtures";
 import { HARNESS } from "./testids";
 import "./harness.css";
 
@@ -50,8 +51,16 @@ function describe(event: GridEvent): string | null {
 }
 
 /** A blank exercise sheet under the small ribbon, so rules can be added the way a learner does. */
-function RibbonSheet(props: { os: Os; onEvent: (event: GridEvent) => void }) {
-    const sheet = createSheet({ rows: 40, cols: 12 });
+function RibbonSheet(props: { fixture: Fixture; os: Os; onEvent: (event: GridEvent) => void }) {
+    const { workbook, widths, headers } = untrack(() => props.fixture);
+    const sheet = createSheet({
+        rows: 40,
+        cols: 12,
+        sheets: workbook.sheets,
+        ...(workbook.names ? { names: workbook.names } : {}),
+        ...(widths ? { widths } : {}),
+        ...(headers ? { headers } : {}),
+    });
     const [grid, setGrid] = createSignal<Grid | null>(null);
     return (
         <>
@@ -125,10 +134,17 @@ export default function GridHarness() {
             <div class="harness-main">
                 <div class="harness-sheet">
                     <Show
-                        when={FIXTURES[name()]?.ribbon}
+                        when={FIXTURES[name()]?.ribbon ? FIXTURES[name()] : undefined}
+                        keyed
                         fallback={<div ref={(el) => (host = el)} />}
                     >
-                        <RibbonSheet os={keyboardSetting() ?? "win"} onEvent={log} />
+                        {(fixture) => (
+                            <RibbonSheet
+                                fixture={fixture}
+                                os={keyboardSetting() ?? "win"}
+                                onEvent={log}
+                            />
+                        )}
                     </Show>
                 </div>
                 <aside class="harness-log" aria-label="Grid events">

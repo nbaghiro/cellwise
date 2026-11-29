@@ -667,3 +667,27 @@ describe("precedents and dependents", () => {
         expect(wb.dependents(S, "A1").map((r) => r.address)).toEqual(["C2", "C4", "C5", "A1"]);
     });
 });
+
+describe("renaming a table", () => {
+    it("rewrites the structured references that use it", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", {
+            A1: "Qty",
+            B1: "Price",
+            A2: 2,
+            B2: 5,
+            A3: 3,
+            B3: 4,
+            D1: "=SUM(Table1[Qty])",
+            D2: "=SUMPRODUCT(table1[Qty],Table1[Price])",
+        });
+        wb.addTable("Table1", "Sheet1", "A1:B3");
+        wb.renameTable("Table1", "Orders");
+        expect(wb.getFormula("Sheet1", "D1")).toBe("=SUM(Orders[Qty])");
+        expect(wb.getFormula("Sheet1", "D2")).toBe("=SUMPRODUCT(Orders[Qty],Orders[Price])");
+        expect(wb.getValue("Sheet1", "D2")).toBe(22);
+        expect(() => {
+            wb.renameTable("Orders", "A1");
+        }).toThrow();
+    });
+});

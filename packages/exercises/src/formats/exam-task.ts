@@ -185,6 +185,7 @@ const RIBBON_IDS = {
     threshold: "ribbon-threshold",
     ruleFormula: "cf-rule-formula",
     ruleOk: "cf-rule-ok",
+    tableName: "ribbon-table-name",
     codeInput: "format-code-input",
     codeOk: "format-code-ok",
 } as const;
@@ -194,7 +195,8 @@ interface RibbonReplay {
     box: string;
     formula: string;
     code: string;
-    typing: "box" | "formula" | "code" | null;
+    table: string;
+    typing: "box" | "formula" | "code" | "table" | null;
     dialog: string | null;
     /** The range the Custom format dialog formats, while it's open. */
     codeOn: string | null;
@@ -230,6 +232,7 @@ export function replayRibbon(
             box: String(step.threshold ?? DEFAULT_THRESHOLD),
             formula: "",
             code: "",
+            table: "",
             typing: null,
             dialog: null,
             codeOn: null,
@@ -240,9 +243,21 @@ export function replayRibbon(
         state[state.typing] += action.text;
         return true;
     }
-    if (action.do !== "click") return false;
     const { sheet: on, range } = splitRef(at.selection);
     const sheetName = on ?? at.sheet;
+    if (action.do === "press" && action.key === "Enter" && state.typing === "table") {
+        state.typing = null;
+        const from = sheet.tableLook(sheetName, range.split(":")[0] ?? range)?.name;
+        if (!from) return false;
+        try {
+            sheet.engine.renameTable(from, state.table.trim());
+        } catch {
+            return false;
+        }
+        sheet.updateFeatures((f) => f);
+        return true;
+    }
+    if (action.do !== "click") return false;
     switch (action.testid) {
         case RIBBON_IDS.tab:
             state.typing = null;
@@ -272,6 +287,12 @@ export function replayRibbon(
             });
             return true;
         }
+        case RIBBON_IDS.tableName:
+            // The box selects its contents on focus, so typing replaces the name.
+            if (!sheet.tableLook(sheetName, range.split(":")[0] ?? range)) return false;
+            state.table = "";
+            state.typing = "table";
+            return true;
         case RIBBON_IDS.codeInput:
             if (state.codeOn === null) return false;
             state.code = "";

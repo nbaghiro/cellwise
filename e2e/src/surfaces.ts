@@ -129,7 +129,7 @@ export const SURFACES = {
     "GRID-FIT": s("grid", "M2", "Sheet sizes itself to the free space", true),
     "GRID-SHEETS": s("grid", "M2", "Several sheets and cross-sheet references", true),
     "GRID-SPILL": s("grid", "M2", "Spilled arrays, #SPILL! and the A2# reference", true),
-    "GRID-TABLES": s("grid", "M2", "Tables and structured references"),
+    "GRID-TABLES": s("grid", "M2", "Tables and structured references", true),
     "GRID-CONDFMT": s("grid", "M2", "Conditional formatting rules", true),
     "GRID-TOOLS": s(
         "grid",

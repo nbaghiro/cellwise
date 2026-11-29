@@ -61,6 +61,14 @@ export const FIXTURES: Record<string, Fixture> = {
         headers: ["A1:E1"],
         widths: { A: 96, B: 96 },
     },
+    // Orders again, with the ribbon above an exercise sheet, so the range can become a table.
+    tables: {
+        workbook: {
+            sheets: [{ name: "Sheet1", cells: ordersCells(), formats: revenueFormats }],
+        },
+        widths: { A: 96, B: 96 },
+        ribbon: true,
+    },
     // Budget: categories with a budget, the amount spent and the difference.
     budget: {
         workbook: {

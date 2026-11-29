@@ -471,6 +471,43 @@
     }
 }
 
+/* Excel tables: a header row, banded data rows and a filter button on each heading. */
+.cw-table td.tbl-h {
+    position: relative;
+    padding-right: 24px;
+    font-weight: 600;
+    color: var(--ink);
+    background-color: color-mix(in srgb, var(--primary) 22%, var(--panel));
+}
+.cw-table td.tbl-band {
+    background-color: color-mix(in srgb, var(--primary) 8%, var(--panel));
+}
+.cw-table td.tbl-t {
+    font-weight: 600;
+    border-top: 2px solid color-mix(in srgb, var(--primary) 45%, var(--panel));
+}
+.cw-fbtn {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--panel);
+    cursor: pointer;
+}
+.cw-fbtn::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 6px;
+    border: 3px solid transparent;
+    border-top-color: var(--ink2);
+}
+
 /* Conditional formatting, from the rules the grid's owner draws through the decorate option. */
 .cw-grid {
     --cf-hit: color-mix(in srgb, var(--ref5) 28%, var(--panel));

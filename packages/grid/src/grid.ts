@@ -1698,7 +1698,13 @@ export class Grid {
         const text = tidyFormula(edit.input.value);
         this.closeEditor(blur);
         if (this.sheet !== edit.sheet) this.showSheet(edit.sheet);
-        this.writeCells([{ sheet: edit.sheet, addr: edit.addr, input: text }]);
+        const skipped = this.writeCells([{ sheet: edit.sheet, addr: edit.addr, input: text }]);
+        // Tables grow under an entry, and a formula fills the rest of its table column.
+        const effects = skipped.length ? [] : (this.port.afterEntry?.(edit.sheet, edit.addr) ?? []);
+        if (effects.length)
+            this.writeCells(
+                effects.map((e) => ({ sheet: edit.sheet, addr: e.addr, input: e.input })),
+            );
         if (dr || dc) this.moveActive(dr, dc);
         else this.render();
     }
@@ -1853,11 +1859,15 @@ export class Grid {
                     c + 1 < this.cols &&
                     (shown[c + 1] ?? "") === "";
                 const spill = this.port.spillSource?.(sheet, addr);
+                const table = this.port.tableLook?.(sheet, addr) ?? null;
                 const filter = this.filters.get(sheet);
                 const filterHead =
                     !!filter && r === filter.top && c >= filter.left && c <= filter.right;
                 const classes = [
                     filterHead ? "flt" : "",
+                    table?.header ? "tbl-h" : "",
+                    table?.band ? "tbl-band" : "",
+                    table?.totals ? "tbl-t" : "",
                     isNumber ? "num" : "",
                     isError(value) ? "err" : "",
                     format.bold ? "b" : "",
@@ -1884,7 +1894,8 @@ export class Grid {
                 if (td.style.backgroundColor !== scale) td.style.backgroundColor = scale;
                 // Text running into empty neighbours sits in a span the pointer passes through,
                 // so a click lands on the cell under it. Data bars and icons sit under the text.
-                const content = `${text}|${String(overflow)}|${String(decor?.bar ?? "")}|${String(decor?.icon ?? "")}`;
+                const tableHead = !!table?.header && !this.showFormulas;
+                const content = `${text}|${String(overflow)}|${String(decor?.bar ?? "")}|${String(decor?.icon ?? "")}|${String(tableHead)}`;
                 if (this.drawn.get(td) !== content) {
                     this.drawn.set(td, content);
                     const parts: Node[] = [];
@@ -1905,6 +1916,14 @@ export class Grid {
                         span.textContent = text;
                         parts.push(span);
                     } else parts.push(document.createTextNode(text));
+                    if (tableHead) {
+                        const button = el("button", "cw-fbtn", {
+                            type: "button",
+                            tabindex: "-1",
+                            "aria-label": `Filter ${text}`,
+                        });
+                        parts.push(button);
+                    }
                     td.replaceChildren(...parts);
                 }
                 const ovf = overflow ? td.querySelector<HTMLElement>(".cw-ovf") : null;

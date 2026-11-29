@@ -70,6 +70,29 @@ export function Ribbon(props: RibbonProps) {
         cell: string;
     } | null>(null);
     const [code, setCode] = createSignal("");
+    /** Bumped on every change to the sheet, so the Table name box follows new and renamed tables. */
+    const [version, setVersion] = createSignal(0);
+    createEffect(() => {
+        const off = props.sheet.onChange(() => setVersion((v) => v + 1));
+        onCleanup(off);
+    });
+    const table = () => {
+        version();
+        const g = props.grid;
+        const cell = selection().split(":")[0];
+        if (!g || !cell) return null;
+        return props.sheet.tableLook(g.activeSheet, cell)?.name ?? null;
+    };
+    const rename = (input: HTMLInputElement, from: string) => {
+        const to = input.value.trim();
+        if (to === from) return;
+        try {
+            props.sheet.engine.renameTable(from, to);
+            props.sheet.updateFeatures((f) => f);
+        } catch {
+            input.value = from;
+        }
+    };
     const sample = (on: { sheet: string; cell: string }) => {
         const value = props.sheet.getValue(on.sheet, on.cell);
         try {
@@ -188,6 +211,34 @@ export function Ribbon(props: RibbonProps) {
                         </button>
                     )}
                 </For>
+                <Show when={table()} keyed>
+                    {(name) => (
+                        <label class="ribbon-threshold">
+                            Table name
+                            <input
+                                type="text"
+                                data-testid={RIBBON.tableName}
+                                value={name}
+                                spellcheck={false}
+                                onFocus={(e) => {
+                                    e.currentTarget.select();
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        rename(e.currentTarget, name);
+                                        props.grid?.focus();
+                                    } else if (e.key === "Escape") {
+                                        e.currentTarget.value = name;
+                                        props.grid?.focus();
+                                    }
+                                }}
+                                onBlur={(e) => {
+                                    rename(e.currentTarget, name);
+                                }}
+                            />
+                        </label>
+                    )}
+                </Show>
                 <Show when={tab() === "Format"}>
                     <label class="ribbon-threshold">
                         Rule value

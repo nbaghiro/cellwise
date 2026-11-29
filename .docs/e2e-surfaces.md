@@ -1177,7 +1177,8 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 
 ### GRID-TABLES
 
-Tables unit. The grid draws a table's banding and header, and the engine resolves structured
+Tables unit, on the `tables` harness fixture: the orders data on an exercise sheet under the small
+ribbon. The grid draws a table's banding and header, and the engine resolves structured
 references.
 
 | Id             | Steps                                                  | Expected                                                              |

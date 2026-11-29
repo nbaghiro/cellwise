@@ -19,6 +19,7 @@ import {
     normalizeFormula,
     removeSheetFromFormula,
     renameSheetInFormula,
+    renameTableInFormula,
     type StructuralEdit,
 } from "./formula-text";
 import { FUNCTIONS, functionNames } from "./functions";
@@ -586,6 +587,34 @@ export class Workbook {
         const r = parseRange(range);
         if (!t || !r) throw new Error(`Unknown table or range: ${name} ${range}`);
         Object.assign(t, r);
+        this.rebuild();
+    }
+
+    /** Renames a table and the structured references that use it, as Excel does. */
+    renameTable(from: string, to: string): void {
+        const t = this.tableDefs.get(from.toUpperCase());
+        if (!t) throw new Error(`Unknown table: ${from}`);
+        if (!NAME_RE.test(to) || parseAddress(to)) throw new Error(`Invalid table name: ${to}`);
+        const clash = this.tableDefs.get(to.toUpperCase());
+        if (clash && clash !== t) throw new Error(`A table named ${to} already exists`);
+        if (this.names.has(this.nameKey(to, null))) throw new Error(`${to} is already a name`);
+        const old = t.name;
+        this.tableDefs.delete(old.toUpperCase());
+        t.name = to;
+        this.tableDefs.set(to.toUpperCase(), t);
+        for (const sh of this.sheetList) {
+            for (const cell of sh.cells.values()) {
+                const f = cell.formula;
+                if (!f) continue;
+                f.src = renameTableInFormula(f.src, old, to);
+                cell.input = f.src;
+                f.ast = this.parseFormula(f.src).ast;
+            }
+        }
+        for (const n of this.names.values()) {
+            n.refersTo = renameTableInFormula(`=${n.refersTo}`, old, to).slice(1);
+            n.ast = this.parseFormula(`=${n.refersTo}`).ast;
+        }
         this.rebuild();
     }
 

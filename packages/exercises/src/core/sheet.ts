@@ -1,7 +1,7 @@
 // The workbook an exercise runs in. ExerciseSheet is the WorkbookPort the grid draws, over our
 // engine, plus the feature state the checks read. It can snapshot itself to a SheetSpec, which is
 // how checks re-run a sheet with changed inputs without touching the learner's copy.
-import { quoteSheet } from "@cellwise/engine";
+import { quoteSheet, shiftFormula } from "@cellwise/engine";
 import type { Workbook } from "@cellwise/engine";
 import { EngineWorkbook, parseRange, rangeLabel } from "@cellwise/grid/model";
 import type {
@@ -9,7 +9,9 @@ import type {
     CellFormat,
     CellRef,
     CellValue,
+    EntryEffect,
     NamedRange,
+    TableLook,
     WorkbookChange,
     WorkbookPort,
 } from "@cellwise/grid/model";
@@ -230,6 +232,93 @@ export class ExerciseSheet implements WorkbookPort {
 
     spillSource(sheet: string, addr: string): string | null {
         return this.inner.spillSource(sheet, addr);
+    }
+
+    tableLook(sheet: string, addr: string): TableLook | null {
+        const at = parseRange(addr);
+        if (!at) return null;
+        for (const t of this.engine.tables()) {
+            const r = t.sheet === sheet ? parseRange(t.range) : null;
+            if (!r || at.top < r.top || at.top > r.bottom || at.left < r.left || at.left > r.right)
+                continue;
+            const header = at.top === r.top;
+            const totals = t.totals && at.top === r.bottom;
+            return {
+                name: t.name,
+                header,
+                totals,
+                band: !header && !totals && (at.top - r.top) % 2 === 1,
+            };
+        }
+        return null;
+    }
+
+    afterEntry(sheet: string, addr: string): readonly EntryEffect[] {
+        const at = parseRange(addr);
+        const input = this.getInput(sheet, addr);
+        if (!at || input === "") return [];
+        const cell = (row: number, col: number) =>
+            rangeLabel({ top: row, left: col, bottom: row, right: col });
+        for (const t of this.engine.tables()) {
+            const r = t.sheet === sheet ? parseRange(t.range) : null;
+            if (!r) continue;
+            const last = t.totals ? r.bottom - 1 : r.bottom;
+            const resize = (bottom: number, right: number) => {
+                this.engine.resizeTable(
+                    t.name,
+                    rangeLabel({ top: r.top, left: r.left, bottom, right }),
+                );
+            };
+            // A row typed straight under the table joins it and takes its calculated columns.
+            if (!t.totals && at.top === r.bottom + 1 && at.left >= r.left && at.left <= r.right) {
+                resize(at.top, r.right);
+                const out: EntryEffect[] = [];
+                for (let c = r.left; c <= r.right; c++) {
+                    if (c === at.left || this.getInput(sheet, cell(at.top, c)) !== "") continue;
+                    const formula = this.calculated(sheet, r.top + 1, last, c);
+                    if (formula !== null)
+                        out.push({
+                            addr: cell(at.top, c),
+                            input: shiftFormula(formula, at.top - r.top - 1, 0),
+                        });
+                }
+                return out;
+            }
+            // A column typed straight to the right of the table joins it.
+            const grows = at.left === r.right + 1 && at.top >= r.top && at.top <= last;
+            if (grows) resize(r.bottom, at.left);
+            if (
+                !grows &&
+                (at.top <= r.top || at.top > last || at.left < r.left || at.left > r.right)
+            )
+                continue;
+            // A formula in an otherwise empty column of the table fills the whole column.
+            if (!input.startsWith("=")) return [];
+            const out: EntryEffect[] = [];
+            for (let row = r.top + 1; row <= last; row++) {
+                if (row === at.top) continue;
+                if (this.getInput(sheet, cell(row, at.left)) !== "") return [];
+                out.push({ addr: cell(row, at.left), input: shiftFormula(input, row - at.top, 0) });
+            }
+            return out;
+        }
+        return [];
+    }
+
+    /** The formula a table column repeats down every data row, or null if it isn't calculated. */
+    private calculated(sheet: string, top: number, bottom: number, col: number): string | null {
+        let first: string | null = null;
+        for (let row = top; row <= bottom; row++) {
+            const input = this.getInput(
+                sheet,
+                rangeLabel({ top: row, left: col, bottom: row, right: col }),
+            );
+            if (!input.startsWith("=")) return null;
+            const base = shiftFormula(input, top - row, 0);
+            if (first === null) first = base;
+            else if (base !== first) return null;
+        }
+        return first;
     }
 
     linkAt(sheet: string, addr: string): string | null {

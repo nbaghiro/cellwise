@@ -89,7 +89,12 @@ export class SheetDriver {
     enter(ref: string, text: string): void {
         this.select(ref);
         const { sheetName, range } = this;
-        this.write(sheetName, rangeLabel({ ...range, bottom: range.top, right: range.left }), text);
+        const addr = rangeLabel({ ...range, bottom: range.top, right: range.left });
+        if (!this.writable(sheetName, addr)) return;
+        this.sheet.setInput(sheetName, addr, text);
+        // Tables grow and calculated columns fill, as they do when the learner types.
+        for (const effect of this.sheet.afterEntry(sheetName, addr))
+            this.write(sheetName, effect.addr, effect.input);
     }
 
     private fill(down: boolean): void {

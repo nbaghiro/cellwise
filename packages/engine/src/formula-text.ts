@@ -156,6 +156,28 @@ export function renameSheetInFormula(text: string, from: string, to: string): st
     return "=" + out + body.slice(at);
 }
 
+/** Rewrites structured references such as `Sales[Qty]` to a renamed table. */
+export function renameTableInFormula(text: string, from: string, to: string): string {
+    if (!text.startsWith("=")) return text;
+    const body = text.slice(1);
+    const toks = safeTokens(body);
+    if (!toks) return text;
+    const key = from.toLowerCase();
+    let out = "";
+    let at = 0;
+    for (const t of toks) {
+        out += body.slice(at, t.start);
+        at = t.end;
+        const bracket = t.text.indexOf("[");
+        const named = t.type === "struct" && bracket > 0;
+        out +=
+            named && t.text.slice(0, bracket).toLowerCase() === key
+                ? to + t.text.slice(bracket)
+                : t.text;
+    }
+    return "=" + out + body.slice(at);
+}
+
 /** A sheet or a span of sheets as a reference writes it, quoted when needed. */
 function sheetPrefix(a: string, b: string | null): string {
     if (b === null || a.toLowerCase() === b.toLowerCase()) return quoteSheet(a);
