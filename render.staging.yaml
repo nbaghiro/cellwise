@@ -78,7 +78,7 @@ services:
                 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
                 img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'
                 https://*.ingest.sentry.io https://*.ingest.us.sentry.io
-                https://*.ingest.de.sentry.io; object-src 'none'; base-uri 'none';
+                https://*.ingest.de.sentry.io https://us.i.posthog.com; object-src 'none'; base-uri 'none';
                 form-action 'self'; frame-ancestors 'none'
           - path: /*
             name: Strict-Transport-Security
@@ -113,6 +113,16 @@ services:
             sync: false
           - key: VITE_SENTRY_ENVIRONMENT
             value: staging
+          # Optional: source maps upload to Sentry only when the token is set.
+          - key: SENTRY_AUTH_TOKEN
+            sync: false
+          - key: SENTRY_ORG
+            sync: false
+          - key: SENTRY_PROJECT
+            sync: false
+          # Optional: product analytics stay off until the PostHog project key is set.
+          - key: VITE_POSTHOG_KEY
+            sync: false
 
     - type: web
       name: cellwise-staging-site

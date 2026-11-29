@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import type { PlaywrightTestConfig, Project } from "@playwright/test";
-import { OBSERVABILITY_ENV } from "./src/support/observability";
+import { OBSERVABILITY_CONNECT_SRC, OBSERVABILITY_ENV } from "./src/support/observability";
 import { API_TARGET, PORTS, reuseServers, startsLocally, URLS } from "./urls";
 
 const CI = Boolean(process.env["CI"]);
@@ -136,6 +136,7 @@ if (startsLocally.webPreview && needs.webPreview) {
             CELLWISE_WEB_API_PROXY: API_TARGET,
             VITE_CELLWISE_SITE_URL: URLS.site,
             ...OBSERVABILITY_ENV,
+            CELLWISE_PREVIEW_CONNECT_SRC: OBSERVABILITY_CONNECT_SRC,
         },
         180_000,
     );

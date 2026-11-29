@@ -60,11 +60,11 @@ given a value in either blueprint.
 | `SENTRY_DSN`              | _secret_, optional                 | _secret_, optional                       |
 | `SENTRY_ENVIRONMENT`      | `production`                       | `staging`                                |
 
-Render sets `PORT` itself. `CELLWISE_STAND_INS` and `CELLWISE_RECHECK` are never set on Render.
+Render sets `PORT` itself, and `RENDER_GIT_COMMIT`, which the API files its Sentry errors under.
+`CELLWISE_STAND_INS` and `CELLWISE_RECHECK` are never set on Render.
 
 `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` are the names the Neon Auth SDK setup reads,
-as in Tondo. Until that change is merged, the API reads the Auth URL from `NEON_AUTH_URL`, so
-either merge it before the first deploy or add `NEON_AUTH_URL` with the same value.
+as in Tondo. Production refuses to start without both.
 
 **`cellwise-web`** (read at build time, so a change needs a new deploy)
 
@@ -73,9 +73,15 @@ either merge it before the first deploy or add `NEON_AUTH_URL` with the same val
 | `VITE_CELLWISE_SITE_URL`  | `https://cellwise.app` | `https://cellwise-staging-site.onrender.com`  |
 | `VITE_SENTRY_DSN`         | _secret_, optional     | _secret_, optional                            |
 | `VITE_SENTRY_ENVIRONMENT` | `production`           | `staging`                                     |
+| `SENTRY_AUTH_TOKEN`       | _secret_, optional     | _secret_, optional                            |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | _set in Render_, optional | _set in Render_, optional            |
+| `VITE_POSTHOG_KEY`        | _secret_, optional     | _secret_, optional                            |
 
-The Sentry pair is in place for the error tracking change; the app ignores both until it lands.
-A DSN isn't a secret in the strict sense, since it ships in the bundle, but it stays out of the
+Error tracking stays off until `VITE_SENTRY_DSN` is set, and analytics until `VITE_POSTHOG_KEY` is.
+With `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` set, the build uploads hidden source
+maps to Sentry and deletes them from the output; without the token it makes none. The app sends
+analytics to `https://us.i.posthog.com` unless `VITE_POSTHOG_HOST` says otherwise, and a different
+host needs adding to `connect-src` in both blueprints. A DSN isn't a secret in the strict sense, since it ships in the bundle, but it stays out of the
 repository so forks don't report into our project.
 
 **`cellwise-site`** (build time)
@@ -94,7 +100,10 @@ Only a build with `SITE_INDEXABLE=true` serves an open `robots.txt` with the sit
 The API sets its own headers in `apps/api/src/headers.ts`. The two static sites get theirs from
 the `headers` lists in the blueprints, and their preview servers (`vite preview` and
 `astro preview`) read the same lists from `render.yaml`. The production-build e2e projects
-(`web-build`, `site-build`) therefore run under the exact policies that deploy. The dev servers
+(`web-build`, `site-build`) therefore run under the policies that deploy. The one difference is
+that `web-build` adds its stand-in Sentry and PostHog hosts (`*.e2e.invalid`) to the app's
+`connect-src`, through `CELLWISE_PREVIEW_CONNECT_SRC`, so the build reports to the suite and
+nothing leaves the machine. The dev servers
 don't apply them, because Vite's and Astro's dev tooling relies on inline scripts.
 
 | Header                      | API                       | Web app and site                         |
@@ -119,8 +128,8 @@ The content security policies allow exactly what each surface loads:
 - **Images** are same-origin plus `data:` (and `blob:` in the app).
 - **Connections** are same-origin, which covers the API through the rewrite. The app also allows
   Sentry's ingest hosts (`*.ingest.sentry.io`, `*.ingest.us.sentry.io`, `*.ingest.de.sentry.io`),
-  which does nothing until a DSN is set. A product analytics provider that reports from the
-  browser needs its host added here, in both blueprints.
+  which does nothing until a DSN is set, and PostHog's US host (`https://us.i.posthog.com`) for
+  product analytics, which does nothing until a key is set.
 - **Stripe Checkout, the billing portal and Google sign-in** are full-page navigations, which a
   content security policy doesn't restrict, so they need no entry. Forms post only to the app
   (`form-action 'self'`).
@@ -214,10 +223,15 @@ in test mode for staging, then again in live mode.
 4. Create a restricted key with write access to Checkout Sessions, Customer portal and
    Subscriptions, and read access to Prices. This is `STRIPE_SECRET_KEY`.
 
-### 4. Sentry (Naib, optional for staging)
+### 4. Sentry and PostHog (Naib, optional for staging)
 
 Create the projects `cellwise-api` (Node) and `cellwise-web` (browser) and copy their DSNs into
-`SENTRY_DSN` and `VITE_SENTRY_DSN`. Leaving them empty turns error tracking off.
+`SENTRY_DSN` and `VITE_SENTRY_DSN`. Leaving them empty turns error tracking off. For source maps,
+create an auth token that can upload releases and set it with the org and project slugs on
+`cellwise-web`.
+
+For product analytics, create a PostHog project in the US region, turn on **Discard client IP
+data** in its settings, and put its project key in `VITE_POSTHOG_KEY`.
 
 ### 5. Render staging (Naib, with Claude)
 

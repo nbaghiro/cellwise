@@ -15,6 +15,15 @@ export const OBSERVABILITY_ENV = {
     VITE_POSTHOG_HOST: "https://posthog.e2e.invalid",
 } as const;
 
+/**
+ * The stand-in hosts, which the web build's preview adds to render.yaml's connect-src. The rest of
+ * its policy stays as deployed.
+ */
+export const OBSERVABILITY_CONNECT_SRC = [
+    new URL(OBSERVABILITY_ENV.VITE_SENTRY_DSN).origin,
+    OBSERVABILITY_ENV.VITE_POSTHOG_HOST,
+].join(" ");
+
 /** The message the app's test hook throws with. Dev and test builds only. */
 export const THROW_MESSAGE = "Cellwise e2e: thrown inside the screen";
 

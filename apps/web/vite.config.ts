@@ -46,6 +46,19 @@ function renderHeaders(service: string): Record<string, string> {
     return headers;
 }
 
+/**
+ * The preview's headers. CELLWISE_PREVIEW_CONNECT_SRC adds hosts to connect-src, which the e2e
+ * suite uses for its stand-in Sentry and PostHog hosts.
+ */
+function previewHeaders(): Record<string, string> {
+    const headers = renderHeaders("cellwise-web");
+    const extra = process.env["CELLWISE_PREVIEW_CONNECT_SRC"];
+    const csp = headers["Content-Security-Policy"];
+    if (extra && csp)
+        headers["Content-Security-Policy"] = csp.replace("connect-src", `connect-src ${extra}`);
+    return headers;
+}
+
 const OUTLINE_ID = "virtual:cellwise-outline";
 
 /** The git sha errors are filed under: Render's, else the checkout's, else "dev". */
@@ -161,5 +174,5 @@ export default defineConfig({
         strictPort: true,
         proxy: { "/api": api, "/health": api },
     },
-    preview: { host: "127.0.0.1", port, strictPort: true, headers: renderHeaders("cellwise-web") },
+    preview: { host: "127.0.0.1", port, strictPort: true, headers: previewHeaders() },
 });

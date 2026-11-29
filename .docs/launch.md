@@ -31,15 +31,13 @@ terminal once those exist.
       prices `cellwise_pro_monthly` ($12 a month) and `cellwise_pro_yearly` ($108 a year), the
       customer portal configured, a webhook endpoint per environment, and a restricted key per
       environment.
-- [ ] **Sentry**: the projects `cellwise-api` and `cellwise-web`, and their DSNs.
+- [ ] **Sentry**: the projects `cellwise-api` and `cellwise-web`, their DSNs, and an auth token
+      for source maps.
+- [ ] **PostHog**: a US project with "Discard client IP data" on, and its project key.
 - [ ] **Email**: a mailbox that receives `hello@cellwise.app`.
 
 ## 3. Staging (Naib, with Claude)
 
-- [ ] The Neon Auth SDK change merged, so the API reads `NEON_AUTH_BASE_URL` and
-      `NEON_AUTH_COOKIE_SECRET` as the blueprints set them.
-- [ ] The error tracking and analytics change merged. If analytics reports from the browser, its
-      host added to `connect-src` in both blueprints.
 - [ ] Blueprint from `render.staging.yaml`, with the staging secrets entered.
 - [ ] Neon trusted domain `https://cellwise-staging-web.onrender.com` on the `staging` branch.
 - [ ] Stripe test webhook at `https://cellwise-staging-api.onrender.com/api/v1/billing/webhook`.

@@ -86,7 +86,7 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
 `API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
 `API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
-`BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP`, `X-TRY-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
+`BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP`, `X-TRY-TO-APP`, `X-PRICING-TO-CHECKOUT`, `OBS-API` and `OBS-ERRORS`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -296,6 +296,12 @@ time forward (BILL-TRIAL-02 "advance 13 days") without waiting:
 - Baselines come from CI only: Linux, the bundled Chromium, the fixed clock and the seed. Fonts
   render differently on macOS and in installed Chrome, so a baseline made locally won't match.
   The `e2e-baselines` workflow (run by hand) updates them and uploads the new images for review.
+  It migrates and seeds its own Postgres and sets `CELLWISE_STAND_INS=1`, since app journeys sign
+  in through the stand-ins.
+- In CI, `.github/workflows/e2e.yml` runs every project as sharded jobs, each with its own
+  Postgres, and merges their blob reports into one `playwright-report` artifact with traces. The
+  nightly workflow runs the same jobs with `CELLWISE_E2E_FORCE=all`, so pending and Later journeys
+  show up in its report, but its failures never turn `main` red.
 - Performance journeys read the build output and the browser's performance entries, with the
   budgets stated in each journey. Budgets are measured in CI on desktop Chrome and a throttled
   Pixel 7 profile; they don't claim anything about other devices.
