@@ -39,7 +39,7 @@ const pick: ChartStep = {
             detail: "Time reads from left to right.",
         },
     },
-    hints: ['The question says "change" and "from January to December". That\'s time.'],
+    hints: ["The question follows one number month by month, so the chart has to show time."],
     solution: [pickChart("line")],
 };
 
