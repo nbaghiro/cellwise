@@ -135,7 +135,7 @@ const scale: ChoiceStep = {
         },
         {
             label: "Each shows the shape of its own row, so set the same axis for all to compare sizes",
-            why: "Right. Sparkline > Axis > Same for All Sparklines puts every row on one scale.",
+            why: "Sparkline > Axis > Same for All Sparklines puts every row on one scale.",
         },
     ],
     answer: 2,

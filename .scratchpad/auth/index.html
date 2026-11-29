@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auth variations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+    --primary: #1f4d3a; --band: #234a39; --band2: #1b3d2f; --paper: #f5f7f1; --panel: #fbfcf8;
+    --ink: #17241d; --ink2: #4a5a50; --ink3: #6f7d74; --rule: #c7d0c3; --grid: #dfe5db;
+    --hi: #fdf3c4; --cursor: #1f4d3a; --ok: #2f7a4d;
+    --ref1: #2f6fd6; --ref2: #d2632b; --ref3: #8a4fd0;
+    --mono: "Roboto Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+#root > div { flex: 1; }
+body { font-family: Manrope, system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input { font: inherit; }
+.mono { font-family: var(--mono); }
+
+/* shared form */
+.form { width: 100%; max-width: 400px; }
+.form h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; margin: 0; font-weight: 700; }
+.form .lead { color: var(--ink2); margin: 8px 0 28px; font-size: 15px; }
+.g { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 46px; border: 1px solid var(--rule); background: #fff; font-weight: 600; cursor: pointer; }
+.g:hover { border-color: var(--ink3); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--ink3); font-size: 13px; margin: 20px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.field { margin-bottom: 16px; }
+.field label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+.field label a { font-weight: 600; color: var(--primary); text-decoration: none; font-size: 13px; }
+.field input { width: 100%; height: 46px; border: 1px solid var(--ink3); background: var(--panel); padding: 0 12px; outline: none; }
+.field input:focus { border: 2px solid var(--cursor); padding: 0 11px; background: #fff; }
+.go { width: 100%; height: 46px; border: 0; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; margin-top: 6px; }
+.go:hover { background: #173b2c; }
+.alt { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--grid); font-size: 14px; color: var(--ink2); }
+.alt a { color: var(--primary); font-weight: 700; text-decoration: none; cursor: pointer; }
+.mark { width: 24px; height: 24px; border: 2px solid currentColor; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 3px; }
+.mark i { background: currentColor; opacity: .35; }
+.mark i:nth-child(4) { opacity: 1; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; text-decoration: none; letter-spacing: -0.01em; }
+.back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; text-decoration: none; opacity: .85; }
+.back:hover { opacity: 1; }
+.legal { display: flex; gap: 20px; font-size: 13px; color: var(--ink3); }
+.legal a { text-decoration: none; }
+
+/* switcher */
+.sw { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 99; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: #111; box-shadow: 0 6px 20px rgba(0,0,0,.25); font: 500 12px/1 system-ui, sans-serif; white-space: nowrap; }
+.sw span { color: #888; padding: 7px 8px 7px 10px; }
+.sw button { border: 0; background: transparent; color: #bbb; padding: 7px 10px; border-radius: 99px; cursor: pointer; }
+.sw button:hover { color: #fff; }
+.sw button.on { background: #fff; color: #111; }
+body.noui .sw { display: none; }
+
+/* A: split, band with a live sheet */
+.va { display: grid; grid-template-columns: 1fr 1fr; min-height: 100%; }
+.va .band { position: relative; background: var(--band); color: #fff; overflow: hidden; display: flex; flex-direction: column; }
+.va .band canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.va .top { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 26px 56px; }
+.va .copy { position: relative; margin: auto 56px; max-width: 470px; pointer-events: none; }
+.va .copy h2 { font-size: 44px; line-height: 1.08; letter-spacing: -0.035em; margin: 0; font-weight: 800; }
+.va .copy p { color: rgba(255,255,255,.72); font-size: 17px; line-height: 1.6; margin: 18px 0 0; }
+.va .side { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px; position: relative; }
+.va .side .legal { position: absolute; bottom: 28px; }
+
+/* B: one sheet, the form is a merged cell */
+.vb { min-height: 100%; position: relative; background: var(--band); color: #fff; overflow: hidden; }
+.vb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vb .top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 22px 40px; }
+.vb .card { position: absolute; z-index: 2; width: 552px; background: var(--paper); color: var(--ink); padding: 40px 30px 30px; outline: 2px solid #fff; outline-offset: 0; }
+.vb .form { max-width: none; }
+.vb .tag { position: absolute; top: -21px; left: -2px; background: #fff; color: var(--band); font: 500 11px var(--mono); padding: 4px 8px; }
+.vb .handle { position: absolute; right: -6px; bottom: -6px; width: 9px; height: 9px; background: #fff; }
+.vb .foot { position: absolute; z-index: 2; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.7); margin-top: 26px; font-size: 14px; }
+
+/* C: the form is a sheet */
+.vc { min-height: 100%; display: flex; flex-direction: column; background: var(--paper); }
+.vc .bar { background: var(--band); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; height: 60px; }
+.vc .fx { display: flex; align-items: stretch; height: 32px; border: 1px solid rgba(255,255,255,.25); font: 500 12px var(--mono); margin-left: 22px; }
+.vc .fx b { font-weight: 500; padding: 0 12px; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.25); min-width: 88px; }
+.vc .fx i { padding: 0 10px; display: flex; align-items: center; font-style: italic; border-right: 1px solid rgba(255,255,255,.25); opacity: .7; }
+.vc .fx span { padding: 0 12px; display: flex; align-items: center; min-width: 300px; }
+.vc .wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px 80px; }
+.vc .sheet { border: 1px solid var(--rule); background: #fff; width: 640px; }
+.vc .hdr, .vc .row { display: grid; grid-template-columns: 44px 170px 1fr; }
+.vc .hdr div { background: #eef1ea; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--rule); font: 500 11px var(--mono); color: var(--ink3); text-align: center; padding: 6px 0; }
+.vc .hdr div.on { background: #dfe8dc; color: var(--primary); }
+.vc .row > div { border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); min-height: 48px; display: flex; align-items: center; }
+.vc .row > div:first-child { background: #eef1ea; justify-content: center; font: 500 11px var(--mono); color: var(--ink3); }
+.vc .row > div.rh { background: #dfe8dc; color: var(--primary); }
+.vc .row .k { padding: 0 14px; font-weight: 600; font-size: 14px; }
+.vc .row .v { padding: 0; position: relative; }
+.vc .row .v input { width: 100%; height: 47px; border: 0; padding: 0 14px; outline: none; background: transparent; font-family: var(--mono); font-size: 14px; }
+.vc .row .v.sel { outline: 2px solid var(--cursor); outline-offset: -1px; z-index: 1; }
+.vc .row .v.sel::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 7px; height: 7px; background: var(--cursor); }
+.vc .row.title > div:nth-child(2) { grid-column: 2 / 4; padding: 18px 14px 6px; display: block; }
+.vc .row.title h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+.vc .row.title p { margin: 4px 0 0; color: var(--ink2); font-size: 14px; }
+.vc .row.actions > div:nth-child(2) { grid-column: 2 / 4; gap: 10px; padding: 10px 14px; }
+.vc .row.actions .go, .vc .row.actions .g { width: auto; padding: 0 18px; margin: 0; height: 38px; }
+.vc .status { display: flex; justify-content: space-between; padding: 8px 14px; font-size: 12px; color: var(--ok); background: #f7f9f4; }
+.vc .status a { color: var(--primary); font-weight: 700; text-decoration: none; cursor: pointer; }
+.vc .under { display: flex; justify-content: space-between; width: 640px; margin-top: 14px; font-size: 13px; color: var(--ink3); }
+
+/* D: split, the left shows an exercise being checked */
+.vd { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100%; }
+.vd .band { background: var(--band); color: #fff; display: flex; flex-direction: column; padding: 26px 56px 40px; position: relative; overflow: hidden; }
+.vd .band::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 92px 28px; }
+.vd .band > * { position: relative; }
+.vd .top { display: flex; justify-content: space-between; align-items: center; }
+.vd .demo { margin: auto 0; }
+.vd .demo h2 { font-size: 30px; letter-spacing: -0.03em; margin: 0 0 18px; font-weight: 800; max-width: 460px; line-height: 1.15; }
+.vd .mini { background: var(--paper); color: var(--ink); width: 100%; max-width: 520px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.vd .mini .task { padding: 14px 16px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.vd .mini .task b { display: block; font-size: 15px; margin-bottom: 3px; }
+.vd .mini .fbar { display: flex; font: 500 12px var(--mono); border-bottom: 1px solid var(--rule); background: #fff; }
+.vd .mini .fbar span { padding: 7px 10px; border-right: 1px solid var(--grid); min-width: 52px; }
+.vd .mini .fbar em { font-style: normal; padding: 7px 10px; }
+.vd .mini table { border-collapse: collapse; width: 100%; font: 13px var(--mono); background: #fff; }
+.vd .mini th { background: #eef1ea; color: var(--ink3); font-weight: 500; font-size: 11px; border: 1px solid var(--grid); padding: 3px; }
+.vd .mini td { border: 1px solid var(--grid); padding: 6px 8px; height: 28px; }
+.vd .mini td.n { text-align: right; color: #2b5fb8; }
+.vd .mini td.cur { outline: 2px solid var(--cursor); outline-offset: -2px; }
+.vd .mini .chk { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; background: #fff; border-top: 1px solid var(--rule); min-height: 50px; }
+.vd .mini .chk .ok { color: var(--ok); font-weight: 700; }
+.vd .post { width: 46px; height: 46px; border: 2px dashed var(--primary); border-radius: 50%; display: grid; place-items: center; color: var(--primary); font: 700 9px var(--mono); transform: rotate(-12deg) scale(0); transition: transform .35s cubic-bezier(.3,1.6,.5,1); margin-left: auto; }
+.vd .post.in { transform: rotate(-12deg) scale(1); }
+.vd .side { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px; position: relative; }
+.vd .side .legal { position: absolute; bottom: 28px; }
+
+/* E: quiet paper, stamps at the edge */
+.ve { min-height: 100%; background: var(--paper); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 92px 28px; display: flex; flex-direction: column; }
+.ve .top { display: flex; justify-content: space-between; align-items: center; padding: 22px 40px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.ve .top .brand { color: var(--primary); }
+.ve .mid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 72px; padding: 40px 20px 90px; }
+.ve .pane { background: var(--paper); padding: 36px 34px; border: 1px solid var(--rule); box-shadow: 6px 6px 0 var(--grid); }
+.ve .stamps { display: grid; grid-template-columns: repeat(3, 72px); gap: 18px; }
+.ve .st { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); display: grid; place-items: center; position: relative; background: color-mix(in srgb, var(--c) 7%, var(--paper)); transform: rotate(var(--r)); }
+.ve .st::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px dashed var(--c); }
+.ve .st svg { width: 26px; height: 26px; }
+.ve .st.off { opacity: .28; filter: grayscale(1); }
+.ve .stamps p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; color: var(--ink2); max-width: 250px; }
+
+@media (max-width: 900px) {
+    .va, .vd { grid-template-columns: 1fr; }
+    .va .copy, .vd .demo { display: none; }
+    .va .band, .vd .band { min-height: 64px; }
+    .va .top { padding: 18px 20px; }
+    .vd .band { padding: 18px 20px; }
+    .vb .card { width: auto; margin: 4vh 16px 0; }
+    .vc .sheet, .vc .under { width: 100%; }
+    .vc .fx span { min-width: 0; }
+    .ve .stamps { display: none; }
+    .ve .top { padding: 18px 20px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const MARK = `<span class="mark"><i></i><i></i><i></i><i></i></span>`;
+const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>`;
+const G = `<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+let mode = "in";
+
+const form = () => mode === "in" ? `
+  <div class="form">
+    <h1>Sign in</h1>
+    <p class="lead">Pick up where you left off.</p>
+    <button class="g">${G}Continue with Google</button>
+    <div class="or">or with email</div>
+    <div class="field"><label>Email</label><input type="email" autocomplete="email"></div>
+    <div class="field"><label>Password <a href="#">Forgot your password?</a></label><input type="password"></div>
+    <button class="go">Sign in</button>
+    <div class="alt">New to Cellwise? <a data-mode="up">Create an account</a></div>
+  </div>` : `
+  <div class="form">
+    <h1>Create your account</h1>
+    <p class="lead">Free to start. We'll email you a code to confirm.</p>
+    <button class="g">${G}Continue with Google</button>
+    <div class="or">or with email</div>
+    <div class="field"><label>Name</label><input autocomplete="name"></div>
+    <div class="field"><label>Email</label><input type="email" autocomplete="email"></div>
+    <div class="field"><label>Password</label><input type="password"></div>
+    <button class="go">Create account</button>
+    <div class="alt">Already have an account? <a data-mode="in">Sign in</a></div>
+  </div>`;
+const legal = `<div class="legal"><a href="#">Privacy</a><a href="#">Terms</a></div>`;
+const back = (cls = "") => `<a class="back ${cls}" href="http://cellwise.localhost/">${ARROW}Back to the site</a>`;
+const brand = `<a class="brand" href="http://cellwise.localhost/">${MARK}Cellwise</a>`;
+
+/* hover highlight and drag-select on a canvas grid, like the site's hero */
+function sheet(cv, host, opts = {}) {
+    const ctx = cv.getContext("2d"), CW = 92, RH = 28;
+    let W = 0, H = 0, ptr = null, sel = null, drag = false;
+    const merges = opts.merges || (() => []);
+    const col = (c) => { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+    const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); };
+    const cell = (e) => { const r = cv.getBoundingClientRect(); return { c: Math.floor((e.clientX - r.left) / CW), r: Math.floor((e.clientY - r.top) / RH) }; };
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1; ctx.beginPath();
+        for (let x = 0; x < W; x += CW) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+        for (let y = 0; y < H; y += RH) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+        ctx.stroke();
+        const bg = getComputedStyle(host).backgroundColor;
+        for (const m of merges()) { ctx.fillStyle = bg; ctx.fillRect(m.c1 * CW + 1, m.r1 * RH + 1, (m.c2 - m.c1 + 1) * CW - 1, (m.r2 - m.r1 + 1) * RH - 1); ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.strokeRect(m.c1 * CW + .5, m.r1 * RH + .5, (m.c2 - m.c1 + 1) * CW, (m.r2 - m.r1 + 1) * RH); }
+        ctx.font = "500 11px 'Roboto Mono', monospace";
+        if (sel) {
+            const c1 = Math.min(sel.c1, sel.c2), c2 = Math.max(sel.c1, sel.c2), r1 = Math.min(sel.r1, sel.r2), r2 = Math.max(sel.r1, sel.r2);
+            const x = c1 * CW, y = r1 * RH, w = (c2 - c1 + 1) * CW, h = (r2 - r1 + 1) * RH, n = (c2 - c1 + 1) * (r2 - r1 + 1);
+            ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = "#fff"; ctx.fillRect(x + w - 4, y + h - 4, 7, 7);
+            const tag = n > 1 ? `${col(c1)}${r1 + 1}:${col(c2)}${r2 + 1}  Count ${n}` : `${col(c1)}${r1 + 1}`, tw = ctx.measureText(tag).width + 14;
+            ctx.fillRect(x, y - 20, tw, 18); ctx.fillStyle = "#1b3d2f"; ctx.fillText(tag, x + 7, y - 7);
+        }
+        if (ptr && !drag) {
+            const x = ptr.c * CW, y = ptr.r * RH;
+            ctx.fillStyle = "rgba(253,230,138,.1)"; ctx.fillRect(x, y, CW, RH);
+            ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, CW - 2, RH - 2);
+            ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillText(`${col(ptr.c)}${ptr.r + 1}`, x + 6, y + RH - 9);
+        }
+    }
+    host.addEventListener("pointermove", (e) => { if (e.target.closest("input,button,a,.card,.form")) { ptr = null; draw(); return; } ptr = cell(e); if (drag) { sel.c2 = ptr.c; sel.r2 = ptr.r; } draw(); });
+    host.addEventListener("pointerleave", () => { ptr = null; draw(); });
+    host.addEventListener("pointerdown", (e) => { if (e.target.closest("input,button,a,.card,.form")) return; e.preventDefault(); const c = cell(e); drag = true; sel = { c1: c.c, r1: c.r, c2: c.c, r2: c.r }; draw(); });
+    addEventListener("pointerup", () => { drag = false; });
+    new ResizeObserver(size).observe(cv);
+    document.fonts.ready.then(size);
+    return { draw, size, CW, RH };
+}
+
+const V = {
+    a: {
+        name: "Split, live sheet",
+        html: () => `<div class="va"><div class="band" id="band"><canvas id="cv"></canvas>
+            <div class="top">${brand}${back()}</div>
+            <div class="copy" id="copy"><h2>Excel practice in a real sheet, one short exercise at a time</h2><p>183 exercises from cell basics to dynamic arrays and PivotTables. Finish one and you keep its badge.</p></div></div>
+            <div class="side">${form()}${legal}</div></div>`,
+        after: () => {
+            const host = $("#band"), cv = $("#cv"), copy = $("#copy");
+            const s = sheet(cv, host, { merges: () => { const hr = host.getBoundingClientRect(), r = copy.getBoundingClientRect(), h = copy.querySelector("h2").getBoundingClientRect();
+                const m = (t, b) => ({ c1: Math.round((r.left - hr.left - 14) / 92), c2: Math.floor((r.right - hr.left) / 92), r1: Math.floor((t - hr.top) / 28), r2: Math.floor((b - hr.top) / 28) });
+                return [m(h.top - 10, h.bottom + 6), m(h.bottom + 18, r.bottom + 6)]; } });
+            const shift = () => { const hr = host.getBoundingClientRect(), r = copy.getBoundingClientRect(); copy.style.translate = `${(Math.ceil((r.left - hr.left - 14) / 92) * 92 + 14) - (r.left - hr.left)}px 0`; s.size(); };
+            requestAnimationFrame(shift);
+        },
+    },
+    b: {
+        name: "One sheet, form in a cell",
+        html: () => `<div class="vb" id="band"><canvas id="cv"></canvas>
+            <div class="top">${brand}${back()}</div>
+            <div class="card" id="card"><span class="tag">C6:F22, merged</span>${form()}<span class="handle"></span></div>
+            <div class="foot">Excel practice in a real sheet, one short exercise at a time.</div></div>`,
+        after: () => {
+            const host = $("#band"), card = $("#card"), foot = $(".vb .foot");
+            const place = () => {
+                card.style.minHeight = "";
+                const c1 = Math.max(0, Math.round((host.clientWidth / 2 - 276) / 92)), r1 = 4;
+                const rows = Math.ceil(card.offsetHeight / 28);
+                card.style.left = `${c1 * 92}px`; card.style.top = `${r1 * 28}px`; card.style.minHeight = `${rows * 28}px`;
+                foot.style.top = `${(r1 + rows) * 28 + 18}px`;
+                return { c1, c2: c1 + 5, r1, r2: r1 + rows - 1 };
+            };
+            let m = place();
+            addEventListener("resize", () => { m = place(); });
+            sheet($("#cv"), host, { merges: () => [m] });
+        },
+    },
+    c: {
+        name: "The form is a sheet",
+        html: () => {
+            const rows = mode === "in" ? [["Email", "email", "email"], ["Password", "password", "password"]] : [["Name", "text", "name"], ["Email", "email", "email"], ["Password", "password", "password"]];
+            const fn = mode === "in" ? "=SIGNIN(B3, B4)" : "=SIGNUP(B3, B4, B5)";
+            return `<div class="vc"><div class="bar"><div style="display:flex;align-items:center">${brand}<div class="fx"><b id="nb">B3</b><i>fx</i><span>${fn}</span></div></div>${back()}</div>
+            <div class="wrap"><div><div class="sheet">
+              <div class="hdr"><div></div><div>A</div><div class="on" id="colB">B</div></div>
+              <div class="row title"><div>1</div><div><h1>${mode === "in" ? "Sign in" : "Create your account"}</h1><p>${mode === "in" ? "Pick up where you left off." : "Free to start. We'll email you a code to confirm."}</p></div></div>
+              <div class="row"><div>2</div><div class="k" style="color:var(--ink3);font-weight:500;font-size:13px">Google</div><div class="v" style="padding:0 10px"><button class="g" style="height:34px;width:auto;padding:0 14px">${G}Continue with Google</button></div></div>
+              ${rows.map(([k, t, ac], i) => `<div class="row"><div data-r="${i + 3}">${i + 3}</div><div class="k">${k}</div><div class="v" data-cell="B${i + 3}"><input type="${t}" autocomplete="${ac}"></div></div>`).join("")}
+              <div class="row actions"><div>${rows.length + 3}</div><div><button class="go">${mode === "in" ? "Sign in" : "Create account"}</button>${mode === "in" ? `<a href="#" style="margin-left:auto;font-size:13px;color:var(--primary);font-weight:600;text-decoration:none">Forgot your password?</a>` : ""}</div></div>
+              <div class="status"><span>Ready</span><span>${mode === "in" ? `New to Cellwise? <a data-mode="up">Create an account</a>` : `Already have an account? <a data-mode="in">Sign in</a>`}</span></div>
+            </div><div class="under"><span>Excel practice in a real sheet, one short exercise at a time.</span>${legal}</div></div></div></div>`;
+        },
+        after: () => {
+            document.querySelectorAll(".vc .v input").forEach((inp) => inp.addEventListener("focus", () => {
+                document.querySelectorAll(".vc .v").forEach((v) => v.classList.remove("sel"));
+                document.querySelectorAll(".vc .row > div:first-child").forEach((h) => h.classList.remove("rh"));
+                const v = inp.closest(".v"); v.classList.add("sel"); v.parentElement.firstElementChild.classList.add("rh"); $("#nb").textContent = v.dataset.cell;
+            }));
+            const first = $(".vc .v input"); first.closest(".v").classList.add("sel"); first.closest(".row").firstElementChild.classList.add("rh");
+        },
+    },
+    d: {
+        name: "Split, exercise being checked",
+        html: () => `<div class="vd"><div class="band"><div class="top">${brand}${back()}</div>
+            <div class="demo"><h2>Every exercise is a real sheet, checked on the result.</h2>
+              <div class="mini"><div class="task"><b>Total for one row</b>In <span class="mono">D2</span>, multiply the price by the quantity.</div>
+                <div class="fbar"><span>D2</span><em id="fx"></em></div>
+                <table><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+                <tr><th>1</th><td>Item</td><td>Price</td><td>Qty</td><td>Total</td></tr>
+                <tr><th>2</th><td>Notebook</td><td class="n">$4.50</td><td class="n">12</td><td class="n cur" id="d2"></td></tr>
+                <tr><th>3</th><td>Pens</td><td class="n">$1.20</td><td class="n">40</td><td></td></tr>
+                <tr><th>4</th><td>Stapler</td><td class="n">$8.00</td><td class="n">3</td><td></td></tr></table>
+                <div class="chk" id="chk"><span>Type a formula in D2.</span><span class="post" id="post">PASS</span></div></div></div></div>
+            <div class="side">${form()}${legal}</div></div>`,
+        after: () => {
+            const text = "=B2*C2"; let i = 0, t;
+            const fx = $("#fx"), d2 = $("#d2"), chk = $("#chk"), post = $("#post");
+            const step = () => {
+                if (!fx.isConnected) return;
+                if (i <= text.length) { fx.textContent = text.slice(0, i); d2.textContent = text.slice(0, i); i++; t = setTimeout(step, 160); return; }
+                d2.textContent = "$54.00"; chk.firstElementChild.innerHTML = `<span class="ok">Correct.</span>&nbsp;Checked again with other prices, still right.`; post.classList.add("in");
+                t = setTimeout(() => { i = 0; post.classList.remove("in"); chk.firstElementChild.textContent = "Type a formula in D2."; step(); }, 3200);
+            };
+            step();
+        },
+    },
+    e: {
+        name: "Quiet paper, stamps",
+        html: () => {
+            const st = [["#2f5f8f", "-8deg", "M3 3h18v18H3zM3 9h18M9 3v18", 1], ["#0b3d6e", "6deg", "M18 7V4H6l6 8-6 8h12v-3", 1], ["#16706a", "-3deg", "M4 7h16M4 12h10M4 17h7", 1], ["#a24b2a", "9deg", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5", 0], ["#8c6a1c", "-10deg", "M3 3h18v18H3zM3 9h18M3 15h18M9 3v18", 0], ["#2c6a86", "4deg", "M5 20V10M12 20V4M19 20v-7", 0]];
+            return `<div class="ve"><div class="top">${brand}${back()}</div><div class="mid"><div class="pane">${form()}</div>
+              <div class="stamps">${st.map(([c, r, d, on]) => `<div class="st ${on ? "" : "off"}" style="--c:${c};--r:${r}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg></div>`).join("")}
+              <p>Finish an exercise and its postmark is yours, dated the day you earned it.</p></div></div></div>`;
+        },
+    },
+};
+const ORDER = ["a", "b", "c", "d", "e"];
+let cur = "a";
+function render() {
+    $("#root").innerHTML = V[cur].html();
+    V[cur].after && V[cur].after();
+    document.querySelectorAll(".sw [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === cur));
+    document.querySelectorAll(".sw [data-m]").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
+    try { localStorage.setItem("cw-auth", cur); } catch (e) { /* private window */ }
+}
+document.addEventListener("click", (e) => { const m = e.target.closest("[data-mode]"); if (m) { e.preventDefault(); mode = m.dataset.mode; render(); } });
+const sw = document.createElement("div");
+sw.className = "sw";
+sw.innerHTML = `<span>Auth</span>${ORDER.map((k) => `<button data-v="${k}">${k.toUpperCase()}. ${V[k].name}</button>`).join("")}<span>|</span><button data-m="in">Sign in</button><button data-m="up">Sign up</button><button data-hide title="Hide (H brings it back)">×</button>`;
+sw.onclick = (e) => {
+    const v = e.target.closest("[data-v]"), m = e.target.closest("[data-m]");
+    if (e.target.closest("[data-hide]")) document.body.classList.add("noui");
+    if (v) { cur = v.dataset.v; render(); }
+    if (m) { mode = m.dataset.m; render(); }
+};
+document.body.appendChild(sw);
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "h" && !e.target.closest("input")) document.body.classList.toggle("noui"); });
+try { cur = new URLSearchParams(location.search).get("v") || localStorage.getItem("cw-auth") || "a"; } catch (e) { /* ignore */ }
+if (!V[cur]) cur = "a";
+render();
+</script>
+</body>
+</html>

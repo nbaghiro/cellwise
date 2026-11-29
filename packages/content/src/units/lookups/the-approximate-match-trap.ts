@@ -147,7 +147,7 @@ const safe: ChoiceStep = {
         },
         {
             label: "=VLOOKUP(A3,$F$4:$H$8,3,0)",
-            why: "Right. 0 means the same as FALSE: an exact match, in any order.",
+            why: "0 means the same as FALSE: an exact match, in any order.",
         },
     ],
     answer: 2,

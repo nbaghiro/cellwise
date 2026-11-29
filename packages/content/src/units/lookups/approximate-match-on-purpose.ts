@@ -161,7 +161,7 @@ const sorted: ChoiceStep = {
         },
         {
             label: "Some return wrong costs or #N/A, because approximate match needs the bands smallest first",
-            why: "Right. Approximate match assumes the first column is sorted smallest to largest.",
+            why: "Approximate match assumes the first column is sorted smallest to largest.",
         },
         {
             label: "Excel sorts the table back before it looks anything up",

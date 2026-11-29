@@ -10,7 +10,7 @@ const modifier: ChoiceStep = {
     options: [
         {
             label: "Cmd+D",
-            why: "Right. Most Windows shortcuts that use Ctrl use Cmd on a Mac.",
+            why: "Most Windows shortcuts that use Ctrl use Cmd on a Mac.",
         },
         {
             label: "Option+D",
@@ -36,7 +36,7 @@ const editKey: ChoiceStep = {
     options: [
         {
             label: "The function keys control the Mac by default, so hold Fn or press Ctrl+U",
-            why: "Right. On many Mac keyboards the top row adjusts the screen and sound unless you hold Fn. Ctrl+U edits the cell without it.",
+            why: "On many Mac keyboards the top row adjusts the screen and sound unless you hold Fn. Ctrl+U edits the cell without it.",
         },
         {
             label: "Excel for Mac has no key for editing a cell",
@@ -69,7 +69,7 @@ const windowsOnly: ChoiceStep = {
         },
         {
             label: "KeyTips (Alt, then letters)",
-            why: "Right. Pressing Alt to show letters on the ribbon is a Windows feature.",
+            why: "Pressing Alt to show letters on the ribbon is a Windows feature.",
         },
         {
             label: "Bold",
@@ -95,7 +95,7 @@ const browserKeys: ChoiceStep = {
         },
         {
             label: "The browser handles some shortcuts before the page sees them",
-            why: "Right. Keys such as Ctrl+W, Ctrl+T and Ctrl+N belong to the browser, so the page never receives them.",
+            why: "Keys such as Ctrl+W, Ctrl+T and Ctrl+N belong to the browser, so the page never receives them.",
         },
         {
             label: "The shortcut is different on the web",

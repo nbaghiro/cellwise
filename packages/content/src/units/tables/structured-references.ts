@@ -93,7 +93,7 @@ const covers: ChoiceStep = {
         {
             label: "The column's values",
             visual: range([1, 1, 3, 1]),
-            why: "Right. The header is left out, so the reference is ready to total.",
+            why: "The header is left out, so the reference is ready to total.",
         },
         {
             label: "The whole table",

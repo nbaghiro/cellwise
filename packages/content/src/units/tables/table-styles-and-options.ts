@@ -64,7 +64,7 @@ const banded: ChoiceStep = {
     question: "Which option shades every other row so a long table is easier to read across?",
     options: [
         { label: "Header Row", why: "Header Row shows or hides the row of column names." },
-        { label: "Banded Rows", why: "Right. Bands are the stripes on alternate rows." },
+        { label: "Banded Rows", why: "Bands are the stripes on alternate rows." },
         { label: "First Column", why: "First Column makes the first column stand out in bold." },
         { label: "Filter Button", why: "Filter Button shows the arrows on the headers." },
     ],
@@ -90,7 +90,7 @@ const header: ChoiceStep = {
         },
         {
             label: "It keeps working, because the column names still exist",
-            why: "Right. Only the row is hidden.",
+            why: "Only the row is hidden.",
         },
         {
             label: "It changes to =SUM(D2:D7)",

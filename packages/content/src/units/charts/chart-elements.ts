@@ -55,7 +55,7 @@ const title: ChoiceStep = {
     answer: 2,
     explain:
         "A title that states the finding makes the chart say one thing. Click the title on the chart to type over it.",
-    hints: ["Which title would still be useful if the reader only glanced at it?"],
+    hints: ["Pick the title that still helps a reader who only glances at the chart."],
     solution: [{ do: "press", key: "3" }],
 };
 
@@ -105,7 +105,7 @@ const axis: ChoiceStep = {
         },
         {
             label: "It hides the months below $17,000",
-            why: "Excel still draws them, just very short. The real problem is that every height is now misleading.",
+            why: "Excel still draws them, only very short, and no column's height matches its value any more.",
         },
     ],
     answer: 0,

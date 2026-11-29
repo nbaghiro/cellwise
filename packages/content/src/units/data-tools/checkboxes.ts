@@ -35,7 +35,7 @@ const tick: GuidedStep = {
     title: "Tick a box",
     task: "The name badges are printed. Tick the box for that task in `B5`.",
     concept:
-        "Insert > Checkbox puts a box in each selected cell. A ticked box holds TRUE and an empty one FALSE, so formulas can read it. Select the cell and press Space to tick it, or type TRUE.",
+        "Insert > Checkbox puts a box in each selected cell. A ticked box holds TRUE and an empty one FALSE, so formulas can read it. In Excel you tick one with Space. Here, type TRUE in the cell.",
     start: "B5",
     cells: ["B5"],
     hints: [

@@ -14,7 +14,7 @@ const formulas: ChoiceStep = {
         },
         {
             label: "A normal range, such as =SUM($D$2:$D$9)",
-            why: "Right. Excel points the formula at the same cells, so the total doesn't change.",
+            why: "Excel points the formula at the same cells, so the total doesn't change.",
         },
         {
             label: "#REF!",
@@ -44,7 +44,7 @@ const stays: ChoiceStep = {
     options: [
         {
             label: "The style's colours and bands",
-            why: "Right. The colours stay on the cells as ordinary formatting.",
+            why: "The colours stay on the cells as ordinary formatting.",
         },
         {
             label: "The filter buttons on the headers",
@@ -78,7 +78,7 @@ const when: ChoiceStep = {
         },
         {
             label: "To merge cells across the data, which a table doesn't allow",
-            why: "Right. Merge & Center is greyed out inside a table.",
+            why: "Merge & Center is greyed out inside a table.",
         },
         {
             label: "To sort the data",

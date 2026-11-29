@@ -64,7 +64,7 @@ const why: ChoiceStep = {
     options: [
         {
             label: "$30.00, the price of the first hoodie in the list",
-            why: "Right. XLOOKUP returns the first match for Hoodie, which is the small one.",
+            why: "XLOOKUP returns the first match for Hoodie, which is the small one.",
         },
         {
             label: "$32.00, the medium hoodie's price",

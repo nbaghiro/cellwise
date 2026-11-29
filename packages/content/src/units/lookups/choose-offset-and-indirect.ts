@@ -91,7 +91,7 @@ const slow: ChoiceStep = {
     options: [
         {
             label: "They recalculate after every change anywhere in the workbook, along with every formula that depends on them",
-            why: "Right. Excel can't tell which cells they read until it runs them, so it runs them every time.",
+            why: "Excel can't tell which cells they read until it runs them, so it runs them every time.",
         },
         {
             label: "They read every cell on the sheet each time they run",

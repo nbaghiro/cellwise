@@ -102,7 +102,7 @@ const what: ChoiceStep = {
     options: [
         {
             label: "A chart made from the table",
-            why: "Right. A chart made from a table extends to new rows.",
+            why: "A chart made from a table extends to new rows.",
         },
         {
             label: "A name defined as =Sheet1!$C$2:$C$8",

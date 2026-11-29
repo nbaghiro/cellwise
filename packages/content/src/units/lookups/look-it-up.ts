@@ -279,7 +279,7 @@ const recall: ChoiceStep = {
     options: [
         {
             label: "The fourth argument was left out, so it used approximate match",
-            why: "Right. Without FALSE, VLOOKUP finds the closest smaller value in a list it assumes is sorted.",
+            why: "Without FALSE, VLOOKUP finds the closest smaller value in a list it assumes is sorted.",
         },
         {
             label: "The SKU column isn't the first column of the table",

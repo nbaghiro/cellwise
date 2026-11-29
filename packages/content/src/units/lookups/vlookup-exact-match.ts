@@ -182,7 +182,7 @@ const exact: ChoiceStep = {
     options: [
         {
             label: "It asks for an exact match, and #N/A when there isn't one",
-            why: "Right. Without it, VLOOKUP assumes the first column is sorted and returns the closest smaller value.",
+            why: "Without it, VLOOKUP assumes the first column is sorted and returns the closest smaller value.",
         },
         {
             label: "It tells VLOOKUP the table has no header row",

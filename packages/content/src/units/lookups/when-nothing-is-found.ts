@@ -213,7 +213,7 @@ const which: ChoiceStep = {
     options: [
         {
             label: "IFNA",
-            why: "Right. IFNA catches only #N/A, the error a lookup gives when nothing matches.",
+            why: "IFNA catches only #N/A, the error a lookup gives when nothing matches.",
         },
         {
             label: "IFERROR",

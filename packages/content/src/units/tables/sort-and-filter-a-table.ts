@@ -132,7 +132,7 @@ const sorted: ChoiceStep = {
     options: [
         {
             label: "It moves with its order, because a table sorts whole rows",
-            why: "Right. Each row moves as one record.",
+            why: "Each row moves as one record.",
         },
         {
             label: "It stays where it was, and only the regions move",
