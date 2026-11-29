@@ -15,6 +15,8 @@ import type { NumberFormat } from "@cellwise/grid/model";
 /** What a cell can carry beyond its value. Border and fill live beside the workbook for now. */
 export interface CellStyle {
     readonly number?: NumberFormat;
+    /** A custom number format code, such as "0.0%". */
+    readonly code?: string;
     readonly bold?: boolean;
     readonly border?: boolean;
     readonly fill?: boolean;
@@ -47,8 +49,11 @@ const PROPS: readonly StyleProp[] = ["number", "bold", "border", "fill", "highli
 const NUMBER_NAMES: Readonly<Record<string, string>> = {
     currency: "Currency",
     percent: "Percentage",
-    integer: "Number",
+    number: "Number",
+    integer: "Number with no decimals",
     date: "Date",
+    time: "Time",
+    duration: "Duration",
     general: "General",
 };
 
@@ -88,7 +93,7 @@ function lookOf(
 ): CellLook {
     const f = sheet.getFormat(sheet.firstSheet, addr);
     return {
-        number: NUMBER_NAMES[f.number ?? "general"] ?? "General",
+        number: f.code ?? NUMBER_NAMES[f.number ?? "general"] ?? "General",
         bold: f.bold ?? false,
         border: decorations[addr]?.border ?? false,
         fill: decorations[addr]?.fill ?? false,
@@ -101,7 +106,11 @@ export function targetSheet(step: FormatStep, spec: SheetSpec): ExerciseSheet {
     const formats = Object.fromEntries(
         Object.entries(step.target).map(([addr, s]) => [
             addr,
-            { ...(s.number ? { number: s.number } : {}), ...(s.bold ? { bold: true } : {}) },
+            {
+                ...(s.number ? { number: s.number } : {}),
+                ...(s.code ? { code: s.code } : {}),
+                ...(s.bold ? { bold: true } : {}),
+            },
         ]),
     );
     const { formats: _start, features: _features, ...rest } = spec;

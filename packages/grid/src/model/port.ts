@@ -22,10 +22,17 @@ export interface CellError {
 
 export type CellValue = number | string | boolean | null | CellError;
 
-export type NumberFormat = "general" | "currency" | "percent" | "integer" | "date";
+/**
+ * Named number formats. "number" is #,##0.00, "integer" #,##0, "time" h:mm and "duration" [h]:mm,
+ * which keeps counting past 24 hours.
+ */
+export type NumberFormat =
+    "general" | "currency" | "percent" | "number" | "integer" | "date" | "time" | "duration";
 
 export interface CellFormat {
     readonly number?: NumberFormat;
+    /** A custom number format code such as "0.0%" or "[h]:mm"; it wins over `number`. */
+    readonly code?: string;
     readonly bold?: boolean;
 }
 

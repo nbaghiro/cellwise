@@ -111,6 +111,8 @@ export interface FormatCheck extends CheckBase {
     readonly kind: "format";
     readonly cells: string;
     readonly number?: NumberFormat;
+    /** A custom format code, such as "[h]:mm"; any format that shows the value the same way passes. */
+    readonly code?: string;
     readonly bold?: boolean;
 }
 

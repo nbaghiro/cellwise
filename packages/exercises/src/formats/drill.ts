@@ -308,6 +308,7 @@ const NAMES: Readonly<Record<string, { readonly win: string; readonly mac: strin
     Digit4: { win: "$", mac: "$" },
     Digit5: { win: "%", mac: "%" },
     Digit1: { win: "!", mac: "!" },
+    Digit3: { win: "#", mac: "#" },
     Equal: { win: "=", mac: "=" },
     Semicolon: { win: ";", mac: ";" },
     ArrowDown: { win: "↓", mac: "↓" },

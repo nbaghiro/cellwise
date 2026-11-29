@@ -190,13 +190,16 @@ export class SheetDriver {
             this.format((f) => ({ ...f, bold: !(f.bold ?? false) }));
         },
         currency: () => {
-            this.format((f) => ({ ...f, number: "currency" }));
+            this.format(({ code: _code, ...f }) => ({ ...f, number: "currency" }));
         },
         percent: () => {
-            this.format((f) => ({ ...f, number: "percent" }));
+            this.format(({ code: _code, ...f }) => ({ ...f, number: "percent" }));
         },
         number: () => {
-            this.format((f) => ({ ...f, number: "integer" }));
+            this.format(({ code: _code, ...f }) => ({ ...f, number: "number" }));
+        },
+        dateFormat: () => {
+            this.format(({ code: _code, ...f }) => ({ ...f, number: "date" }));
         },
         autoSum: () => {
             this.autoSum();

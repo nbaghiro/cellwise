@@ -1,5 +1,6 @@
 import type { SheetSpec } from "@cellwise/exercises";
 import type { ChoiceStep } from "@cellwise/exercises/formats/choice";
+import type { FormatStep } from "@cellwise/exercises/formats/format";
 import type { PredictStep } from "@cellwise/exercises/formats/predict";
 import { defineExercise } from "../../schema";
 
@@ -86,6 +87,59 @@ const negatives: ChoiceStep = {
     solution: [{ do: "press", key: "1" }],
 };
 
+const PROFIT_CODE = "#,##0;[Red](#,##0)";
+
+const PROFITS: SheetSpec = {
+    rows: 6,
+    cols: 2,
+    cells: {
+        A1: "Month",
+        B1: "Profit",
+        A2: "Jan",
+        B2: 12400,
+        A3: "Feb",
+        B3: -3150,
+        A4: "Mar",
+        B4: 8020,
+        A5: "Apr",
+        B5: -45,
+        A6: "May",
+        B6: 15700,
+    },
+    widths: { A: 90, B: 110 },
+    headers: ["A1:B1"],
+    locked: ["A1:A6", "B1"],
+    start: "B2",
+};
+
+const writeCode: FormatStep = {
+    format: "format",
+    title: "Type the code",
+    task: `Give \`B2:B6\` the custom format \`${PROFIT_CODE}\`, so losses show in brackets.`,
+    sheet: PROFITS,
+    compare: "B2:B6",
+    target: Object.fromEntries(
+        [2, 3, 4, 5, 6].map((r) => [`B${String(r)}`, { code: PROFIT_CODE }]),
+    ),
+    keys: [["Custom format", "Home, Custom format"]],
+    hints: [
+        "Select `B2:B6`, then choose Custom format on the Home tab.",
+        `Type \`${PROFIT_CODE}\` in the Type box and choose OK.`,
+    ],
+    checks: [{ kind: "format", cells: "B2:B6", code: PROFIT_CODE }],
+    pass: {
+        lead: "Losses read (3,150) and (45).",
+        detail: "The cells still hold -3150 and -45, so totals are right.",
+    },
+    solution: [
+        { do: "select", range: "B2:B6" },
+        { do: "click", testid: "ribbon-action", value: "fmtcode" },
+        { do: "click", testid: "format-code-input" },
+        { do: "type", text: PROFIT_CODE },
+        { do: "click", testid: "format-code-ok" },
+    ],
+};
+
 const ZEROS = "000";
 
 const leadingZeros: PredictStep = {
@@ -141,5 +195,5 @@ export default defineExercise({
     icon: "code",
     access: "free",
     format: "predict",
-    steps: [millions, sections, negatives, leadingZeros, units],
+    steps: [millions, sections, negatives, writeCode, leadingZeros, units],
 });

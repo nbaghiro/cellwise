@@ -1,5 +1,6 @@
 import type { SheetSpec } from "@cellwise/exercises";
 import type { GuidedStep } from "@cellwise/exercises/formats/guided";
+import type { FormatStep } from "@cellwise/exercises/formats/format";
 import type { PredictStep } from "@cellwise/exercises/formats/predict";
 import { defineExercise } from "../../schema";
 
@@ -165,6 +166,29 @@ const elapsedHours: PredictStep = {
     solution: [{ do: "press", key: "3" }],
 };
 
+const showHours: FormatStep = {
+    format: "format",
+    title: "Format the total",
+    task: "`B7` adds the five shifts. Give it the format `[h]:mm`, so it reads as hours worked.",
+    sheet: "keep",
+    compare: "B7",
+    target: { B7: { code: "[h]:mm" } },
+    keys: [["Custom format", "Home, Custom format"]],
+    hints: [
+        "Select `B7`, then choose Custom format on the Home tab.",
+        "Type `[h]:mm` in the Type box and choose OK.",
+    ],
+    checks: [{ kind: "format", cells: "B7", code: "[h]:mm" }],
+    pass: { lead: "37:30, the whole week." },
+    solution: [
+        { do: "select", range: "B7" },
+        { do: "click", testid: "ribbon-action", value: "fmtcode" },
+        { do: "click", testid: "format-code-input" },
+        { do: "type", text: "[h]:mm" },
+        { do: "click", testid: "format-code-ok" },
+    ],
+};
+
 export default defineExercise({
     slug: "date-and-time-formats",
     title: "Date and time formats",
@@ -174,5 +198,5 @@ export default defineExercise({
     icon: "calendar-clock",
     access: "free",
     format: "predict",
-    steps: [dayCode, weekdays, clockHours, elapsedHours],
+    steps: [dayCode, weekdays, clockHours, elapsedHours, showHours],
 });

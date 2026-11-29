@@ -86,7 +86,7 @@ const unitsAndMargin: GuidedStep = {
     title: "Units and margins",
     task: "Show the units with a thousands separator and the margins as percentages.",
     concept:
-        "[[number]] adds the comma and drops decimals. [[percent]] multiplies the display by 100, so 0.32 shows as 32%.",
+        "[[number]] adds thousands separators and two decimal places. [[percent]] multiplies the display by 100, so 0.32 shows as 32%.",
     keys: [
         ["Number format", "[[number]]"],
         ["Percent format", "[[percent]]"],
@@ -100,7 +100,7 @@ const unitsAndMargin: GuidedStep = {
         "Select `C2:C5` and press [[number]], then select `E2:E5` and press [[percent]].",
     ],
     checks: [
-        { kind: "format", cells: "C2:C5", number: "integer" },
+        { kind: "format", cells: "C2:C5", number: "number" },
         { kind: "format", cells: "E2:E5", number: "percent" },
     ],
     pass: { lead: "Notebooks sold 5,310 at a 48% margin." },

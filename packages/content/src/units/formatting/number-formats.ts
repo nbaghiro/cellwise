@@ -32,7 +32,7 @@ const TARGET: Readonly<Record<string, CellStyle>> = {
     ...Object.fromEntries(["A1", "B1", "C1", "D1"].map((a) => [a, { bold: true }])),
     ...Object.fromEntries(
         ROWS.flatMap((r): [string, CellStyle][] => [
-            [`B${String(r)}`, { number: "integer" }],
+            [`B${String(r)}`, { number: "number" }],
             [`C${String(r)}`, cur],
             [`D${String(r)}`, pct],
         ]),
@@ -88,7 +88,7 @@ const priceList: FormatStep = {
     ],
     checks: [
         { kind: "format", cells: "A1:D1", bold: true },
-        { kind: "format", cells: "B2:B5", number: "integer" },
+        { kind: "format", cells: "B2:B5", number: "number" },
         { kind: "format", cells: "C2:C5", number: "currency" },
         { kind: "format", cells: "D2:D5", number: "percent" },
     ],
@@ -138,14 +138,57 @@ const rounding: PredictStep = {
     solution: [{ do: "press", key: "2" }],
 };
 
+const ORDERS: SheetSpec = {
+    rows: 5,
+    cols: 2,
+    cells: {
+        A1: "Order",
+        B1: "Placed",
+        A2: "SO-1041",
+        B2: 46336,
+        A3: "SO-1042",
+        B3: 46339,
+        A4: "SO-1043",
+        B4: 46345,
+        A5: "SO-1044",
+        B5: 46351,
+    },
+    widths: { A: 100, B: 120 },
+    headers: ["A1:B1"],
+    locked: ["A1:A5", "B1"],
+    start: "B2",
+};
+
+const dated: FormatStep = {
+    format: "format",
+    title: "Numbers that are dates",
+    task: "The order dates came in as plain numbers. Show `B2:B5` as dates.",
+    concept:
+        "Excel stores a date as the number of days since 1 January 1900, so 46336 is 10 November 2026. The Date format only changes how it's shown.",
+    sheet: ORDERS,
+    compare: "B2:B5",
+    target: Object.fromEntries([2, 3, 4, 5].map((r) => [`B${String(r)}`, { number: "date" }])),
+    keys: [["Date", "[[dateFormat]]"]],
+    checks: [{ kind: "format", cells: "B2:B5", number: "date" }],
+    hints: ["Select `B2:B5`.", "Press [[dateFormat]]."],
+    pass: {
+        lead: "Four dates in November.",
+        detail: "The cells still hold numbers, so you can subtract one date from another.",
+    },
+    solution: [
+        { do: "select", range: "B2:B5" },
+        { do: "keys", shortcut: "dateFormat" },
+    ],
+};
+
 export default defineExercise({
     slug: "number-formats",
     title: "Number formats",
-    description: "Currency, percentages and thousands separators from the keyboard.",
+    description: "Currency, percentages, dates and thousands separators from the keyboard.",
     level: "starter",
     minutes: 5,
     icon: "hash",
     access: "free",
     format: "format",
-    steps: [storedValue, priceList, rounding],
+    steps: [storedValue, priceList, dated, rounding],
 });

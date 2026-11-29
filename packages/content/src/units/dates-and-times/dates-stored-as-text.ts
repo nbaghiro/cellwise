@@ -95,7 +95,7 @@ const ISSUES: readonly FixIssue[] = [
             {
                 kind: "format",
                 cells: "F2:F5",
-                number: "integer",
+                number: "number",
                 messages: {
                     format: {
                         lead: "{cell} is still formatted as a date.",

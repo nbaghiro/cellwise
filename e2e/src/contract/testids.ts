@@ -344,7 +344,7 @@ export const RIBBON = {
     tab: "ribbon-tab",
     selection: "ribbon-selection",
     /**
-     * With ATTR.value: "bold" | "cur" | "pct" | "int" | "bb" | "fill" | "sum" | "table" | "freeze",
+     * With ATTR.value: "bold" | "cur" | "pct" | "int" | "fmtcode" | "bb" | "fill" | "sum" | "table" | "freeze",
      * or a rule: "cf" (greater than), "cfless", "cfequal", "cftext", "cftop", "cfbottom",
      * "cfabove", "cfbelow", "cfdupes", "cfdate", "cfbar", "cfscale", "cficons", "cfclear", "cfnew".
      */
@@ -358,6 +358,14 @@ export const CF_RULE = {
     root: "cf-rule",
     formula: "cf-rule-formula",
     ok: "cf-rule-ok",
+} as const;
+
+/** The Custom format dialog the ribbon's Custom format button opens. */
+export const FORMAT_CODE = {
+    root: "format-code",
+    /** The Type box, which holds a number format code such as 0.0% or [h]:mm. */
+    input: "format-code-input",
+    ok: "format-code-ok",
 } as const;
 
 /** Format-specific regions inside PLAYER.stage. */

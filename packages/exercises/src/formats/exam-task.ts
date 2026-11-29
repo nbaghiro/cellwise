@@ -20,6 +20,7 @@ export type RibbonAction =
     | "cur"
     | "pct"
     | "int"
+    | "fmtcode"
     | "bb"
     | "fill"
     | "sum"
@@ -64,6 +65,7 @@ export const RIBBON_BUTTONS: Readonly<Record<RibbonTab, readonly RibbonButton[]>
         { action: "cur", icon: "dollar-sign", label: "Currency", shortcut: "currency" },
         { action: "pct", icon: "percent", label: "Percent", shortcut: "percent" },
         { action: "int", icon: "hash", label: "Number", shortcut: "number" },
+        { action: "fmtcode", icon: "braces", label: "Custom format" },
         { action: "bb", icon: "square-split-vertical", label: "Bottom border" },
         { action: "fill", icon: "paint-bucket", label: "Fill colour" },
         { action: "sum", icon: "sigma", label: "AutoSum", shortcut: "autoSum" },
@@ -183,14 +185,28 @@ const RIBBON_IDS = {
     threshold: "ribbon-threshold",
     ruleFormula: "cf-rule-formula",
     ruleOk: "cf-rule-ok",
+    codeInput: "format-code-input",
+    codeOk: "format-code-ok",
 } as const;
 
 interface RibbonReplay {
     readonly step: StepBase;
     box: string;
     formula: string;
-    typing: "box" | "formula" | null;
+    code: string;
+    typing: "box" | "formula" | "code" | null;
     dialog: string | null;
+    /** The range the Custom format dialog formats, while it's open. */
+    codeOn: string | null;
+}
+
+/** Gives every cell in a range a custom number format code, keeping bold. */
+export function applyFormatCode(sheet: ExerciseSheet, ref: string, code: string): void {
+    const { sheet: name, addrs } = sheet.resolve(ref);
+    for (const addr of addrs) {
+        const { number: _number, code: _code, ...rest } = sheet.explicitFormat(name, addr);
+        sheet.setFormat(name, addr, code ? { ...rest, code } : rest);
+    }
 }
 
 const ribbonReplays = new WeakMap<StepSession, RibbonReplay>();
@@ -213,8 +229,10 @@ export function replayRibbon(
             step,
             box: String(step.threshold ?? DEFAULT_THRESHOLD),
             formula: "",
+            code: "",
             typing: null,
             dialog: null,
+            codeOn: null,
         };
         ribbonReplays.set(session, state);
     }
@@ -254,10 +272,29 @@ export function replayRibbon(
             });
             return true;
         }
+        case RIBBON_IDS.codeInput:
+            if (state.codeOn === null) return false;
+            state.code = "";
+            state.typing = "code";
+            return true;
+        case RIBBON_IDS.codeOk: {
+            const target = state.codeOn;
+            if (target === null) return false;
+            state.codeOn = null;
+            state.typing = null;
+            applyFormatCode(sheet, `${sheetName}!${target}`, state.code.trim());
+            return true;
+        }
         case RIBBON_IDS.action: {
             state.typing = null;
             const value = action.value ?? "";
             if (!isRibbonAction(value)) return false;
+            if (value === "fmtcode") {
+                state.codeOn = range;
+                state.code =
+                    sheet.explicitFormat(sheetName, range.split(":")[0] ?? range).code ?? "";
+                return true;
+            }
             if (value === "cfnew") {
                 state.dialog = range;
                 state.formula = "";
@@ -356,6 +393,7 @@ export function applyRibbon(
         case "cur":
         case "pct":
         case "int":
+        case "fmtcode":
         case "bb":
         case "fill":
         case "sum":

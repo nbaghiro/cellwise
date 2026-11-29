@@ -29,7 +29,7 @@ const AUTO: Record<NonNullable<AutoFormat>, NumberFormat> = {
     percent: "percent",
     currency: "currency",
     date: "date",
-    time: "general",
+    time: "time",
 };
 
 function toValue(value: Scalar): CellValue {
@@ -138,7 +138,7 @@ export class EngineWorkbook implements WorkbookPort {
 
     getFormat(sheet: string, addr: string): CellFormat {
         const set = this.formats.get(sheet)?.get(addr);
-        if (set?.number) return set;
+        if (set?.number || set?.code) return set;
         const auto = this.wb.getCell(sheet, addr).autoFormat;
         return auto ? { ...set, number: AUTO[auto] } : (set ?? {});
     }

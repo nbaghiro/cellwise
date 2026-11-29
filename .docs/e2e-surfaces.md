@@ -1098,7 +1098,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-KEYS-06 | PageDown, PageUp, Alt+PageDown                                | Moves by a screen down, up, right                                              |
 | GRID-KEYS-07 | Shift+Space, Control+Space                                    | Row, then column selected                                                      |
 | GRID-KEYS-08 | `selectRegion` inside a table                                 | The current region selected                                                    |
-| GRID-KEYS-09 | `bold`, `currency`, `percent`, `number` on a selection        | Formats applied                                                                |
+| GRID-KEYS-09 | `bold`, `currency`, `percent`, `number`, `dateFormat` on a selection | Formats applied; `number` shows two decimals as Excel's #,##0.00 does |
 | GRID-KEYS-10 | `today`                                                       | Today's date written as a date                                                 |
 | GRID-KEYS-11 | `autoSum` under a column of numbers                           | Editor opens with `=SUM(<range above>)`                                        |
 | GRID-KEYS-12 | `undo` after an edit, a fill and a clear                      | Each is undone in turn, up to 50 steps                                         |

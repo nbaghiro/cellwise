@@ -7,6 +7,7 @@ import type { ExerciseSheet, Os } from "@cellwise/exercises";
 import { shortcutLabel } from "@cellwise/exercises";
 import {
     addRule,
+    applyFormatCode,
     applyRibbon,
     DEFAULT_THRESHOLD,
     RIBBON_BUTTONS,
@@ -15,8 +16,9 @@ import {
 import type { RibbonAction, RibbonButton, RibbonTab } from "@cellwise/exercises/formats/exam-task";
 import type { Grid } from "@cellwise/grid";
 import { GRID } from "@cellwise/grid";
+import { formatValue } from "@cellwise/grid/model";
 import { createEffect, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import { CF_RULE, RIBBON } from "../../testids";
+import { CF_RULE, FORMAT_CODE, RIBBON } from "../../testids";
 import { Svg } from "../../ui/svg";
 import "./ribbon.css";
 
@@ -61,6 +63,23 @@ export function Ribbon(props: RibbonProps) {
     /** The range the New rule dialog adds its rule to, while it's open. */
     const [newRuleOn, setNewRuleOn] = createSignal<{ sheet: string; range: string } | null>(null);
     const [formula, setFormula] = createSignal("");
+    /** The range the Custom format dialog formats, and the cell its sample shows, while open. */
+    const [codeOn, setCodeOn] = createSignal<{
+        sheet: string;
+        range: string;
+        cell: string;
+    } | null>(null);
+    const [code, setCode] = createSignal("");
+    const sample = (on: { sheet: string; cell: string }) => {
+        const value = props.sheet.getValue(on.sheet, on.cell);
+        try {
+            return code().trim()
+                ? formatValue(value, { code: code().trim() })
+                : props.sheet.display(on.sheet, on.cell);
+        } catch {
+            return "";
+        }
+    };
     /** True between the rule box taking focus and the end of the click that gave it focus. */
     let justFocused = false;
 
@@ -102,6 +121,10 @@ export function Ribbon(props: RibbonProps) {
             const cells = props.sheet.resolve(`${g.activeSheet}!${range}`).addrs;
             props.decorate?.(action === "bb" ? "border" : "fill", cells);
             g.focus();
+        } else if (action === "fmtcode") {
+            const cell = range.split(":")[0] ?? range;
+            setCode(props.sheet.explicitFormat(g.activeSheet, cell).code ?? "");
+            setCodeOn({ sheet: g.activeSheet, range, cell });
         } else if (action === "cfnew") {
             setFormula("");
             setNewRuleOn({ sheet: g.activeSheet, range });
@@ -187,6 +210,53 @@ export function Ribbon(props: RibbonProps) {
                     </label>
                 </Show>
             </div>
+            <Show when={codeOn()} keyed>
+                {(on) => (
+                    <form
+                        class="ribbon-rule"
+                        role="dialog"
+                        aria-label="Custom format"
+                        data-testid={FORMAT_CODE.root}
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            applyFormatCode(props.sheet, `${on.sheet}!${on.range}`, code().trim());
+                            setCodeOn(null);
+                            props.grid?.focus();
+                        }}
+                    >
+                        <p class="ribbon-rule-head">Custom format for {on.range}</p>
+                        <label class="ribbon-rule-formula">
+                            Type
+                            <input
+                                type="text"
+                                data-testid={FORMAT_CODE.input}
+                                value={code()}
+                                placeholder="0.0%"
+                                spellcheck={false}
+                                autofocus
+                                onInput={(e) => setCode(e.currentTarget.value)}
+                            />
+                        </label>
+                        <p class="ribbon-rule-note">
+                            Sample: <span class="mono">{sample(on) || "nothing to show"}</span>
+                        </p>
+                        <div class="ribbon-rule-actions">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setCodeOn(null);
+                                    props.grid?.focus();
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button type="submit" class="primary" data-testid={FORMAT_CODE.ok}>
+                                OK
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </Show>
             <Show when={newRuleOn()} keyed>
                 {(on) => (
                     <form

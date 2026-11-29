@@ -887,7 +887,7 @@ export class Grid {
     }
 
     private setNumberFormat(number: NumberFormat): void {
-        this.formatSelection((f) => ({ ...f, number }));
+        this.formatSelection(({ code: _code, ...f }) => ({ ...f, number }));
     }
 
     private toggleBold(): void {
@@ -1446,7 +1446,8 @@ export class Grid {
         const formats: Record<string, [string, NumberFormat]> = {
             Digit4: ["currency", "currency"],
             Digit5: ["percent", "percent"],
-            Digit1: ["number", "integer"],
+            Digit1: ["number", "number"],
+            Digit3: ["dateFormat", "date"],
         };
         const format = mod && e.shiftKey ? formats[code] : undefined;
         if (format)
