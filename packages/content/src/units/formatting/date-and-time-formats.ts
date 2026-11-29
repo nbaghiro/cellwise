@@ -182,7 +182,7 @@ const showHours: FormatStep = {
     pass: { lead: "37:30, the whole week." },
     solution: [
         { do: "select", range: "B7" },
-        { do: "click", testid: "ribbon-action", value: "fmtcode" },
+        { do: "click", testid: "ribbon-action", attr: "data-value", value: "fmtcode" },
         { do: "click", testid: "format-code-input" },
         { do: "type", text: "[h]:mm" },
         { do: "click", testid: "format-code-ok" },

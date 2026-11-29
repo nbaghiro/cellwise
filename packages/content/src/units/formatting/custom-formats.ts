@@ -133,7 +133,7 @@ const writeCode: FormatStep = {
     },
     solution: [
         { do: "select", range: "B2:B6" },
-        { do: "click", testid: "ribbon-action", value: "fmtcode" },
+        { do: "click", testid: "ribbon-action", attr: "data-value", value: "fmtcode" },
         { do: "click", testid: "format-code-input" },
         { do: "type", text: PROFIT_CODE },
         { do: "click", testid: "format-code-ok" },
