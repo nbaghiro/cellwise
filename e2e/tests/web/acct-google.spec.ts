@@ -8,7 +8,7 @@ import {
     me,
     openAccountMenu,
     signInAs,
-    signInForm,
+    authForm,
     surface,
     test,
     testEmail,
@@ -25,7 +25,7 @@ async function throughGoogle(
     choice: "Approve" | "Cancel",
 ) {
     await page.goto(APP_ROUTES.signIn);
-    await signInForm(page).google.click();
+    await authForm(page).google.click();
     await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Name").fill(name);
@@ -33,9 +33,16 @@ async function throughGoogle(
 }
 
 surface("ACCT-GOOGLE", () => {
+    test.use({ account: null });
+
     test("ACCT-GOOGLE-01 approving at Google signs in with the Google name", async ({ page }) => {
+        const passed: string[] = [];
+        page.on("framenavigated", (frame) => {
+            if (frame === page.mainFrame()) passed.push(new URL(frame.url()).pathname);
+        });
         await throughGoogle(page, testEmail(test.info()), "Grace Hopper", "Approve");
         await expect(page).toHaveURL(/\/$/);
+        expect(passed).toContain(APP_ROUTES.googleReturn);
         await expect(tid(page, SHELL.accountButton)).toContainText("GH");
         const menu = await openAccountMenu(page);
         await expect(menu).toContainText("Grace Hopper");
@@ -47,8 +54,8 @@ surface("ACCT-GOOGLE", () => {
     }) => {
         await throughGoogle(page, testEmail(test.info()), "Grace Hopper", "Cancel");
         await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}(\\?.*)?$`));
-        await expect(signInForm(page).root).toContainText("Google sign-in was cancelled.");
-        await expect(tid(page, SHELL.accountButton)).not.toContainText("GH");
+        await expect(authForm(page).error).toContainText("Google sign-in was cancelled.");
+        expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);
     });
 
     test("ACCT-GOOGLE-03 a Google email that matches an email account signs into it", async ({
@@ -76,7 +83,7 @@ surface("ACCT-GOOGLE", () => {
         // As a link someone else sent, carrying a token for their own account.
         await page.goto("/api/v1/auth/google/callback?token=someone-elses&return=/");
         await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}\\?google=failed$`));
-        await expect(signInForm(page).root).toContainText(
+        await expect(authForm(page).error).toContainText(
             "Google sign-in didn't finish. Try again.",
         );
         expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);

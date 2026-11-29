@@ -2,14 +2,24 @@ import { WEB_URL } from "astro:env/server";
 
 const app = (path: string): string => new URL(path, WEB_URL).href;
 
-/** Pages in the learner app that the site links to. */
+/** Sign-up, then on to `path` in the app once the account exists. */
+const signUpThen = (path: string): string => app(`/sign-up?return=${encodeURIComponent(path)}`);
+
+/**
+ * Pages in the learner app that the site links to. The app needs an account, so a signed-out
+ * visitor reaches any of them through sign-in; the start buttons go to sign-up instead.
+ */
 export const APP = {
     library: app("/"),
     signIn: app("/sign-in"),
-    /** Starts the trial, or Checkout for an interval, signing in first when needed. */
-    trial: app("/billing?start=trial"),
+    signUp: app("/sign-up"),
+    /** Sign-up, then the trial starts on the billing page. */
+    trial: signUpThen("/billing?start=trial"),
+    /** Sign-up, then Checkout for the interval. */
     checkout: (interval: "monthly" | "yearly") =>
-        app(`/billing?start=checkout&interval=${interval}`),
+        signUpThen(`/billing?start=checkout&interval=${interval}`),
+    /** Sign-up, then the exercise the try-it is taken from. */
+    keepGoing: (id: string) => signUpThen(`/exercise/${id}`),
     badges: app("/badges"),
     reference: app("/reference"),
     course: (id: string) => app(`/course/${id}`),

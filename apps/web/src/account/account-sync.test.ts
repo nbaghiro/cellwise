@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAccountSync } from "./account-sync";
-import { clearDelivered, readBrowserProgress, readOutbox } from "./outbox";
+import { clearDelivered, readOutbox } from "./outbox";
 
 class Memory {
     readonly map = new Map<string, string>();
@@ -145,7 +145,7 @@ describe("the outbox", () => {
         vi.unstubAllGlobals();
     });
 
-    it("takes out what a merge delivered and keeps what came after", async () => {
+    it("takes out what was delivered and keeps what came after", async () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(() => Promise.reject(new TypeError("offline"))),
@@ -158,13 +158,12 @@ describe("the outbox", () => {
         expect(readOutbox("u1").done).toEqual({ "formulas/b": { finishedAt: AT } });
     });
 
-    it("keeps an account's writes apart from signed-out progress and from other accounts", async () => {
+    it("keeps one account's writes apart from another's", async () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(() => Promise.reject(new TypeError("offline"))),
         );
         await createAccountSync(hooks()).finish("formulas/a", AT);
-        expect(readBrowserProgress()).toEqual({ started: {}, done: {} });
         expect(readOutbox("u2")).toEqual({ started: {}, done: {} });
         await createAccountSync({ ...hooks(), account: "u2" }).finish("formulas/b", AT);
         expect(readOutbox("u1")).toEqual({ started: {}, done: {} });

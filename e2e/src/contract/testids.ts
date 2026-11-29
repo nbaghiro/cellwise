@@ -65,7 +65,6 @@ export const SHELL = {
     accountMenu: "shell-account-menu",
     menuProfile: "shell-menu-profile",
     menuBilling: "shell-menu-billing",
-    menuSignIn: "shell-menu-sign-in",
     menuSignOut: "shell-menu-sign-out",
     /** Icon rail; on a phone it sits at the bottom. */
     rail: "shell-rail",
@@ -471,19 +470,39 @@ export const FMT = {
     },
 } as const;
 
-/** Sign-in and account screens in the app. */
+/** The full-screen auth pages: sign in, create account, the emailed code, password reset. */
+export const AUTH = {
+    /** The page, with ATTR.screen: sign-in, sign-up, verify, forgot, reset or google. */
+    root: "auth-page",
+    /** The green band: the whole left half on a computer, a short header on a phone. */
+    band: "auth-band",
+    /** The logo, which goes to the marketing site. */
+    brand: "auth-brand",
+    backToSite: "auth-back-to-site",
+    form: "auth-form",
+    google: "auth-google",
+    name: "auth-name",
+    email: "auth-email",
+    password: "auth-password",
+    showPassword: "auth-show-password",
+    code: "auth-code",
+    submit: "auth-submit",
+    /** The message under one field, with ATTR.field: "name" | "email" | "password" | "code". */
+    fieldError: "auth-field-error",
+    /** A message about the whole form, such as a password that didn't match. */
+    error: "auth-error",
+    /** What happened last, such as "We sent a code to ...". */
+    note: "auth-note",
+    toSignUp: "auth-to-sign-up",
+    toSignIn: "auth-to-sign-in",
+    forgot: "auth-forgot",
+    resend: "auth-resend",
+    /** Shown while the gate asks who is signed in. */
+    gateWait: "auth-gate-wait",
+} as const;
+
+/** Account pieces outside the auth pages. */
 export const ACCOUNT = {
-    signIn: "account-sign-in",
-    google: "account-google",
-    email: "account-email",
-    password: "account-password",
-    name: "account-name",
-    submit: "account-submit",
-    switchMode: "account-switch-mode",
-    forgot: "account-forgot",
-    code: "account-code",
-    error: "account-error",
-    mergeNotice: "account-merge-notice",
     publicProfile: "account-public-profile",
 } as const;
 

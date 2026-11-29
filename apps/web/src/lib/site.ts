@@ -4,7 +4,11 @@ const SITE_ORIGIN: string =
 
 export const siteUrl = (path: string): string => new URL(path, SITE_ORIGIN).href;
 
+/** The site's home page, where the logo on the auth pages and sign-out go. */
+export const SITE_ORIGIN_URL = siteUrl("/");
+
 export const SITE_LINKS = {
+    home: SITE_ORIGIN_URL,
     pricing: siteUrl("/pricing"),
     privacy: siteUrl("/privacy"),
     terms: siteUrl("/terms"),

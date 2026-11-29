@@ -6,6 +6,7 @@ import {
     railTab,
     screenHeading,
     shellScreen,
+    signOutContext,
     test,
     tid,
 } from "../../src/support";
@@ -25,7 +26,6 @@ const PATHS: readonly [path: string, screen: string, title: string][] = [
     [APP_ROUTES.reference, "reference", "Reference · Cellwise"],
     [APP_ROUTES.referenceFn("SUMIFS"), "reference", "Reference · Cellwise"],
     [APP_ROUTES.profile, "profile", "Profile · Cellwise"],
-    [APP_ROUTES.signIn, "sign-in", "Sign in · Cellwise"],
     [APP_ROUTES.billing, "billing", "Billing · Cellwise"],
     [APP_ROUTES.publicProfile("ada"), "public-profile", "Profile · Cellwise"],
     ["/no-such-screen", "not-found", "Not found · Cellwise"],
@@ -83,6 +83,9 @@ test.describe("APP-ROUTES Client routes, deep links, history and the title per s
             await page.goto(path);
             await expect(page, path).toHaveTitle(title);
         }
+        await signOutContext(page);
+        await page.goto(APP_ROUTES.signIn);
+        await expect(page).toHaveTitle("Sign in · Cellwise");
     });
 
     test("APP-ROUTES-05 a new screen starts at the top with focus on its heading", async ({

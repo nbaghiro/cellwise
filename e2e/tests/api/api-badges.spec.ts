@@ -8,7 +8,7 @@ import {
     freshContext,
     IDS,
     json,
-    merge,
+    seedAccount,
     signInAs,
     surface,
     test,
@@ -33,7 +33,7 @@ surface("API-BADGES", () => {
         const courseIds = (starter?.units ?? []).flatMap((slug) => exercisesIn(cat, slug));
         // Every starter exercise, plus one exercise of Formulas: no Formulas unit badge.
         const ids = [...courseIds, IDS.firstOfUnit];
-        expect((await merge(request, doneState(ids))).status()).toBe(200);
+        expect((await seedAccount(request, doneState(ids))).status()).toBe(200);
 
         const earned = await fetchBadges(request);
         expect(earned.exercises.map((b) => b.id).sort()).toEqual([...ids].sort());
@@ -51,7 +51,7 @@ surface("API-BADGES", () => {
         await signInAs(request, testEmail(test.info()), { plan: "pro" });
         const cat = await catalog(request);
         const unit = exercisesIn(cat, IDS.unit);
-        expect((await merge(request, doneState(unit))).status()).toBe(200);
+        expect((await seedAccount(request, doneState(unit))).status()).toBe(200);
         expect((await fetchBadges(request)).units.map((u) => u.slug)).toContain(IDS.unit);
 
         const added = `${IDS.unit}/added-in-a-release`;
@@ -68,7 +68,7 @@ surface("API-BADGES", () => {
         request,
     }) => {
         await signInAs(request, testEmail(test.info()));
-        expect((await merge(request, doneState([IDS.firstOfUnit]))).status()).toBe(200);
+        expect((await seedAccount(request, doneState([IDS.firstOfUnit]))).status()).toBe(200);
         const headers = { [TEST_HEADERS.content]: `retire=${IDS.firstOfUnit}` };
         const res = await request.get(API_ROUTES.badges, { headers });
         expect(res.status()).toBe(200);
@@ -84,7 +84,7 @@ surface("API-BADGES", () => {
     }) => {
         const handle = `public-${test.info().project.name}`;
         await signInAs(request, testEmail(test.info()), { name: "Ada Lovelace", handle });
-        expect((await merge(request, doneState([IDS.firstOfUnit]))).status()).toBe(200);
+        expect((await seedAccount(request, doneState([IDS.firstOfUnit]))).status()).toBe(200);
 
         const visitor = await freshContext(playwright, test.info());
         const on = await visitor.get(API_ROUTES.profile(handle));

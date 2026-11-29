@@ -11,12 +11,12 @@ export function devRoutes() {
         <>
             <Route
                 path="/dev/grid"
-                info={{ screen: "exercise" }}
+                info={{ screen: "exercise", area: "harness" }}
                 component={lazy(() => import("./grid-harness"))}
             />
             <Route
                 path="/dev/formats/:format?"
-                info={{ screen: "exercise" }}
+                info={{ screen: "exercise", area: "harness" }}
                 component={lazy(() => import("./formats/format-harness"))}
             />
         </>

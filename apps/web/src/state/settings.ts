@@ -1,21 +1,21 @@
-// The learner's settings: the keyboard their labels follow, and the name on their profile. Signed
-// out they're stored under cellwise.settings.v1; signed in the account sync saves them.
+// The learner's settings: the keyboard their labels follow, and the name on their profile. Both
+// belong to the account and the account sync saves them. This browser also keeps the last keyboard
+// under cellwise.settings.v1, so labels are right before the account answers and on the dev
+// harness pages, which run without an account.
 import type { Os } from "@cellwise/exercises";
 import { createEffect, createRoot, createSignal } from "solid-js";
-import { markUnsaved } from "./notice";
 import { currentSync } from "./progress";
-import { browserStorage, persisted, readRecord, STORAGE } from "./storage";
+import { persisted, STORAGE } from "./storage";
 
-interface StoredSettings {
+interface Settings {
     readonly keyboard: Os;
-    /** Set once the learner names themselves; absent until then. */
+    /** The account's name; absent until it has one. */
     readonly name?: string;
 }
 
-const parseSettings = (raw: Record<string, unknown>): StoredSettings | null => {
-    const { keyboard, name } = raw;
-    if (keyboard !== "mac" && keyboard !== "win") return null;
-    return typeof name === "string" && name.trim() ? { keyboard, name: name.trim() } : { keyboard };
+const parseKeyboard = (raw: Record<string, unknown>): { keyboard: Os } | null => {
+    const { keyboard } = raw;
+    return keyboard === "mac" || keyboard === "win" ? { keyboard } : null;
 };
 
 /** The keyboard the browser reports: Mac on Apple devices, Windows everywhere else. */
@@ -24,24 +24,21 @@ export function detectedKeyboard(): Os {
     return /Mac|iPhone|iPad/.test(navigator.userAgent) ? "mac" : "win";
 }
 
-const store = persisted<StoredSettings>(
+const store = persisted<{ keyboard: Os }>(
     STORAGE.settings,
     () => ({ keyboard: detectedKeyboard() }),
-    parseSettings,
+    parseKeyboard,
 );
 
-const initial = store.load();
-if (!initial.writable) markUnsaved();
+const [settings, setSettings] = createSignal<Settings>({ keyboard: store.load().value.keyboard });
 
-const [settings, setSettings] = createSignal<StoredSettings>(initial.value);
-
-/** The keyboard labels follow: the learner's choice, or the detected one until they choose. */
+/** The keyboard labels follow: the account's choice, or this browser's until it answers. */
 export const keyboard = (): Os => settings().keyboard;
 
-/** The name the learner set, or null. */
+/** The name on the account, or null. */
 export const name = (): string | null => settings().name ?? null;
 
-/** The name to show: the learner's, or "You" until they set one. */
+/** The name to show: the account's, or "You" until it has one. */
 export const displayName = (): string => name() ?? "You";
 
 /** Initials for the avatar, from the name; "Y" for "You". */
@@ -52,20 +49,15 @@ export function initials(): string {
     return (first + last).toUpperCase();
 }
 
-function save(change: (s: StoredSettings) => StoredSettings): void {
-    if (currentSync().mode === "account") {
-        setSettings(change(settings()));
-        return;
-    }
-    const r = store.update(change, settings());
-    if (!r.saved) markUnsaved();
-    setSettings(r.value);
-}
+const remember = (os: Os) => {
+    store.update(() => ({ keyboard: os }), { keyboard: os });
+};
 
 const ignore = () => undefined;
 
 export function setKeyboard(os: Os): void {
-    save((s) => ({ ...s, keyboard: os }));
+    setSettings((s) => ({ ...s, keyboard: os }));
+    remember(os);
     currentSync().saveSettings({ keyboard: os }).catch(ignore);
 }
 
@@ -73,38 +65,24 @@ export function setKeyboard(os: Os): void {
 export function setName(next: string): boolean {
     const trimmed = next.trim().slice(0, 80);
     if (!trimmed) return false;
-    save((s) => ({ ...s, name: trimmed }));
+    setSettings((s) => ({ ...s, name: trimmed }));
     currentSync().saveSettings({ name: trimmed }).catch(ignore);
     return true;
 }
 
-/** Shows the account's settings once signed in, without writing them to this browser. */
+/** Shows the account's settings, and remembers its keyboard for the next visit. */
 export function applyAccountSettings(account: { keyboard: Os; name: string | null }): void {
     setSettings(
         account.name
             ? { keyboard: account.keyboard, name: account.name }
             : { keyboard: account.keyboard },
     );
+    remember(account.keyboard);
 }
 
-/** Goes back to this browser's settings, after sign-out. */
-export function reloadLocalSettings(): void {
-    setSettings(store.load().value);
-}
-
-/** Whether the learner chose a keyboard in this browser, for the first sign-in merge. */
-export function storedKeyboard(): Os | null {
-    const r = readRecord(browserStorage(), STORAGE.settings, parseSettings);
-    return r.state === "ok" ? r.value.keyboard : null;
-}
-
-if (typeof window !== "undefined") {
-    window.addEventListener("storage", (e) => {
-        if (currentSync().mode !== "local") return;
-        if (e.key !== null && e.key !== STORAGE.settings) return;
-        const loaded = store.load();
-        if (loaded.writable) setSettings(loaded.value);
-    });
+/** Forgets the account's name after sign-out, keeping the keyboard. */
+export function clearAccountSettings(): void {
+    setSettings((s) => ({ keyboard: s.keyboard }));
 }
 
 if (typeof document !== "undefined")

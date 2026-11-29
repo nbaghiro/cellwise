@@ -1,9 +1,7 @@
-// The auth routes the sign-in screen calls. Successful sign-ins set the session cookie and answer
-// with the account and whether it was just made.
+// The auth routes the auth pages call. Successful sign-ins set the session cookie and answer with
+// the account and whether it was just made.
 import { User } from "@cellwise/contract";
 import { request } from "../lib/api";
-
-export const PASSWORD_MIN = 8;
 
 export interface Signed {
     readonly user: User;

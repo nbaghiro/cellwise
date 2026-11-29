@@ -7,7 +7,8 @@ import {
     forgetAccount,
     freshContext,
     signInAs,
-    signInForm,
+    authForm,
+    expectAuthPage,
     signInInForm,
     signUpInForm,
     surface,
@@ -22,6 +23,8 @@ import {
 const password = "correct horse 9";
 
 surface("ACCT-EMAIL", () => {
+    test.use({ account: null });
+
     // A wrong code or password is answered 400 or 401, which the browser logs as it should.
     test.use({
         allowedErrors: [/status of 40[01] \([^)]*\) \S+\/api\/v1\/auth\/(verify|sign-in|reset)\b/],
@@ -33,7 +36,7 @@ surface("ACCT-EMAIL", () => {
         const email = testEmail(test.info());
         await forgetAccount(playwright, test.info(), email);
 
-        await page.goto(APP_ROUTES.signIn);
+        await page.goto(APP_ROUTES.signUp);
         await signUpInForm(page, email, password, "Ada Lovelace");
         await expect(page).toHaveURL(/\/$/);
         await expect(tid(page, SHELL.accountButton)).toContainText("AL");
@@ -46,17 +49,18 @@ surface("ACCT-EMAIL", () => {
     }) => {
         const email = testEmail(test.info());
         await forgetAccount(playwright, test.info(), email);
-        await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
-        await form.switchMode.click();
+        await page.goto(APP_ROUTES.signUp);
+        const form = authForm(page);
         await form.name.fill("Ada Lovelace");
         await form.email.fill(email);
         await form.password.fill(password);
         await form.submit.click();
+        await expectAuthPage(page, "verify");
         await form.code.fill("123456");
         await form.submit.click();
-        await expect(form.error).toContainText(/code didn't match/i);
-        await expect(form.root.getByRole("button", { name: /Resend/ })).toBeVisible();
+        await expect(form.fieldError("code")).toContainText(/code didn't match/i);
+        await expect(form.code).toHaveAttribute("aria-invalid", "true");
+        await expect(form.resend).toHaveText("Send a new code");
         expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);
     });
 
@@ -82,7 +86,7 @@ surface("ACCT-EMAIL", () => {
         await setup.dispose();
 
         await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
+        const form = authForm(page);
         await signInInForm(page, email, "not the password");
         await expect(form.error).toContainText(/email or password didn't match/i);
         const wrongPassword = await form.error.innerText();
@@ -93,14 +97,13 @@ surface("ACCT-EMAIL", () => {
     });
 
     test("ACCT-EMAIL-05 a short password shows the minimum length inline", async ({ page }) => {
-        await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
-        await form.switchMode.click();
+        await page.goto(APP_ROUTES.signUp);
+        const form = authForm(page);
         await form.name.fill("Ada Lovelace");
         await form.email.fill(testEmail(test.info()));
         await form.password.fill("short");
         await form.submit.click();
-        await expect(form.root.getByText(/at least \d+ characters/)).toBeVisible();
+        await expect(form.fieldError("password")).toHaveText(/at least \d+ characters/);
         await expect(form.code).toHaveCount(0);
     });
 
@@ -115,10 +118,12 @@ surface("ACCT-EMAIL", () => {
         await setup.post(AUTH_ROUTES.signOut);
 
         await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
+        const form = authForm(page);
         await form.forgot.click();
+        await expectAuthPage(page, "forgot");
         await form.email.fill(email);
         await form.submit.click();
+        await expectAuthPage(page, "reset");
         await form.code.fill("000000");
         await form.password.fill(fresh);
         await form.submit.click();
@@ -140,16 +145,16 @@ surface("ACCT-EMAIL", () => {
         await signInAs(setup, email, { password });
         await setup.dispose();
 
-        await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
-        await form.switchMode.click();
+        await page.goto(APP_ROUTES.signUp);
+        const form = authForm(page);
         await form.name.fill("Someone Else");
         await form.email.fill(email);
         await form.password.fill("another phrase 5");
         await form.submit.click();
 
-        await expect(form.submit).toHaveText(/Sign in/);
+        await expectAuthPage(page, "sign-in");
         await expect(form.email).toHaveValue(email);
+        await expect(form.note).toHaveText("Sign in with your password to continue.");
         await expect(form.name).toHaveCount(0);
         await expect(form.root).not.toContainText(/already|exists|registered|taken/i);
         expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);

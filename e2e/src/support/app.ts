@@ -19,7 +19,7 @@ import { expect, isSignedIn } from "./fixtures";
 import type { Fixtures } from "./fixtures";
 import { SheetGrid } from "./grid";
 import type { Os } from "./keys";
-import { emptyProgress, FIXED_NOW, personaProgress, STORAGE } from "./progress";
+import { emptyProgress, FIXED_NOW, personaProgress } from "./progress";
 import type { CatalogOutline, Completion, LocalProgress, Persona } from "./progress";
 import { API_ROUTES, APP_ROUTES } from "./routes";
 import { item, tid } from "./testid";
@@ -251,23 +251,15 @@ export async function readRaw(page: Page, key: string): Promise<string | null> {
     return page.evaluate((name) => localStorage.getItem(name), key);
 }
 
-/** The stored signed-out progress, parsed. */
-export async function readProgress(page: Page): Promise<LocalProgress | null> {
-    const raw = await readRaw(page, STORAGE.progress);
-    return raw === null ? null : (JSON.parse(raw) as LocalProgress);
-}
-
 /**
- * The learner's progress wherever the app keeps it: the account's when proWhenGated signed the
- * context in, otherwise browser storage. Signed in, the account must answer; nothing falls back to
- * storage. Waits for the account to hold the exercise in the given state, since the app syncs in
- * the background.
+ * The learner's progress, read from the signed-in account in the outbox's shape. Waits for the
+ * account to hold the exercise in the given state, since the app syncs in the background.
  */
 export async function learnerProgress(
     page: Page,
     waitFor?: { id: string; state: "started" | "done" },
-): Promise<LocalProgress | null> {
-    if (!isSignedIn(page)) return readProgress(page);
+): Promise<LocalProgress> {
+    if (!isSignedIn(page)) throw new Error("Progress lives on the account: sign in first");
     const iso = (at: string) => new Date(at).toISOString().replace(".000Z", "Z");
     const read = async (): Promise<LocalProgress> => {
         const res = await page.request.get(API_ROUTES.progress, { failOnStatusCode: false });

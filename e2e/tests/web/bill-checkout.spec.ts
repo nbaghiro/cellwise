@@ -1,4 +1,4 @@
-import { ATTR, BILLING, PLAYER } from "../../src/contract/testids";
+import { BILLING, PLAYER } from "../../src/contract/testids";
 import {
     APP_ROUTES,
     confirmPayment,
@@ -6,7 +6,6 @@ import {
     expectPlanChip,
     forgetAccount,
     IDS,
-    item,
     lastCheckout,
     me,
     openUpgrade,
@@ -14,6 +13,9 @@ import {
     SheetGrid,
     signIn,
     signUpInForm,
+    signOutContext,
+    authForm,
+    expectAuthPage,
     surface,
     test,
     testEmail,
@@ -74,19 +76,18 @@ surface("BILL-CHECKOUT", () => {
         expect((await me(page.request)).plan).toBe("free");
     });
 
-    test("BILL-CHECKOUT-04 signed out, Upgrade signs in first, then Checkout", async ({
+    test("BILL-CHECKOUT-04 signed out, the checkout link signs in first, then Checkout", async ({
         page,
         playwright,
     }) => {
         const email = testEmail(test.info());
         await forgetAccount(playwright, test.info(), email);
-        await page.goto(APP_ROUTES.unit(IDS.unit));
-        await item(page, BILLING.lock, ATTR.exercise, IDS.pro).click();
-        const dialog = tid(page, BILLING.upgradeDialog);
-        await expect(dialog).toBeVisible();
-        await tid(dialog, BILLING.checkout).click();
-
-        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}(\\?.*)?$`));
+        await signOutContext(page);
+        const link = `${APP_ROUTES.billing}?start=checkout&interval=yearly`;
+        await page.goto(link);
+        await expectAuthPage(page, "sign-in");
+        expect(new URL(page.url()).searchParams.get("return")).toBe(link);
+        await authForm(page).toSignUp.click();
         await signUpInForm(page, email);
         await expect(page.getByRole("button", { name: "Pay" })).toBeVisible();
         const user = await me(page.request);

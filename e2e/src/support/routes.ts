@@ -12,6 +12,9 @@ export const APP_ROUTES = {
     referenceFn: (fn: string) => `/reference/${fn}`,
     profile: "/profile",
     signIn: "/sign-in",
+    signUp: "/sign-up",
+    forgot: "/forgot-password",
+    googleReturn: "/auth/google",
     billing: "/billing",
     publicProfile: (handle: string) => `/u/${handle}`,
     /** Dev and test builds only. */
@@ -39,7 +42,6 @@ export const API_ROUTES = {
     progress: "/api/v1/progress",
     starts: "/api/v1/progress/starts",
     completions: "/api/v1/progress/completions",
-    merge: "/api/v1/progress/merge",
     badges: "/api/v1/badges",
     profile: (handle: string) => `/api/v1/profiles/${handle}`,
     checkout: "/api/v1/billing/checkout",

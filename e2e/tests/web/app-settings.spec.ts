@@ -7,9 +7,7 @@ import {
     me,
     openExercise,
     pending,
-    readRaw,
     signIn,
-    STORAGE,
     surface,
     test,
     tid,
@@ -30,9 +28,9 @@ async function rename(page: Page, name: string): Promise<void> {
 surface("APP-SETTINGS", () => {
     test("APP-SETTINGS-01 a new name is saved and heads the profile", async ({ page }) => {
         await page.goto(APP_ROUTES.profile);
-        await rename(page, "Ada Lovelace");
+        await rename(page, "Grace Hopper");
         await expect(toast(page)).toContainText("Name saved.");
-        await expect(tid(page, PROFILE.name)).toHaveText("Ada Lovelace");
+        await expect(tid(page, PROFILE.name)).toHaveText("Grace Hopper");
     });
 
     test("APP-SETTINGS-02 an empty name keeps the previous one", async ({ page }) => {
@@ -55,17 +53,15 @@ surface("APP-SETTINGS", () => {
         await expect(toast(page)).toContainText("Saved.");
     });
 
-    test("APP-SETTINGS-04 the public profile switch explains it needs an account", async ({
-        page,
-    }) => {
+    test("APP-SETTINGS-04 the public profile switch asks for a handle", async ({ page }) => {
         await page.goto(APP_ROUTES.profile);
         const toggle = tid(page, SETTINGS.publicProfile);
         await expect(toggle).toHaveRole("switch");
         await expect(toggle).toHaveAttribute("aria-checked", "false");
-        await expect(toggle).toHaveAccessibleDescription(/account/i);
+        await expect(toggle).toHaveAccessibleDescription(/name and badges/i);
         await toggle.click();
+        await expect(page.getByLabel("Choose a handle for your link")).toBeVisible();
         await expect(toggle).toHaveAttribute("aria-checked", "false");
-        await expect(tid(page, SETTINGS.root)).toContainText(/account/i);
     });
 
     test("APP-SETTINGS-05 Windows keys apply everywhere once chosen", async ({
@@ -86,15 +82,13 @@ surface("APP-SETTINGS", () => {
 
     test("APP-SETTINGS-06 settings survive a reload", async ({ page }) => {
         await page.goto(APP_ROUTES.profile);
-        await rename(page, "Ada Lovelace");
+        await rename(page, "Grace Hopper");
         await keyboard(page, "win").click();
         await page.reload();
-        await expect(tid(page, PROFILE.name)).toHaveText("Ada Lovelace");
+        await expect(tid(page, PROFILE.name)).toHaveText("Grace Hopper");
         await expect(keyboard(page, "win")).toHaveAttribute(ATTR.state, "on");
-        expect(JSON.parse((await readRaw(page, STORAGE.settings)) ?? "{}")).toMatchObject({
-            version: 1,
-            keyboard: "win",
-        });
+        await expect.poll(async () => (await me(page.request)).keyboard).toBe("windows");
+        expect((await me(page.request)).name).toBe("Grace Hopper");
     });
 
     test("APP-SETTINGS-07 signed in, the plan row shows the plan", async ({ page }) => {

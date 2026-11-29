@@ -70,11 +70,13 @@ surface("SITE-NAV", () => {
         await expect.poll(border).not.toBe("rgba(0, 0, 0, 0)");
     });
 
-    test("SITE-NAV-04 Log in and Start for free open the app", async ({ page }) => {
+    test("SITE-NAV-04 Log in and Start for free open the app's sign-in and sign-up", async ({
+        page,
+    }) => {
         await openHome(page);
         const nav = tid(page, SITE.nav);
         await expectAppLink(tid(nav, SITE.logIn), APP_ROUTES.signIn);
-        await expectAppLink(tid(nav, SITE.start), APP_ROUTES.library);
+        await expectAppLink(tid(nav, SITE.start), APP_ROUTES.signUp);
     });
 
     test("SITE-NAV-05 on a phone the links fold into a menu that closes on Escape and a link", async ({

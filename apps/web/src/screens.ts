@@ -8,7 +8,6 @@ export type ScreenId =
     | "badges"
     | "reference"
     | "profile"
-    | "sign-in"
     | "billing"
     | "public-profile"
     | "not-found";
@@ -55,7 +54,6 @@ export const SCREENS: Record<ScreenId, ScreenDef> = {
     badges: { id: "badges", label: "Badges", formula: '=COUNTIF(badges, "earned")', tab: "badges" },
     reference: { id: "reference", label: "Reference", formula: "=FUNCTIONS()", tab: "reference" },
     profile: { id: "profile", label: "Profile", formula: "=PROFILE()", tab: "badges" },
-    "sign-in": { id: "sign-in", label: "Sign in", formula: "=SIGNIN()" },
     billing: { id: "billing", label: "Billing", formula: "=PLAN()" },
     "public-profile": { id: "public-profile", label: "Profile", formula: "=PROFILE()" },
     "not-found": { id: "not-found", label: "Not found", nameBox: "#REF!", formula: "=#REF!" },

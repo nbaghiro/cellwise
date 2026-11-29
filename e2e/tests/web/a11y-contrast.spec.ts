@@ -10,7 +10,9 @@ import {
     outline,
     personaProgress,
     selector,
-    signInForm,
+    authForm,
+    signIn,
+    signOutContext,
     surface,
     test,
     tid,
@@ -65,11 +67,13 @@ surface("A11Y-CONTRAST", () => {
             3,
         );
 
+        await signOutContext(page);
         await page.goto(APP_ROUTES.signIn);
-        const email = signInForm(page).email;
+        const email = authForm(page).email;
         expect(await edgeContrast(email, "borderTopColor"), "email field").toBeGreaterThanOrEqual(
             3,
         );
+        await signIn(page, test.info());
         await page.goto(APP_ROUTES.profile);
         const name = tid(page, SETTINGS.name);
         expect(await edgeContrast(name, "borderTopColor"), "name field").toBeGreaterThanOrEqual(3);

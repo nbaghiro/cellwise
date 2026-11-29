@@ -13,7 +13,7 @@ import { SITE } from "../testids";
 const formulas = getUnit("formulas");
 const lesson = formulas.exercises.find((e) => e.id === "formulas/lock-it-with-dollar");
 if (!lesson) throw new Error("The try-it's exercise, formulas/lock-it-with-dollar, is missing");
-const next = APP.exercise(lesson.id);
+const next = APP.keepGoing(lesson.id);
 const color = formulas.color;
 ---
 

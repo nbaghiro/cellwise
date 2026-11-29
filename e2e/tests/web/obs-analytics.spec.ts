@@ -7,7 +7,7 @@ import {
     expect,
     IDS,
     me,
-    merge,
+    seedAccount,
     openUpgrade,
     playLockIt,
     signIn,
@@ -30,7 +30,7 @@ surface("OBS-ANALYTICS", () => {
         const others = (cat.units.find((u) => u.slug === IDS.unit)?.exercises ?? [])
             .map((e) => e.id)
             .filter((id) => id !== IDS.pro);
-        expect((await merge(page.request, doneState(others))).status()).toBe(200);
+        expect((await seedAccount(page.request, doneState(others))).status()).toBe(200);
 
         await page.goto(APP_ROUTES.library);
         await tid(await openUpgrade(page), BILLING.startTrial).click();

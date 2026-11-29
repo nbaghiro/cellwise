@@ -23,7 +23,8 @@ import {
     toCheckout,
     forgetAccount,
     setServerTime,
-    signInForm,
+    authForm,
+    expectAuthPage,
     signUpInForm,
     testEmail,
 } from "../../src/support";
@@ -31,13 +32,11 @@ import {
 // Ids from .docs/e2e-surfaces.md, BILL-TRIAL. Runs with the Stripe stand-in. The trial starts on
 // the fixed clock; the API's clock moves with it through the test-time header.
 
-/** Signed out on a unit page: a locked exercise, then Try Pro, which goes to sign-in. */
+/** Signed out, the trial link from the site's plan button goes to sign-in with it as the return. */
 async function tryProSignedOut(page: Page): Promise<void> {
-    await page.goto(APP_ROUTES.unit(IDS.unit));
-    await item(page, BILLING.lock, ATTR.exercise, IDS.pro).click();
-    const dialog = tid(page, BILLING.upgradeDialog);
-    await tid(dialog, BILLING.startTrial).click();
-    await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}(\\?.*)?$`));
+    await page.goto(`${APP_ROUTES.billing}?start=trial`);
+    await expectAuthPage(page, "sign-in");
+    expect(new URL(page.url()).searchParams.get("return")).toBe("/billing?start=trial");
 }
 
 surface("BILL-TRIAL", () => {
@@ -113,49 +112,55 @@ surface("BILL-TRIAL", () => {
         expect((await me(page.request)).plan).toBe("pro");
     });
 
-    test("BILL-TRIAL-06 signed out, Try Pro signs in first and then starts the trial", async ({
-        page,
-        playwright,
-    }) => {
-        const email = testEmail(test.info());
-        await forgetAccount(playwright, test.info(), email);
-        await setServerTime(page, FIXED_NOW);
-        await tryProSignedOut(page);
-        await signUpInForm(page, email);
-        await expect(tid(page, SHELL.trialBanner)).toContainText("14 days left");
-        expect((await me(page.request)).plan).toBe("trial");
-    });
+    test.describe("signed out", () => {
+        test.use({ account: null });
 
-    test("BILL-TRIAL-07 signed out, Try Pro through Google lands with the trial started", async ({
-        page,
-        playwright,
-    }) => {
-        const email = testEmail(test.info());
-        await forgetAccount(playwright, test.info(), email);
-        await setServerTime(page, FIXED_NOW);
-        await tryProSignedOut(page);
-        await signInForm(page).google.click();
-        await page.getByLabel("Email").fill(email);
-        await page.getByLabel("Name").fill("Grace Hopper");
-        await page.getByRole("button", { name: "Approve" }).click();
-        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.billing}(\\?.*)?$`));
-        await expect(tid(page, SHELL.trialBanner)).toContainText("14 days left");
-        expect((await me(page.request)).plan).toBe("trial");
-    });
+        test("BILL-TRIAL-06 signed out, the trial link signs up first and then starts the trial", async ({
+            page,
+            playwright,
+        }) => {
+            const email = testEmail(test.info());
+            await forgetAccount(playwright, test.info(), email);
+            await setServerTime(page, FIXED_NOW);
+            await tryProSignedOut(page);
+            await authForm(page).toSignUp.click();
+            await signUpInForm(page, email);
+            await expect(tid(page, SHELL.trialBanner)).toContainText("14 days left");
+            expect((await me(page.request)).plan).toBe("trial");
+        });
 
-    test("BILL-TRIAL-08 Try Pro, then leaving sign-in, starts nothing later", async ({
-        page,
-        playwright,
-    }) => {
-        const email = testEmail(test.info());
-        await forgetAccount(playwright, test.info(), email);
-        await setServerTime(page, FIXED_NOW);
-        await tryProSignedOut(page);
-        await page.goto(APP_ROUTES.library);
-        await page.goto(APP_ROUTES.signIn);
-        await signUpInForm(page, email);
-        await expect(page).toHaveURL(/\/$/);
-        expect((await me(page.request)).plan).toBe("free");
-        await expect(tid(page, SHELL.trialBanner)).toHaveCount(0);
+        test("BILL-TRIAL-07 signed out, the trial link through Google lands with the trial started", async ({
+            page,
+            playwright,
+        }) => {
+            const email = testEmail(test.info());
+            await forgetAccount(playwright, test.info(), email);
+            await setServerTime(page, FIXED_NOW);
+            await tryProSignedOut(page);
+            await authForm(page).google.click();
+            await page.getByLabel("Email").fill(email);
+            await page.getByLabel("Name").fill("Grace Hopper");
+            await page.getByRole("button", { name: "Approve" }).click();
+            await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.billing}(\\?.*)?$`));
+            await expect(tid(page, SHELL.trialBanner)).toContainText("14 days left");
+            expect((await me(page.request)).plan).toBe("trial");
+        });
+
+        test("BILL-TRIAL-08 the trial link, then leaving sign-in, starts nothing later", async ({
+            page,
+            playwright,
+        }) => {
+            const email = testEmail(test.info());
+            await forgetAccount(playwright, test.info(), email);
+            await setServerTime(page, FIXED_NOW);
+            await tryProSignedOut(page);
+            await page.goto(APP_ROUTES.library);
+            await expectAuthPage(page, "sign-in");
+            await page.goto(APP_ROUTES.signUp);
+            await signUpInForm(page, email);
+            await expect(page).toHaveURL(/\/$/);
+            expect((await me(page.request)).plan).toBe("free");
+            await expect(tid(page, SHELL.trialBanner)).toHaveCount(0);
+        });
     });
 });

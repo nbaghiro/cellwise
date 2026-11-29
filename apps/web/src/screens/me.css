@@ -535,3 +535,24 @@ a.me-unit:hover {
         grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     }
 }
+
+/* The public profile's own frame, outside the app's shell. */
+.pub {
+    min-height: 100vh;
+    background: var(--paper);
+}
+.pub .topbar {
+    display: flex;
+}
+.pub .sp {
+    flex: 1;
+}
+.pub-open {
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.pub-open:hover {
+    text-decoration: underline;
+}

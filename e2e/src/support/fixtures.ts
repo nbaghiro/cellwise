@@ -1,37 +1,70 @@
 import { test as base } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 import type { Os } from "./keys";
-import { isLive } from "./pending";
 import { FIXED_NOW, personaProgress, settings, STORAGE } from "./progress";
 import type { CatalogOutline, LocalProgress, Persona } from "./progress";
 import { API_ROUTES } from "./routes";
-import { requireStandIns, signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
+import {
+    requireStandIns,
+    signInAs,
+    TEST_HEADERS,
+    TEST_ROUTES,
+    testEmail,
+    toRecord,
+} from "./stand-ins";
+import type { Plan } from "./stand-ins";
 
 const SEEDED = "cellwise.e2e.seeded";
 
 const signedInPages = new WeakSet<Page>();
 
-/** True once proWhenGated signed this page's context in, so reads must come from the account. */
+/** True once the page's context is signed in, so reads must come from the account. */
 export const isSignedIn = (page: Page): boolean => signedInPages.has(page);
 
+/** Who a journey runs as. auto: the app journeys sign in as Free, everything else signs out. */
+export type AccountChoice = "auto" | "free" | "pro" | null;
+
 /**
- * The app journeys play "Lock it with $", which is a Pro exercise. Until plan limits exist they
- * run signed out; once BILL-GATE or API-CONTENT is live, this signs the context in as Pro first,
- * so the journeys keep testing the player rather than the paywall. Seeded browser progress then
- * reaches the account through the first sign-in merge (ACCT-MERGE). It needs the stand-ins, so
- * without them the test skips.
+ * Journeys on the dev harness (the grid and the formats), on the site and on build output never
+ * need an account. The rest of the web and visual projects open app pages, which sit behind the
+ * sign-in gate.
  */
-export async function proWhenGated(page: Page): Promise<void> {
-    if (!isLive("BILL-GATE") && !isLive("API-CONTENT")) return;
+const SIGNED_OUT_SURFACES = /^(GRID|FMT|X-HARNESS|VIS-FORMATS|VIS-SITE|PERF-BUNDLE)-/;
+
+function resolveAccount(choice: AccountChoice, pro: boolean, info: TestInfo): Plan | null {
+    if (pro) return "pro";
+    if (choice !== "auto") return choice;
+    const project = info.project.name;
+    const appProject = project.startsWith("web") || project === "visual";
+    return appProject && !SIGNED_OUT_SURFACES.test(info.title) ? "free" : null;
+}
+
+/** The keyboard an account made on this device would start with. */
+async function deviceKeyboard(page: Page): Promise<"mac" | "windows"> {
+    const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent));
+    return mac ? "mac" : "windows";
+}
+
+/**
+ * Signs the page's context in through the stand-in session, on the fixed server clock, as a fresh
+ * account for this test. App journeys need it, because every app page requires an account; without
+ * the stand-ins the test skips.
+ */
+export async function signInPage(page: Page, info: TestInfo, plan: Plan): Promise<void> {
     requireStandIns();
     await page.context().setExtraHTTPHeaders({ [TEST_HEADERS.now]: FIXED_NOW.toISOString() });
-    // The account starts with this device's keyboard, as one made on it would.
-    const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent));
-    await signInAs(page.request, testEmail(base.info(), "pro"), {
-        plan: "pro",
-        keyboard: mac ? "mac" : "windows",
-    });
+    await signInAs(page.request, testEmail(info), { plan, keyboard: await deviceKeyboard(page) });
     signedInPages.add(page);
+}
+
+/** Moves the journey's account to Pro, for a single journey that plays a Pro exercise. */
+export async function proWhenGated(page: Page): Promise<void> {
+    const info = base.info();
+    if (!isSignedIn(page)) {
+        await signInPage(page, info, "pro");
+        return;
+    }
+    await signInAs(page.request, testEmail(info), { plan: "pro", reset: false });
 }
 
 /**
@@ -65,12 +98,14 @@ export interface Options {
     clockAt: Date | null;
     /** Page errors and console errors a test expects, which don't fail it. */
     allowedErrors: readonly (string | RegExp)[];
-    /** Runs proWhenGated before the test, for spec files that play Pro exercises signed out. */
+    /** Signs in as Pro instead, for spec files that play Pro exercises. */
     pro: boolean;
+    /** Who the journey runs as; see AccountChoice. Auth and gate journeys set null. */
+    account: AccountChoice;
 }
 
 export interface Fixtures {
-    /** Seeds signed-out progress, from a persona and the catalogue outline or a full state. */
+    /** Writes progress into the signed-in account, from a persona and the outline or a state. */
     seedProgress: (
         progress: LocalProgress | { persona: Persona; catalog: CatalogOutline },
     ) => Promise<void>;
@@ -88,16 +123,30 @@ export interface Fixtures {
 const allowed = (text: string, list: Options["allowedErrors"]) =>
     list.some((entry) => (typeof entry === "string" ? text.includes(entry) : entry.test(text)));
 
+/**
+ * WebKit reports an API request cut short by moving to another page as an access control failure.
+ * App journeys run signed in, so the plan and billing reads are often still on their way when a
+ * journey moves on.
+ */
+const WEBKIT_CUT_SHORT = /\/api\/v1\/\S+ due to access control checks/;
+
 export const test = base.extend<Fixtures & Options>({
     clockAt: [FIXED_NOW, { option: true }],
     allowedErrors: [[], { option: true }],
     pro: [false, { option: true }],
+    account: ["auto", { option: true }],
 
     // Every page starts on the fixed clock, and fails its test on an uncaught error or a console
     // error, so a screen that throws can't pass on the static title alone.
-    page: async ({ page, clockAt, allowedErrors, pro }, use) => {
+    page: async (
+        { page, clockAt, allowedErrors: listed, pro, account, browserName },
+        use,
+        info,
+    ) => {
+        const allowedErrors = browserName === "webkit" ? [...listed, WEBKIT_CUT_SHORT] : listed;
         if (clockAt) await page.clock.install({ time: clockAt });
-        if (pro) await proWhenGated(page);
+        const plan = resolveAccount(account, pro, info);
+        if (plan) await signInPage(page, info, plan);
         const errors: string[] = [];
         page.on("pageerror", (error) => {
             if (!allowed(error.message, allowedErrors)) errors.push(`pageerror: ${error.message}`);
@@ -115,14 +164,17 @@ export const test = base.extend<Fixtures & Options>({
         await use(async (input) => {
             const progress =
                 "persona" in input ? personaProgress(input.persona, input.catalog) : input;
-            await seedStorage(page, { [STORAGE.progress]: JSON.stringify(progress) });
+            if (!isSignedIn(page)) throw new Error("Progress lives on the account: sign in first");
+            const res = await page.request.post(TEST_ROUTES.progress, { data: toRecord(progress) });
+            if (res.status() !== 200)
+                throw new Error(`Seeding the account's progress answered ${String(res.status())}`);
         });
     },
     setKeyboard: async ({ page }, use) => {
         await use(async (os) => {
             await seedStorage(page, { [STORAGE.settings]: JSON.stringify(settings(os)) });
-            // Signed in as Pro (proWhenGated), the account's keyboard is the one that applies, so
-            // the save must land. Signed out, 401 is the only other answer.
+            // Signed in, the account's keyboard is the one that applies, so the save must land. On
+            // the harness, signed out, 401 is the only other answer.
             const res = await page.request.patch(API_ROUTES.me, {
                 data: { keyboard: os === "mac" ? "mac" : "windows" },
                 failOnStatusCode: false,

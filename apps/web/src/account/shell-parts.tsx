@@ -1,20 +1,20 @@
-// The account's pieces of the shell: the avatar, the menu's header and its Sign in or Sign out
-// item, the sync status, and the one notice for the account (badges kept on sign-in, or a session
-// that ended). AccountWatch asks the API who is signed in on load and on every screen change.
+// The account's pieces of the shell: the avatar, the menu's header and its Sign out item, and the
+// sync status. AccountWatch asks the API who is signed in on load and on every screen change.
 import { iconParts } from "@cellwise/brand";
 import type { IconName } from "@cellwise/brand";
-import { A, useLocation, useNavigate } from "@solidjs/router";
-import { createEffect, on, onCleanup, Show } from "solid-js";
+import { useLocation } from "@solidjs/router";
+import { createEffect, on, Show } from "solid-js";
+import { SITE_ORIGIN_URL } from "../lib/site";
 import type { SyncStatus } from "../lib/sync";
 import { account, initials } from "../state";
-import { ACCOUNT, SHELL } from "../testids";
+import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
-import { checkSession, dismissNotice, notice, signOut, syncStatus } from "./session";
+import { checkSession, signOut, syncStatus } from "./session";
 import "./account.css";
 
 const ignore = () => undefined;
 
-/** Checks the session when the app loads and again on every move to another screen. */
+/** Checks the session when the app loads and again on every move to another page. */
 export function AccountWatch() {
     const location = useLocation();
     createEffect(
@@ -28,7 +28,7 @@ export function AccountWatch() {
     return null;
 }
 
-/** The avatar in the account button: initials signed in, the person icon signed out. */
+/** The avatar in the account button: the account's initials. */
 export function AccountAvatar() {
     return (
         <span class="avatar" data-state={account() ? "signed-in" : "signed-out"}>
@@ -39,7 +39,7 @@ export function AccountAvatar() {
     );
 }
 
-/** The first thing in the menu when signed in: who is signed in. Not a menu item. */
+/** The first thing in the menu: who is signed in. Not a menu item. */
 export function AccountMenuHeader() {
     return (
         <Show when={account()}>
@@ -53,72 +53,49 @@ export function AccountMenuHeader() {
     );
 }
 
-/** The sign-in screen, coming back to `path` afterwards. */
-export const signInHref = (path: string) =>
-    path === "/" || path.startsWith("/sign-in")
-        ? "/sign-in"
-        : `/sign-in?return=${encodeURIComponent(path)}`;
+/** Signs out and leaves for the marketing site. */
+export function signOutToSite(): void {
+    signOut()
+        .catch(ignore)
+        .finally(() => {
+            location.assign(SITE_ORIGIN_URL);
+        });
+}
 
-/** Sign in when signed out, Sign out when signed in. */
+/** Sign out, which ends the session and goes to the marketing site. */
 export function AccountMenuItems(props: { close: () => void }) {
-    const location = useLocation();
-    const navigate = useNavigate();
-    const out = () => {
-        props.close();
-        signOut()
-            .then(() => {
-                navigate("/");
-            })
-            .catch(ignore);
-    };
     return (
-        <>
+        <Show when={account()}>
             <div class="menu-sep" role="separator" />
-            <Show
-                when={account()}
-                fallback={
-                    <A
-                        class="menu-i"
-                        role="menuitem"
-                        tabIndex={-1}
-                        href={signInHref(location.pathname + location.search)}
-                        data-testid={SHELL.menuSignIn}
-                        onClick={() => {
-                            props.close();
-                        }}
-                    >
-                        <Svg parts={iconParts("arrow-right")} />
-                        <span>Sign in</span>
-                    </A>
-                }
+            <button
+                type="button"
+                class="menu-i"
+                role="menuitem"
+                tabIndex={-1}
+                data-testid={SHELL.menuSignOut}
+                onClick={() => {
+                    props.close();
+                    signOutToSite();
+                }}
             >
-                <button
-                    type="button"
-                    class="menu-i"
-                    role="menuitem"
-                    tabIndex={-1}
-                    data-testid={SHELL.menuSignOut}
-                    onClick={out}
-                >
-                    <Svg parts={iconParts("arrow-left")} />
-                    <span>Sign out</span>
-                </button>
-            </Show>
-        </>
+                <Svg parts={iconParts("arrow-left")} />
+                <span>Sign out</span>
+            </button>
+        </Show>
     );
 }
 
-const STATUS: Record<Exclude<SyncStatus, "local">, { text: string; icon: IconName }> = {
+const STATUS: Record<Exclude<SyncStatus, "off">, { text: string; icon: IconName }> = {
     saving: { text: "Saving…", icon: "history" },
     saved: { text: "Saved", icon: "check" },
     pending: { text: "Saved here. Sync will retry.", icon: "refresh-cw" },
 };
 
-/** Whether the account's progress has reached the server. Hidden signed out. */
+/** Whether the account's progress has reached the server. */
 export function SyncStatusLine() {
     const shown = () => {
         const status = syncStatus();
-        return status !== "local" && account() ? { status, ...STATUS[status] } : null;
+        return status !== "off" && account() ? { status, ...STATUS[status] } : null;
     };
     return (
         <Show when={shown()}>
@@ -133,61 +110,6 @@ export function SyncStatusLine() {
                     <span>{s().text}</span>
                 </span>
             )}
-        </Show>
-    );
-}
-
-const MERGED_FOR_MS = 15_000;
-
-const badgesText = (n: number) => (n === 1 ? "1 badge" : `${String(n)} badges`);
-
-/** The account's notice: badges kept on sign-in, or a prompt to sign in again. */
-export function AccountNotice() {
-    const location = useLocation();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const merged = () => {
-        const n = notice();
-        return n?.kind === "merged" ? n : null;
-    };
-    createEffect(() => {
-        clearTimeout(timer);
-        if (merged()) timer = setTimeout(dismissNotice, MERGED_FOR_MS);
-    });
-    onCleanup(() => {
-        clearTimeout(timer);
-    });
-    return (
-        <Show when={notice()}>
-            <div class="acct-notice" data-testid={SHELL.toast} role="status">
-                <Show
-                    when={merged()}
-                    fallback={
-                        <span>
-                            Your session ended. Sign in again to keep your progress in sync.{" "}
-                            <A href={signInHref(location.pathname)} onClick={dismissNotice}>
-                                Sign in
-                            </A>
-                        </span>
-                    }
-                >
-                    {(m) => (
-                        <span class="acct-merged" data-testid={ACCOUNT.mergeNotice}>
-                            <Svg parts={iconParts("check")} />
-                            {m().badges > 0
-                                ? `Kept ${badgesText(m().badges)} from this browser.`
-                                : "Kept your progress from this browser."}
-                        </span>
-                    )}
-                </Show>
-                <button
-                    type="button"
-                    class="acct-notice-x"
-                    aria-label="Dismiss"
-                    onClick={dismissNotice}
-                >
-                    <Svg parts={iconParts("x")} />
-                </button>
-            </div>
         </Show>
     );
 }

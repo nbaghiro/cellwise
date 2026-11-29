@@ -41,12 +41,12 @@ surface("SITE-CLOSE", () => {
         expect(Math.abs(widths.band - widths.page)).toBeLessThanOrEqual(1);
     });
 
-    test("SITE-CLOSE-02 Start opens the app library, See pricing scrolls to plans", async ({
+    test("SITE-CLOSE-02 Start opens the app's sign-up, See pricing scrolls to plans", async ({
         page,
     }) => {
         await openHome(page);
         const close = tid(page, SITE.close);
-        await expectAppLink(tid(close, SITE.closeStart), APP_ROUTES.library);
+        await expectAppLink(tid(close, SITE.closeStart), APP_ROUTES.signUp);
         await tid(close, SITE.closePricing).click();
         await expect(page).toHaveURL(/#pricing$/);
         await expectClearOfNav(page, tid(page, SITE.pricing).getByRole("heading", { level: 2 }));

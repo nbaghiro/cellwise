@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { SITE } from "../../src/contract/testids";
-import { box, expect, openHome, STORAGE, surface, test, tid } from "../../src/support";
+import { box, expect, LEGACY_PROGRESS, openHome, surface, test, tid } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, SITE-PREVIEW. The preview is drawn in the page on the real grid
 // and engine, scaled into the window frame. It posts { cwTour: stage } on the window at each stage
@@ -136,7 +136,7 @@ surface("SITE-PREVIEW", () => {
         await openHome(page);
         await runUntil(page, async () => (await stages(page)).includes(3));
         await page.clock.runFor(1000);
-        const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE.progress);
+        const stored = await page.evaluate((key) => localStorage.getItem(key), LEGACY_PROGRESS);
         expect(stored).toBeNull();
     });
 });

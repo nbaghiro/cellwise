@@ -16,6 +16,9 @@ import {
 const site = (path: string) => new URL(path, URLS.site).href;
 
 surface("X-APP-TO-SITE", () => {
+    // These start in the app, which needs an account.
+    test.use({ account: "free" });
+
     test("X-APP-TO-SITE-01 See plans in the upgrade dialog opens site pricing", async ({
         page,
         seedProgress,

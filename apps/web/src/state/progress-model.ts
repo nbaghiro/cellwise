@@ -1,5 +1,5 @@
-// Signed-out progress as stored under cellwise.progress.v1, and the pure operations on it. Ids the
-// catalogue doesn't know are kept, since they may be retired exercises.
+// Progress as the app holds it, and as the account's outbox stores it under cellwise.outbox.v1, with
+// the pure operations on it. Ids the catalogue doesn't know are kept, since they may be retired.
 import type { ExerciseProgress } from "@cellwise/contract";
 import { isRecord } from "./storage";
 
@@ -62,16 +62,6 @@ export function withFinish(p: Progress, id: string, at: string): Progress {
     const started = Object.fromEntries(Object.entries(p.started).filter(([key]) => key !== id));
     const done = p.done[id] ? p.done : { ...p.done, [id]: { finishedAt: at } };
     return { started, done };
-}
-
-/** One list of opens and finishes, for the API's merge and progress bodies. */
-export function toRecords(p: Progress): ExerciseProgress[] {
-    const out: ExerciseProgress[] = [];
-    for (const [exerciseId, openedAt] of Object.entries(p.started))
-        out.push({ exerciseId, openedAt, finishedAt: null });
-    for (const [exerciseId, c] of Object.entries(p.done))
-        out.push({ exerciseId, openedAt: c.finishedAt, finishedAt: c.finishedAt });
-    return out;
 }
 
 /** The API's list back into the browser's shape. */

@@ -35,7 +35,7 @@ async function fixHelp(page: Page): Promise<void> {
 }
 
 surface("APP-KEYBOARD", () => {
-    test("APP-KEYBOARD-01 with nothing stored the keyboard follows the platform", async ({
+    test("APP-KEYBOARD-01 an account made on this device starts with its keyboard", async ({
         page,
     }) => {
         await page.goto(APP_ROUTES.profile);

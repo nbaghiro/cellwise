@@ -1,10 +1,9 @@
-// Versioned records in browser storage, by the rules in .docs/e2e-surfaces.md "Signed-out progress":
+// Versioned records in browser storage, by the rules in .docs/e2e-surfaces.md "Browser storage":
 // a value that doesn't parse is ignored and replaced on the next save; one with a version this
 // build doesn't know is left alone and the session runs on defaults; a blocked or full store keeps
 // the session working. Writes read the stored value first and merge into it.
 
 export const STORAGE = {
-    progress: "cellwise.progress.v1",
     outbox: "cellwise.outbox.v1",
     settings: "cellwise.settings.v1",
     ui: "cellwise.ui.v1",

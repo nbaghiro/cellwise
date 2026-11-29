@@ -1,14 +1,15 @@
 import { Handle } from "@cellwise/contract";
 import type { Os } from "@cellwise/exercises";
-import { A, useNavigate } from "@solidjs/router";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import type { JSX } from "solid-js";
 import { PlanRow as BillingPlanRow } from "../billing";
 import { isApiError } from "../lib/api";
-import { account, keyboard, name, setKeyboard, setName, signedIn } from "../state";
+import { signOutToSite } from "../account/shell-parts";
+import { SITE_LINKS } from "../lib/site";
+import { account, keyboard, name, setKeyboard, setName } from "../state";
 import { SETTINGS } from "../testids";
 import { toast } from "../ui/toast";
-import { deleteAccount, setHandle, signOut } from "./account-actions";
+import { deleteAccount, setHandle } from "./account-actions";
 import { Segments } from "./segments";
 
 const KEYBOARDS: readonly { value: Os; label: string }[] = [
@@ -49,9 +50,7 @@ export function Settings() {
                     />
                 </Row>
                 <PublicProfileRow />
-                <Show when={signedIn()}>
-                    <PlanRow />
-                </Show>
+                <PlanRow />
                 <AccountRow />
             </div>
         </section>
@@ -93,21 +92,14 @@ function NameRow() {
 
 function PublicProfileRow() {
     const [asking, setAsking] = createSignal(false);
-    const [needsAccount, setNeedsAccount] = createSignal(false);
     const [error, setError] = createSignal<string | null>(null);
     const [busy, setBusy] = createSignal(false);
     const on = () => (account()?.handle ?? null) !== null;
     const help = () =>
-        signedIn()
-            ? "Anyone with the link can see your name and badges. Your answers stay private."
-            : "Anyone with the link can see your name and badges. It needs an account, so sign in to turn it on.";
+        "Anyone with the link can see your name and badges. Your answers stay private.";
 
     const toggle = () => {
         setError(null);
-        if (!signedIn()) {
-            setNeedsAccount(true);
-            return;
-        }
         if (on()) {
             setBusy(true);
             setHandle(null)
@@ -166,13 +158,7 @@ function PublicProfileRow() {
                     <i />
                 </button>
             </Row>
-            <Show when={needsAccount() && !signedIn()}>
-                <p class="me-note">
-                    A public profile belongs to an account. <A href="/sign-in">Sign in</A> to choose
-                    a handle and share your badges.
-                </p>
-            </Show>
-            <Show when={asking() && signedIn() && !on()}>
+            <Show when={asking() && !on()}>
                 <form class="me-handle" onSubmit={save}>
                     <label for="settings-handle">Choose a handle for your link</label>
                     <div class="me-handle-row">
@@ -210,30 +196,8 @@ function PlanRow() {
 }
 
 function AccountRow() {
-    const navigate = useNavigate();
-    const leave = () => {
-        signOut()
-            .then(() => {
-                navigate("/");
-            })
-            .catch(() => {
-                navigate("/");
-            });
-    };
     return (
-        <Show
-            when={account()}
-            fallback={
-                <Row
-                    label="Account"
-                    help="Your badges are saved in this browser. Sign in to keep them on every device."
-                >
-                    <A class="me-btn" href="/sign-in">
-                        Sign in
-                    </A>
-                </Row>
-            }
-        >
+        <Show when={account()}>
             {(user) => (
                 <>
                     <Row label="Account" help={`Signed in as ${user().email}.`}>
@@ -241,7 +205,7 @@ function AccountRow() {
                             type="button"
                             class="me-btn"
                             data-testid={SETTINGS.signOut}
-                            onClick={leave}
+                            onClick={signOutToSite}
                         >
                             Sign out
                         </button>
@@ -254,7 +218,6 @@ function AccountRow() {
 }
 
 function DeleteRow() {
-    const navigate = useNavigate();
     const [typed, setTyped] = createSignal("");
     const [busy, setBusy] = createSignal(false);
     const [error, setError] = createSignal(false);
@@ -275,7 +238,7 @@ function DeleteRow() {
         deleteAccount()
             .then(() => {
                 dialog?.close();
-                navigate("/");
+                location.assign(SITE_LINKS.home);
             })
             .catch(() => setError(true))
             .finally(() => setBusy(false));

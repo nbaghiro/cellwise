@@ -8,13 +8,7 @@ import {
     ProgressRecord,
     User,
 } from "@cellwise/contract";
-import type {
-    BillingInterval,
-    ErrorCode,
-    ErrorIssue,
-    ExerciseProgress,
-    Keyboard,
-} from "@cellwise/contract";
+import type { BillingInterval, ErrorCode, ErrorIssue, Keyboard } from "@cellwise/contract";
 
 export const API_BASE = "/api/v1";
 
@@ -109,13 +103,17 @@ export const api = {
     },
     progress: {
         list: () => request("/progress", { schema: ProgressRecord }),
-        start: (exerciseId: string) =>
-            request("/progress/starts", { method: "POST", body: { exerciseId } }),
-        finish: (exerciseId: string) =>
-            request("/progress/completions", { method: "POST", body: { exerciseId } }),
-        /** Sends the browser's progress on sign-in and answers with the merged record. */
-        merge: (records: readonly ExerciseProgress[]) =>
-            request("/progress/merge", { method: "POST", body: records, schema: ProgressRecord }),
+        /** `at` is set when the outbox sends a write that waited in this browser. */
+        start: (exerciseId: string, at?: string) =>
+            request("/progress/starts", {
+                method: "POST",
+                body: at ? { exerciseId, at } : { exerciseId },
+            }),
+        finish: (exerciseId: string, at?: string) =>
+            request("/progress/completions", {
+                method: "POST",
+                body: at ? { exerciseId, at } : { exerciseId },
+            }),
     },
     badges: {
         list: () => request("/badges", { schema: Badges }),

@@ -1,13 +1,19 @@
-// The public page by handle: a name and badges, and nothing else about the account.
-import { useParams } from "@solidjs/router";
-import { createResource, Match, Switch } from "solid-js";
+// The public page by handle: a name and badges, and nothing else about the account. Anyone can open
+// it, so it sits outside the app's gate in a plain frame of its own.
+import { markParts } from "@cellwise/brand";
+import { A, useParams } from "@solidjs/router";
+import { createEffect, createResource, Match, Switch } from "solid-js";
+import type { JSX } from "solid-js";
 import { isApiError, request } from "../lib/api";
+import { SITE_LINKS } from "../lib/site";
 import { OUTLINE } from "../state";
-import { ACCOUNT } from "../testids";
+import { ACCOUNT, SHELL } from "../testids";
+import { Svg } from "../ui/svg";
 import { NotFound } from "./not-found";
 import { ByUnit, Pinned, ProfileHead, RecentBadges } from "./profile-parts";
 import { parsePublicProfile } from "./public-profile-data";
 import type { PublicProfileData } from "./public-profile-data";
+import "../shell/shell.css";
 import "./me.css";
 
 type Loaded =
@@ -25,7 +31,38 @@ async function load(handle: string): Promise<Loaded> {
     }
 }
 
+function PublicFrame(props: { children: JSX.Element }) {
+    createEffect(() => {
+        document.title = "Profile · Cellwise";
+    });
+    return (
+        <div class="pub">
+            <header class="topbar">
+                <a class="brand" href={SITE_LINKS.home}>
+                    <Svg parts={markParts({ size: "26px" })} />
+                    <span>Cellwise</span>
+                </a>
+                <div class="sp" />
+                <A class="pub-open" href="/">
+                    Open Cellwise
+                </A>
+            </header>
+            <main id="main" class="screen" data-testid={SHELL.screen} data-screen="public-profile">
+                {props.children}
+            </main>
+        </div>
+    );
+}
+
 export function PublicProfile() {
+    return (
+        <PublicFrame>
+            <PublicProfileBody />
+        </PublicFrame>
+    );
+}
+
+function PublicProfileBody() {
     const params = useParams<{ handle: string }>();
     const [answer, { refetch }] = createResource(() => params.handle.toLowerCase(), load);
     const found = () => {

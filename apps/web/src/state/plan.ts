@@ -1,5 +1,5 @@
 // The plan, worked out on read from the account: Pro while the paid period is ahead, a trial for
-// 14 days, otherwise free. Signed out is free. The gate is on (main.tsx turns it on): on Free, Pro
+// 14 days, otherwise free. The gate is on (main.tsx turns it on): on Free, Pro
 // exercises show locked in lists and open read-only from the API's preview.
 import type { Plan, User } from "@cellwise/contract";
 import { createSignal } from "solid-js";
@@ -8,7 +8,6 @@ const DAY_MS = 86_400_000;
 
 const [account, setAccountSignal] = createSignal<User | null>(null);
 const [gate, setGate] = createSignal(false);
-const [planUnknown, setPlanUnknownSignal] = createSignal(false);
 
 /** The signed-in account, or null signed out. */
 export { account };
@@ -21,15 +20,6 @@ export function setAccount(user: User | null): void {
 /** Turns plan limits on in the app. */
 export function setPlanGate(on: boolean): void {
     setGate(on);
-}
-
-/**
- * Set while a session has expired and the learner hasn't signed in again. The plan isn't known
- * then, so Pro exercises don't show locked; opening one asks the API, which answers with the
- * read-only preview unless the plan opens it.
- */
-export function setPlanUnknown(on: boolean): void {
-    setPlanUnknownSignal(on);
 }
 
 export const signedIn = (): boolean => account() !== null;
@@ -54,5 +44,5 @@ export function trialDaysLeft(now: number = Date.now()): number {
 
 /** Whether an exercise with this access is closed to the learner's plan right now. */
 export function isLocked(access: "free" | "pro"): boolean {
-    return gate() && access === "pro" && !planUnknown() && plan() === "free";
+    return gate() && access === "pro" && plan() === "free";
 }

@@ -51,7 +51,7 @@ export const HOME_PLANS: Plan[] = [
         cta: "Start for free",
         highlight: false,
         price: free(),
-        href: same(APP.library),
+        href: same(APP.signUp),
     },
     {
         id: "pro",
@@ -99,7 +99,7 @@ export const PAGE_PLANS: Plan[] = [
         cta: "Start for free",
         highlight: false,
         price: free(),
-        href: same(APP.library),
+        href: same(APP.signUp),
     },
     {
         id: "pro",

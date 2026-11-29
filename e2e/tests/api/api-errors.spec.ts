@@ -45,7 +45,7 @@ surface("API-ERRORS", () => {
         const bodies: [path: string, body: unknown][] = [
             [API_ROUTES.starts, { exerciseId: 42 }],
             [API_ROUTES.completions, { exerciseId: "Not an id" }],
-            [API_ROUTES.merge, { version: 1, started: [], done: "all" }],
+            [API_ROUTES.starts, { exerciseId: "formulas/order-of-operations", at: "soon" }],
             [API_ROUTES.checkout, { interval: "weekly" }],
         ];
         for (const [path, body] of bodies) {
@@ -115,7 +115,7 @@ surface("API-ERRORS", () => {
         );
         await check(await request.post(API_ROUTES.portal), BillingRedirect, "portal");
         await check(
-            await request.post(API_ROUTES.merge, { data: { not: "a list" } }),
+            await request.post(API_ROUTES.starts, { data: { not: "an exercise" } }),
             ApiError,
             "400 body",
         );

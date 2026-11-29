@@ -115,7 +115,7 @@ surface("BILL-GATE", () => {
         }
     });
 
-    test("BILL-GATE-07 signed out counts as Free", async ({ page }) => {
+    test("BILL-GATE-07 a new account before any plan counts as Free", async ({ page }) => {
         const ids = exercisesOf(await catalog(page.request), IDS.unit);
         await page.goto(APP_ROUTES.unit(IDS.unit));
         await expect(

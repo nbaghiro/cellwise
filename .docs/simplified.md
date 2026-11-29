@@ -14,7 +14,9 @@ uses the same design variation controls as the larger playground.
    (what the larger version called lessons). A course is a suggested grouping, not a sequence.
 2. **Everything is open.** Any course, unit or exercise can be started and finished at any time.
    The product can suggest what to try next. It never requires an order, a placement result or a
-   finished prerequisite.
+   finished prerequisite. It does require an account: the app opens after sign-in, and progress
+   and badges are kept on the account. The site's try-it exercise is the one place that plays
+   without one.
 3. **Badges are the only reward.**
    - Finishing an exercise earns its badge.
    - Finishing every exercise in a unit earns the unit badge.
@@ -58,6 +60,7 @@ rather than percentages, so a learner sees which exercises are done, not only ho
 | Class (teacher) | Learners by units, showing badges earned |
 | Assign (teacher) | Pick a set of exercises to suggest to a class, with an optional due date |
 | Landing, Pricing | Public pages |
+| Sign in, Create account, Reset password | Full-screen pages between the site and the app, in the site's green band |
 | What changed, Exercise formats | Notes for the team, not part of the product |
 
 The full kept, merged and cut list, with reasons, is on the What changed screen.

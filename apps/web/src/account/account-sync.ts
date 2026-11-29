@@ -1,6 +1,6 @@
 // The sync for a signed-in learner: every open, finish and settings change goes to the API. A write
-// that can't get there waits in the account's outbox in browser storage and goes with the next
-// merge, so nothing is lost offline, with the API down or after the session ends.
+// that can't get there waits in the account's outbox in browser storage and is sent again later,
+// with its own time, so nothing is lost offline, with the API down or after the session ends.
 import type { User } from "@cellwise/contract";
 import { createSignal } from "solid-js";
 import { api, isApiError } from "../lib/api";
@@ -51,7 +51,6 @@ export function createAccountSync(hooks: AccountSyncHooks): AccountSync {
     }
 
     return {
-        mode: "account",
         status,
         setStatus,
         async open(exerciseId, at) {

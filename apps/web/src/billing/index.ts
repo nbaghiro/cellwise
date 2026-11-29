@@ -5,13 +5,11 @@ export { PlanChip, PlanRow, ProLock, ReadOnlyNotice, readOnly, TrialBanner } fro
 export {
     canManageBilling,
     closeUpgrade,
-    forgetBillingIntent,
     openPortal,
     openUpgrade,
     planFacts,
     refreshAccount,
     refreshBilling,
-    resumeBillingIntent,
     startCheckout,
     startFromLink,
     startTrial,

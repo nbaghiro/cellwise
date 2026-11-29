@@ -131,6 +131,8 @@ test.describe("APP-SHELL Top bar, location box, badge count, account menu, icon 
         await expect(menu).toBeVisible();
         await expect(button).toHaveAttribute("aria-expanded", "true");
         await expect(tid(menu, SHELL.menuProfile)).toContainText("Profile and settings");
+        await expect(tid(menu, SHELL.menuBilling)).toContainText("Plan and billing");
+        await expect(tid(menu, SHELL.menuSignOut)).toContainText("Sign out");
         await shellScreen(page).click({ position: { x: 5, y: 5 } });
         await expect(menu).toBeHidden();
         await expect(button).toHaveAttribute("aria-expanded", "false");

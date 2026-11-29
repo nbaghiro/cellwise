@@ -1,47 +1,45 @@
 // The signed-in session in the app. On load and on every move to another screen it asks the API
-// who is signed in. Signing in merges this browser's progress into the account, then the account's
-// progress and settings show instead; signing out goes back to what this browser holds.
+// who is signed in. Signing in shows the account's progress and settings and sends anything waiting
+// in its outbox; a session that ends clears them, and the gate sends the learner to sign in.
 import type { User } from "@cellwise/contract";
 import { createSignal } from "solid-js";
 import { api, isApiError } from "../lib/api";
-import { fromAccountKeyboard, localSync, toAccountKeyboard } from "../lib/sync";
+import { fromAccountKeyboard, noSync, toAccountKeyboard } from "../lib/sync";
 import type { SyncStatus } from "../lib/sync";
 import {
     account,
     applyAccountSettings,
-    badgeCount,
+    clearAccountSettings,
     currentSync,
+    detectedKeyboard,
     fromRecords,
-    mergeProgress,
-    reloadLocalSettings,
     replaceProgress,
     setAccount,
-    setPlanUnknown,
-    storedKeyboard,
-    toRecords,
     useSync,
 } from "../state";
 import type { Progress } from "../state";
 import { createAccountSync } from "./account-sync";
 import type { AccountSync } from "./account-sync";
 import { authApi } from "./auth-api";
-import { clearDelivered, dropOtherOutbox, dropOutbox, isEmpty, pendingFor } from "./outbox";
+import { clearDelivered, dropOtherOutbox, dropOutbox, isEmpty, readOutbox } from "./outbox";
 
-export type Notice =
-    { readonly kind: "merged"; readonly badges: number } | { readonly kind: "expired" };
-
-const [notice, setNotice] = createSignal<Notice | null>(null);
 const [checked, setChecked] = createSignal(false);
-
-/** The one notice the shell shows for the account, or null. */
-export { notice };
-
-export const dismissNotice = () => setNotice(null);
+const [ended, setEnded] = createSignal(false);
+const [unreachable, setUnreachable] = createSignal(false);
 
 /** True once the first look at the session has answered, either way. */
 export const sessionKnown = checked;
 
-/** What the sync status says: nothing signed out. */
+/**
+ * True when the session ended on the server while the app was open, so the sign-in page can say
+ * why it's there. Cleared by the next sign-in.
+ */
+export const sessionEnded = ended;
+
+/** True when the last session check couldn't reach the API and nobody is signed in here. */
+export const sessionUnreachable = unreachable;
+
+/** What the sync status says: off until an account is installed. */
 export const syncStatus = (): SyncStatus => currentSync().status();
 
 let sync: AccountSync | null = null;
@@ -64,25 +62,23 @@ function scheduleRetry(): void {
     retryDelay = Math.min(retryDelay * 2, 60_000);
 }
 
-/** Back to this browser's own progress and settings. */
-function endLocally(): void {
+/** Forgets the account in this tab. Its outbox stays for its next sign-in. */
+function end(): void {
     sync = null;
     clearTimeout(retryTimer);
     retryTimer = undefined;
-    useSync(localSync);
+    useSync(noSync);
     setAccount(null);
-    setPlanUnknown(false);
-    reloadLocalSettings();
+    clearAccountSettings();
 }
 
 function expired(): void {
-    if (account()) endLocally();
-    setPlanUnknown(true);
-    setNotice({ kind: "expired" });
+    if (!account()) return;
+    end();
+    setEnded(true);
 }
 
 function install(user: User): AccountSync {
-    setPlanUnknown(false);
     const next = createAccountSync({
         account: user.id,
         expired,
@@ -95,27 +91,59 @@ function install(user: User): AccountSync {
     return next;
 }
 
+type Sent = "sent" | "later" | "expired";
+
 /**
- * Sends what this browser holds to the account and shows the merged record. Returns how many
- * badges the browser's progress had earned when it reached the account, or null when it didn't.
+ * Sends one queued write with its own time. A write the API refuses for good, such as a Pro finish
+ * after the plan ended, counts as sent, so it doesn't wait forever.
  */
-async function deliver(user: string, local: Progress, badges: number): Promise<number | null> {
-    const s = sync;
-    if (!s) return null;
+async function sendOne(write: () => Promise<unknown>): Promise<Sent> {
     try {
-        const merged = await api.progress.merge(toRecords(local));
-        clearDelivered(user, local);
-        if (s !== sync) return null;
-        replaceProgress(fromRecords(merged));
-        s.setStatus("saved");
-        retryDelay = 2000;
-        return badges;
+        await write();
+        return "sent";
     } catch (err) {
-        if (s !== sync) return null;
+        if (!isApiError(err) || err.status === 0 || err.status >= 500) return "later";
+        if (err.status === 401) return "expired";
+        if (err.status === 429) return "later";
+        return "sent";
+    }
+}
+
+/** Sends the account's outbox, then shows the account's record. */
+async function deliver(user: string, waiting: Progress): Promise<void> {
+    const s = sync;
+    if (!s) return;
+    s.setStatus("saving");
+    const sent: { started: Record<string, string>; done: Record<string, { finishedAt: string }> } =
+        { started: {}, done: {} };
+    let outcome: Sent = "sent";
+    for (const [id, at] of Object.entries(waiting.started)) {
+        outcome = await sendOne(() => api.progress.start(id, at));
+        if (outcome !== "sent") break;
+        sent.started[id] = at;
+    }
+    if (outcome === "sent")
+        for (const [id, c] of Object.entries(waiting.done)) {
+            outcome = await sendOne(() => api.progress.finish(id, c.finishedAt));
+            if (outcome !== "sent") break;
+            sent.done[id] = c;
+        }
+    clearDelivered(user, sent);
+    if (s !== sync) return;
+    if (outcome === "expired") {
+        expired();
+        return;
+    }
+    if (outcome === "later") {
         s.setStatus("pending");
-        if (isApiError(err) && err.status === 401) expired();
-        else scheduleRetry();
-        return null;
+        scheduleRetry();
+        return;
+    }
+    retryDelay = 2000;
+    const records = await s.pull();
+    if (records && s === sync) {
+        replaceProgress(fromRecords(records));
+        s.setStatus("saved");
     }
 }
 
@@ -124,9 +152,9 @@ export async function flush(): Promise<void> {
     const s = sync;
     const user = account();
     if (!s || !user) return;
-    const local = pendingFor(user.id);
-    if (!isEmpty(local)) {
-        await deliver(user.id, local, 0);
+    const waiting = readOutbox(user.id);
+    if (!isEmpty(waiting)) {
+        await deliver(user.id, waiting);
     } else if (s.status() === "pending") {
         const records = await s.pull();
         if (records && s === sync) {
@@ -138,87 +166,63 @@ export async function flush(): Promise<void> {
 }
 
 /**
- * Switches the app to a signed-in account. With `interactive`, which a sign-in on this page is, the
- * merge notice says how many badges this browser's progress brought along.
+ * Switches the app to a signed-in account. A new account takes this device's keyboard, as one made
+ * on it would.
  */
-export async function signedIn(user: User, created: boolean, interactive: boolean): Promise<void> {
+export async function signedIn(user: User, created: boolean): Promise<void> {
+    setEnded(false);
     dropOtherOutbox(user.id);
-    const local = pendingFor(user.id);
-    const badges = sync ? 0 : badgeCount();
     const s = install(user);
-    const os = storedKeyboard();
-    if (created && os && toAccountKeyboard(os) !== user.keyboard)
+    const os = detectedKeyboard();
+    if (created && toAccountKeyboard(os) !== user.keyboard)
         s.saveSettings({ keyboard: os }).catch(ignore);
-    if (!isEmpty(local)) {
-        replaceProgress(local);
-        const kept = await deliver(user.id, local, badges);
-        if (kept !== null && interactive) setNotice({ kind: "merged", badges: kept });
-        if (kept === null && s === sync)
-            replaceProgress(mergeProgress(local, fromRecords((await s.pull()) ?? [])));
-    } else {
-        const records = await s.pull();
-        if (records && s === sync) replaceProgress(fromRecords(records));
+    const waiting = readOutbox(user.id);
+    if (!isEmpty(waiting)) {
+        replaceProgress(waiting);
+        await deliver(user.id, waiting);
+        return;
     }
-    if (notice()?.kind === "expired") setNotice(null);
-}
-
-const SIGNING_IN = "cellwise.signing-in";
-
-/** Marks a sign-in that leaves the page, such as through Google, so its return shows the notice. */
-export function markSigningIn(): void {
-    try {
-        sessionStorage.setItem(SIGNING_IN, "1");
-    } catch {
-        // Without session storage the merge notice just doesn't show.
-    }
-}
-
-function takeSigningIn(): boolean {
-    try {
-        const marked = sessionStorage.getItem(SIGNING_IN) === "1";
-        sessionStorage.removeItem(SIGNING_IN);
-        return marked;
-    } catch {
-        return false;
-    }
+    const records = await s.pull();
+    if (records && s === sync) replaceProgress(fromRecords(records));
 }
 
 /** Asks the API who is signed in. Called on load and on each move to another screen. */
 export async function checkSession(): Promise<void> {
-    const returning = takeSigningIn();
     try {
-        const { user, expired: ended } = await authApi.session();
+        const { user, expired: gone } = await authApi.session();
+        setUnreachable(false);
         if (!user) {
-            if (ended) expired();
-            else if (account()) endLocally();
+            if (account()) {
+                if (gone) expired();
+                else end();
+            }
         } else if (sync && account()?.id === user.id) {
             showAccount(user);
             await flush();
         } else {
-            await signedIn(user, false, returning);
+            await signedIn(user, false);
         }
     } catch {
         if (sync) {
             sync.setStatus("pending");
             scheduleRetry();
-        }
+        } else setUnreachable(true);
     } finally {
         setChecked(true);
     }
 }
 
+/** Ends the session on the server and in this tab. The caller then leaves for the site. */
 export async function signOut(): Promise<void> {
     await authApi.signOut().catch(ignore);
-    endLocally();
-    setNotice(null);
+    end();
 }
 
 /** Deletes the account and everything stored with it, then signs out. */
 export async function deleteAccount(): Promise<void> {
     await api.me.remove();
     dropOutbox();
-    endLocally();
-    setNotice(null);
+    end();
 }
 
 if (typeof window !== "undefined") {

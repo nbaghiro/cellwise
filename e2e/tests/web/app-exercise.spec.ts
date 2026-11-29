@@ -254,7 +254,7 @@ surface("APP-EXERCISE", () => {
         await g.expectValue("D2", "");
         await g.expectValue("D3", "");
         const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
-        expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
+        expect(Object.keys(stored.started)).toContain(LOCK.id);
     });
 
     test("APP-EXERCISE-16 browser Back mid-step leaves like the close button", async ({
@@ -270,7 +270,7 @@ surface("APP-EXERCISE", () => {
         await page.goBack();
         await expect(shellScreen(page)).toHaveAttribute(ATTR.screen, "unit");
         const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
-        expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
+        expect(Object.keys(stored.started)).toContain(LOCK.id);
         await page.goForward();
         await expect(stepLabel(page)).toHaveText(step(1));
     });
@@ -296,7 +296,7 @@ surface("APP-EXERCISE", () => {
         await expect(feedback(page)).toContainText("Nudge.");
         await expect(tid(page, PLAYER.badgeChip)).toHaveText("Badge earned");
         const stored = await learnerProgress(page, { id: LOCK.id, state: "done" });
-        expect(stored?.done[LOCK.id]?.finishedAt).toBe("2026-11-12T10:00:00Z");
+        expect(stored.done[LOCK.id]?.finishedAt).toBe("2026-11-12T10:00:00Z");
     });
 
     test("APP-EXERCISE-18 reset this step restores its starting sheet", async ({ page }) => {
@@ -333,7 +333,7 @@ surface("APP-EXERCISE", () => {
         await expect(tid(page, PLAYER.stepTitle)).toHaveText(LOCK.steps[0]);
         await sheet(page).expectValue("D2", "");
         const stored = await learnerProgress(page, { id: LOCK.id, state: "started" });
-        expect(Object.keys(stored?.started ?? {})).toContain(LOCK.id);
-        expect(Object.keys(stored?.done ?? {})).not.toContain(LOCK.id);
+        expect(Object.keys(stored.started)).toContain(LOCK.id);
+        expect(Object.keys(stored.done)).not.toContain(LOCK.id);
     });
 });

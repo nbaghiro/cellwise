@@ -40,21 +40,23 @@ site  brand, badges, content, grid, engine
 ```
 apps/
   web/src/                      Solid learner app
-    main.tsx  app.tsx           router, every route
+    main.tsx  app.tsx           router, every route, the sign-in gate around the app's pages
+    auth/                       full-screen sign-in, sign-up, password reset, Google return
     shell/                      top bar, name box and formula bar, icon rail, account menu
     screens/                    library, course, unit, badges, reference, profile, settings,
                                 not-found; each matches .scratchpad/app
     player/                     the exercise page (layout B: task above the sheet)
       exercise-page.tsx  step-strip.tsx  hints.tsx  done.tsx
       formats/                  one renderer per format; logic lives in packages/exercises
-    state/                      progress and settings in the browser, then sync
+    state/                      the account's progress and settings for the session
+    account/                    session, account sync and the outbox for writes that wait
     lib/                        api client, keys
     ui/                         shared components
     dev/                        /dev/grid and /dev/formats harness pages
   api/src/                      Hono, one file per feature
     app.ts  config.ts  errors.ts  sentry.ts  shutdown.ts  log.ts
     catalog.ts                  content delivery; Pro exercises only reach Pro accounts
-    progress.ts  badges.ts      sync, and the merge of browser progress on first sign-in
+    progress.ts  badges.ts      opens and finishes, including ones the outbox sends late
     auth.ts                     Neon Auth (email, Google)
     billing.ts  stripe.ts  limits.ts   Checkout, portal, webhooks, trial, free tier
     recheck.ts                  server re-check of a finished exercise, built but off
@@ -106,8 +108,10 @@ with no columns for anything that can be worked out when it's read.
 | `opened_at`   | timestamptz            | Last opened; Continue lists the latest unfinished ones       |
 | `finished_at` | timestamptz, nullable  | The first finish, written once: the badge's postmark date    |
 
-Merging browser progress on first sign-in is one upsert per exercise that keeps the earlier
-`finished_at` and the later `opened_at`, so it can be retried safely.
+Every open and finish is one upsert per exercise that keeps the earlier `finished_at` and the
+later `opened_at`, so a write sent twice, or from two devices at once, ends in the same row. A
+write that waited in the browser's outbox carries the time it happened (up to 30 days back, never
+ahead of the server), so a late finish keeps its postmark date.
 
 Worked out on read, never stored: the plan (Pro while `pro_until` is ahead, trial for 14 days from
 `trial_started_at`, otherwise free), the trial end, exercise badges (`finished_at`), unit and
@@ -126,10 +130,21 @@ After launch, for teaching: `classes` (id, owner_id, name, join code, created_at
   checks that decide a pass.
 - The player loads the workbook into the engine, shows it in the grid and runs the checks on each
   edit. Hints use the engine's precedents.
-- Progress lives in browser storage until sign-in, then merges into the account.
-- The site's try-it exercise uses the same content, grid and engine with no account. The home
-  page preview is a short tour drawn on the same grid and engine.
+- The app needs an account. The site's Log in and Start for free go to the app's full-screen
+  auth pages, and every app page sits behind a sign-in gate that sends a signed-out visit to
+  `/sign-in?return=<the page>`. After sign-in the learner lands on that page if it's a safe path
+  inside the app, otherwise on the library. Signing out goes back to the site.
+- Progress lives on the account. The app holds it in memory for the session and sends every open
+  and finish to the API. A write that can't get there (offline, the API down, a session that
+  ended) waits in the account's outbox in browser storage and goes when that account next has a
+  session; another account signing in on the same browser drops it. Browser storage otherwise
+  keeps only per-browser choices: the last keyboard, the step strip, run bests and drill history.
+- The site's try-it exercise uses the same content, grid and engine with no account. Its Keep
+  going leads through sign-up to the same exercise in the app. The home page preview is a short
+  tour drawn on the same grid and engine.
 - Free covers the starter course and the first exercise of every unit. Pro exercises come from the
-  API only to Pro accounts, so they can't be read from the app bundle.
+  API only to Pro accounts, so they can't be read from the app bundle. A plan button on the site
+  goes to sign-up with the billing page as its return path (`/billing?start=trial`, or
+  `?start=checkout&interval=`), so the trial or Checkout follows once the account exists.
 - Neon Auth and Stripe have stand-ins (`CELLWISE_STAND_INS=1`), so the whole end-to-end suite,
   accounts and billing included, runs in CI with only Postgres as a service.

@@ -7,7 +7,7 @@ import {
     openHome,
     SheetGrid,
     STILL,
-    STORAGE,
+    LEGACY_PROGRESS,
     surface,
     test,
     tid,
@@ -203,7 +203,7 @@ surface("SITE-TRY", () => {
         await expect(tid(page, SITE.tryContinue)).toHaveCount(0);
         const keys = await page.evaluate(() => Object.keys(localStorage));
         expect(keys.filter((key) => key.startsWith("cellwise.progress"))).toEqual([]);
-        expect(keys).not.toContain(STORAGE.progress);
+        expect(keys).not.toContain(LEGACY_PROGRESS);
         await expect(tid(page, SITE.try).getByTestId(GRID.root)).toHaveCount(1);
     });
 });

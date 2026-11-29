@@ -1,4 +1,4 @@
-import { SHELL } from "../../src/contract/testids";
+import { AUTH } from "../../src/contract/testids";
 import { URLS } from "../../urls";
 import { expect, pending, test, tid } from "../../src/support";
 
@@ -13,6 +13,6 @@ test.describe("X-REACHABLE Site and app both answer", () => {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await page.goto(URLS.web);
         await expect(page).toHaveTitle(/Cellwise/);
-        await expect(tid(page, SHELL.topbar)).toBeVisible();
+        await expect(tid(page, AUTH.root)).toBeVisible();
     });
 });

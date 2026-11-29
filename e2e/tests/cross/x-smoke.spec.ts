@@ -1,5 +1,5 @@
 import {
-    ACCOUNT,
+    AUTH,
     ATTR,
     DONE,
     EXTABLE,
@@ -67,10 +67,10 @@ surface("X-SMOKE", () => {
         const password = env["CELLWISE_SMOKE_PASSWORD"];
         test.skip(!email || !password, "No smoke test account configured");
         await page.goto(new URL(APP_ROUTES.signIn, URLS.web).href);
-        const form = tid(page, ACCOUNT.signIn);
-        await tid(form, ACCOUNT.email).fill(email ?? "");
-        await tid(form, ACCOUNT.password).fill(password ?? "");
-        await tid(form, ACCOUNT.submit).click();
+        const form = tid(page, AUTH.form);
+        await tid(form, AUTH.email).fill(email ?? "");
+        await tid(form, AUTH.password).fill(password ?? "");
+        await tid(form, AUTH.submit).click();
         await expect(shellScreen(page)).toHaveAttribute(ATTR.screen, "library");
         await expect(tid(page, SHELL.syncStatus)).toBeVisible();
         await expect(tid(page, SHELL.badgeCount)).toHaveText(/^[1-9]\d* badges?$/);

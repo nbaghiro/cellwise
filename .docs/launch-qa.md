@@ -1,6 +1,6 @@
 # Launch QA
 
-The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Built so far: the sheet (grid and formula engine), every launch exercise format, the content checker and the Formulas unit; the learner app's screens on browser progress (library, courses, units, the exercise page, the completion moment, badges, reference, profile and settings); accounts, sync and the API against stand-ins for Neon Auth; billing against a Stripe stand-in; and the marketing site. Still to build: the other 14 launch units (M5), the app loading from the API with its loading and API-down states, and production (M8). Journeys that need the launch catalogue wait on CONTENT-CATALOG, so several screens that are built still read Manual until M5 lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
+The launch QA plan for Cellwise: a pass across every product surface of the learner app, the marketing site and the API, as 9 areas and 31 tickets. Cellwise is early. Built so far: the sheet (grid and formula engine), every launch exercise format, the content checker and the Formulas unit; the learner app's screens (library, courses, units, the exercise page, the completion moment, badges, reference, profile and settings) behind a sign-in gate; the full-screen auth pages; accounts, sync and the API against stand-ins for Neon Auth; billing against a Stripe stand-in; and the marketing site. Still to build: the other 14 launch units (M5), the app loading from the API with its loading and API-down states, and production (M8). Journeys that need the launch catalogue wait on CONTENT-CATALOG, so several screens that are built still read Manual until M5 lands. Each ticket is one outcome a person can rely on, and it passes when its QA steps pass locally and on production. Each lists the tests that prove it, the tests still to write and what only a person can check.
 
 This file is the ticket plan. The facts behind it are in `build-plan.md` (milestones; it wins over `implementation-plan.md`), `simplified.md` (the product rules: everything open, badges the only reward), `e2e-surfaces.md` (every surface id and journey, which this plan follows), `catalog-review.md` (the launch catalogue) and `engine-spike.md`. Where this file and one of those disagree about how something works, that document wins and this file is corrected.
 
@@ -16,7 +16,7 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 - **A failure stays on its ticket.** Record what failed on the ticket and move it back to In progress. Only open a separate issue for a bug that blocks other tickets.
 - **An area is done when its tickets are Done and its walk passes.** Each area opens with its outcome and a walk: one pass through the area as a real learner would use it. Run it once its tickets are Done, then mark the Linear project Completed. A failure goes back on the ticket that covers it.
 - **This file comes first.** Change a ticket's text here, then copy it to the Linear description so the two match word for word. Status lives only in Linear (and Not doing for anything dropped).
-- **Dependencies are rare.** `pnpm db:seed` adds one demo account (handle `demo`) with a few completions, and every exercise is open without an account, so most tickets start from a fresh browser. A ticket depends on another only when it needs something that ticket's flow creates, such as a signed-in account or a Pro plan.
+- **Dependencies are rare.** `pnpm db:seed` adds one demo account (handle `demo`) with a few completions. The app needs an account, so most tickets start by signing up a throwaway account in a fresh browser (locally the auth stand-in accepts any email and the code `000000`). A ticket depends on another only when it needs something that ticket's flow creates, such as a signed-in account or a Pro plan.
 - **Done stays done through automation.** CI runs `pnpm check` (format, suppressions, boundaries, ports, journeys, lint, types and the unit tests) and `pnpm e2e` (Playwright on Chromium, WebKit, Firefox, an iPad Mini and a Pixel 7, against dev servers and production builds) on every push to `main` and every pull request, and the pre-commit hook runs `pnpm check`. A change that breaks a Done ticket fails CI before it merges. Retest a Done ticket by hand only when a change touches its By hand only steps.
 - **Journeys wait for their surface.** Every journey in `e2e-surfaces.md` already has a test, but a test stays `fixme` until its surface is marked `live` in `e2e/src/surfaces.ts`, which the milestone that builds it does in the same commit. `CELLWISE_E2E_FORCE=<surface id> pnpm e2e` runs pending tests early. The account and billing journeys are written against stand-ins for Neon Auth and Stripe (`CELLWISE_STAND_INS=1`), which M6 and M7 build with the API.
 - **Every ticket uses one layout:** Covers, Before you start, Where to test (one line each for local and production), QA steps (each with its expected result), Done when, By hand only (when needed), Automated by, To automate and Depends on. Each carries an Automation label, in the table below and in Linear, that follows from those lists: Automated when its tests cover every step and it has no By hand only or To automate lines, Partly automated when it has a test that runs today and still has one of those lines, and Manual when it has none that runs yet. A journey marked (pending) is written but waits on its surface, so it doesn't count toward the label until that surface is live.
@@ -25,9 +25,9 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 
 | Area                          | Ticket                                                                   | Linear | Automation       |
 | ----------------------------- | ------------------------------------------------------------------------ | ------ | ---------------- |
-| 1. Get started and accounts   | Starting without an account: progress in this browser                    | TBD    | Partly automated |
+| 1. Get started and accounts   | From the site to the app: the auth pages and the sign-in gate            | TBD    | Partly automated |
 | 1. Get started and accounts   | Sign-in with email or Google, and signing out                            | TBD    | Partly automated |
-| 1. Get started and accounts   | Keeping progress on sign-in and across devices                           | TBD    | Partly automated |
+| 1. Get started and accounts   | Progress on the account, across devices and offline                      | TBD    | Partly automated |
 | 1. Get started and accounts   | Settings, the public profile and deleting an account                     | TBD    | Partly automated |
 | 2. Library, courses and units | The app shell: top bar, rail, routes and not found                       | TBD    | Partly automated |
 | 2. Library, courses and units | Library home, Continue and search                                        | TBD    | Manual           |
@@ -61,61 +61,66 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 
 ## 1. Get started and accounts
 
-A new learner opens any exercise without an account, keeps what they earn in the browser, signs in with email or Google when they want it saved, and finds every badge still there on another device.
+A new learner goes from the marketing site to a full-screen auth page, creates an account with email or Google, and lands in the library. Every app page needs that account; progress and badges are kept on it and show on every device.
 
-**Walk:** In a fresh browser, finish two exercises without signing in, then sign up with an email you can read and check both badges moved into the account. Sign in on a second browser, finish a third exercise there and see it on the first. Turn the public profile on, open its link signed out, then delete the account.
+**Walk:** On the site, press Start for free, check the sign-up page belongs with the site, use Back to the site, then come back and create an account with an email you can read. Finish two exercises, sign in on a second browser and see both badges there. Open an exercise link signed out and check sign-in brings you back to it. Turn the public profile on, open its link signed out, then delete the account.
 
-### Starting without an account: progress in this browser
+### From the site to the app: the auth pages and the sign-in gate
 
-**Covers:** Progress saved in the browser under `cellwise.progress.v1`, `cellwise.settings.v1`, `cellwise.ui.v1`, `cellwise.runs.v1` and `cellwise.drill.v1`; malformed and newer-version values; blocked or full storage and its one-line notice; two tabs at once (APP-PROGRESS)
-**Before you start:** A fresh browser profile, plus a private window for the blocked-storage step
+**Covers:** The full-screen auth pages (`/sign-in`, `/sign-up` with its code step, `/forgot-password` with its reset step, `/auth/google`), their design against the site, inline errors, keyboard and screen-reader use, the phone layout and Back to the site; the gate on every app page with its return path and the safe-return check; a signed-in visit to an auth page; the site's Log in, Start for free, plan buttons and the try-it's Keep going (AUTH-PAGES, ACCT-GATE, X-SITE-TO-APP, X-TRY-TO-APP)
+**Before you start:** A fresh browser profile, a phone or the browser's phone emulation, and VoiceOver or NVDA
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open the app at http://localhost:8142 and read storage in the browser's developer tools.
-- **Production:** Not deployed yet. Once it is, the production app in a fresh browser.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev` with `CELLWISE_STAND_INS=1`. Open the site at http://localhost:8144 and the app at http://localhost:8142.
+- **Production:** Not deployed yet. Once it is, the production site and app in a fresh browser.
 
-**Not built yet:** nothing in this ticket. Signed out counts as Free, so try it on a free exercise such as Order of operations; the keys, their shapes and the rules for bad values are set out in `e2e-surfaces.md` under "Signed-out progress, personas and keyboard".
+**Not built yet:** nothing in this ticket. Screenshots of every auth page at 1440 by 900 and 390 by 844 are in `.docs/screens/auth/`.
 
 **QA steps**
 
-1. Open an exercise, close it and reload.
-   **Expect:** it's listed as started in `cellwise.progress.v1` and shows in Continue on the library.
-2. Finish an exercise, then reload.
-   **Expect:** the badge and its postmark date are still there, and the badge count in the top bar agrees.
-3. Finish the same exercise again.
-   **Expect:** `finishedAt` keeps the first date and no second badge appears.
-4. Put malformed JSON in `cellwise.progress.v1` and in `cellwise.settings.v1`, then reload.
-   **Expect:** the app opens as fresh with the default keyboard, keeps working and replaces each bad value on the next save.
-5. Set `cellwise.progress.v1` to `{ "version": 2 }` and finish an exercise.
-   **Expect:** the app runs as fresh, shows the not-saved notice and leaves the stored value as it was.
-6. In a private window with site data blocked, finish an exercise.
-   **Expect:** the badge shows for the session, a one-line notice says progress won't be saved in this browser, and nothing throws.
-7. Open the app in two tabs and finish a different exercise in each.
-   **Expect:** each tab's badge count follows the other, and after a reload both completions are stored.
-8. Collapse the step strip, finish a task run and play a drill.
-   **Expect:** `cellwise.ui.v1`, `cellwise.runs.v1` and `cellwise.drill.v1` hold the shapes the docs give.
+1. On the site, press Log in, then Start for free, then the Free and Pro plan buttons.
+   **Expect:** Log in opens `/sign-in`; Start for free and Free open `/sign-up`; Pro opens `/sign-up` with a note that the trial starts once you're signed in.
+2. Look at each auth page on a computer and on a phone, next to the site's home page.
+   **Expect:** no app top bar or rail; on a computer the site's green band with its faint gridlines fills the left half with the mark, one line about the product and a cell selection, and the form sits on paper on the right; on a phone the band is a short header above the form, with no sideways scroll.
+3. Press the logo, then come back and press Back to the site.
+   **Expect:** both open the site's home page.
+4. Submit each form empty, then with an email like `ada@` and a five-character password.
+   **Expect:** a specific message under each field that needs one, focus on the first, nothing sent; the password message gives the minimum length.
+5. Use the sign-in page with only the keyboard, and again with a screen reader.
+   **Expect:** focus moves logo, Back to the site, Continue with Google, email, Forgot your password?, password, Show, Sign in, Create an account, always visible; each field reads its label, and an error is read with its field.
+6. Signed out, open an exercise link, then sign in.
+   **Expect:** the link opens sign-in with the exercise as the return path, and sign-in brings you back to the exercise.
+7. Open `/sign-in?return=https://example.com` and sign in.
+   **Expect:** the library, never another site.
+8. Signed in, open `/sign-in` and `/sign-up`.
+   **Expect:** the library.
+9. Solve the site's try-it exercise without an account, press Keep going and create an account.
+   **Expect:** the try-it plays signed out; afterwards the same exercise opens in the app.
 
-**Done when:** A learner who never signs in keeps every badge they earn in that browser, and bad, newer or blocked storage never breaks the app or loses a completion.
+**Done when:** Every way into the app goes through an auth page that clearly belongs with the site, every app page needs an account, and nobody lands anywhere but a page inside the app after signing in.
 
 **By hand only**
 
-- Real Safari private browsing and a browser with site data cleared mid-session, which the stand-in `blockStorage()` only imitates.
+- Judging the auth pages beside the site's home page, on a real phone as well as in emulation.
+- VoiceOver on iOS and NVDA on Windows, which axe and the keyboard journey only approximate.
 
 **Automated by**
 
-- `e2e: web/app-progress.spec.ts › APP-PROGRESS-01 to APP-PROGRESS-13`
-- `unit: apps/web/src/state/state.test.ts`
+- `e2e: web/auth-pages.spec.ts › AUTH-PAGES-01 to AUTH-PAGES-15`
+- `e2e: web/acct-gate.spec.ts › ACCT-GATE-01 to ACCT-GATE-09`
+- `e2e: cross/x-site-to-app.spec.ts › X-SITE-TO-APP-01 to X-SITE-TO-APP-04`
+- `e2e: cross/x-try-to-app.spec.ts › X-TRY-TO-APP-01`
 
 **To automate**
 
-- Nothing.
+- Visual baselines for the auth pages, approved against the site's home page once CI makes them.
 
-**Depends on:** The exercise page: steps, live checks and starting over
+**Depends on:** Nothing
 
 ### Sign-in with email or Google, and signing out
 
-**Covers:** `/sign-in` (Continue with Google, email and password), the account menu's Sign in item and its header, email sign-up with a code, wrong codes and passwords, password reset, Google sign-in and cancelling it, returning to the page you started from, signing out in one or several tabs (ACCT-SIGNIN, ACCT-EMAIL, ACCT-GOOGLE, ACCT-SIGNOUT)
+**Covers:** Signing in on `/sign-in`, email sign-up with a code, wrong codes and passwords, password reset, Google sign-in and cancelling it, the account menu's header, signing out to the site in one or several tabs (ACCT-SIGNIN, ACCT-EMAIL, ACCT-GOOGLE, ACCT-SIGNOUT)
 **Before you start:** Two email addresses you can read, a Google account on one of them, and Chrome plus a second browser
 
 **Where to test**
@@ -123,30 +128,26 @@ A new learner opens any exercise without an account, keeps what they earn in the
 - **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`, with the Neon dev branch's auth settings in `.env` once M6 adds them. Open http://localhost:8142/sign-in. Open the app at `localhost`, not `127.0.0.1`, so cookies carry across.
 - **Production:** Not deployed yet. Once it is, the production app with throwaway accounts.
 
-**Not built yet:** the Neon Auth project and its code emails (M8). The screen, the auth routes and the Neon Auth adapter are built, and locally everything runs against the auth stand-in (`CELLWISE_STAND_INS=1`, code `000000`). The screen isn't designed; it follows the journeys.
+**Not built yet:** the Neon Auth project and its code emails (M8). The pages, the auth routes and the Neon Auth adapter are built, and locally everything runs against the auth stand-in (`CELLWISE_STAND_INS=1`, code `000000`).
 
 **QA steps**
 
-1. Signed out, open the account menu, then open `/sign-in`.
-   **Expect:** the menu has Sign in alongside Profile and settings; the screen offers Continue with Google and an email field, and a line says progress in this browser will be kept.
-2. Sign up with a new email and a password that's too short, then a valid one.
-   **Expect:** the short one gets an inline message with the minimum length; the valid one asks for the emailed code.
-3. Enter a wrong code, ask for a new one, then enter it.
-   **Expect:** the wrong code is refused with a plain message and an offer to resend; the right one signs you in and the account menu shows your initials.
-4. Sign out, then sign in with a wrong password and then the right one.
-   **Expect:** the wrong password gets the same message whether or not the account exists; the right one signs in.
-5. Sign up again with the email that already has an account.
-   **Expect:** you're sent to sign in for that email, without being told whether it exists.
-6. Use Forgot password with the emailed code and a new password.
+1. Create an account on `/sign-up` with a new email and a valid password.
+   **Expect:** the page asks for the emailed code.
+2. Enter a wrong code, send a new one, then enter it.
+   **Expect:** the wrong code is refused with a message under the code field and Send a new code; the right one opens the library and the account menu shows your initials.
+3. Sign out, then sign in with a wrong password and then the right one.
+   **Expect:** signing out opens the site; the wrong password gets the same message whether or not the account exists; the right one signs in.
+4. Create an account again with the email that already has one.
+   **Expect:** the sign-in page with that email filled in, without being told whether it exists.
+5. Use Forgot your password? with the emailed code and a new password.
    **Expect:** the new password signs in and the old one doesn't.
-7. Continue with Google and approve, then try again and cancel at Google, then use Google on the address that already has a password account.
-   **Expect:** approving signs in with the name from Google; cancelling returns to sign-in with "Google sign-in was cancelled."; the matching address opens the same account.
-8. Start sign-in from an exercise page.
-   **Expect:** you return to that exercise afterwards.
-9. Signed in, open `/sign-in` and the account menu.
-   **Expect:** `/sign-in` sends you to the library; the menu opens with your name and email.
-10. Sign in in two tabs and sign out in one.
-    **Expect:** the other tab shows signed out on its next request, the library shows browser progress rather than the account's, and `GET /api/v1/me` answers 401.
+6. Continue with Google and approve, then try again and cancel at Google, then use Google on the address that already has a password account.
+   **Expect:** approving passes through "Signing you in" to the library with the name from Google; cancelling returns to sign-in with "Google sign-in was cancelled."; the matching address opens the same account.
+7. Signed in, open the account menu.
+   **Expect:** it opens with your name and email, and ends with Sign out.
+8. Sign in in two tabs and sign out in one, then move to another page in the other.
+   **Expect:** the other tab goes to sign-in with that page as the return path, and `GET /api/v1/me` answers 401.
 
 **Done when:** A learner can sign up, confirm, sign in, reset and sign out with email or Google without a workaround, and the code emails come from the Cellwise domain.
 
@@ -159,69 +160,72 @@ A new learner opens any exercise without an account, keeps what they earn in the
 
 - `e2e: web/acct-signin.spec.ts › ACCT-SIGNIN-01 to ACCT-SIGNIN-05`
 - `e2e: web/acct-email.spec.ts › ACCT-EMAIL-01 to ACCT-EMAIL-07`
-- `e2e: web/acct-google.spec.ts › ACCT-GOOGLE-01 to ACCT-GOOGLE-03`
-- `e2e: web/acct-signout.spec.ts › ACCT-SIGNOUT-01 to ACCT-SIGNOUT-03` (pending: they finish a starter-course exercise, which waits on the launch catalogue)
+- `e2e: web/acct-google.spec.ts › ACCT-GOOGLE-01 to ACCT-GOOGLE-04`
+- `e2e: web/acct-signout.spec.ts › ACCT-SIGNOUT-01 to ACCT-SIGNOUT-03`
 
 **To automate**
 
-- Turning on ACCT-SIGNOUT once Grid basics has exercises.
+- Nothing.
 
-**Depends on:** Nothing
+**Depends on:** From the site to the app: the auth pages and the sign-in gate
 
-### Keeping progress on sign-in and across devices
+### Progress on the account, across devices and offline
 
-**Covers:** Merging browser progress into the account on first sign-in, the merge notice, keeping the earlier postmark date, the keyboard setting carried over, retrying a failed merge; sync between two browsers; the sync status in the top bar; expired sessions, going offline and the API going down while signed in (ACCT-MERGE, ACCT-SYNC, ACCT-SESSION, `POST /api/v1/progress/merge`)
-**Before you start:** An account from "Sign-in with email or Google, and signing out"; two browsers; a browser with some badges earned signed out
+**Covers:** Progress kept on the account (APP-PROGRESS): opens, finishes and the first postmark date, an older build's browser progress being ignored, blocked or full storage, the browser-only keys (`cellwise.outbox.v1`, `cellwise.settings.v1`, `cellwise.ui.v1`, `cellwise.runs.v1`, `cellwise.drill.v1`); sync between two browsers and the sync status; the outbox when offline, with the API down or after a session ends mid-exercise (ACCT-SYNC, ACCT-SESSION, ACCT-GATE-06, API-PROGRESS-06)
+**Before you start:** A throwaway account from "Sign-in with email or Google, and signing out"; two browsers; a private window for the blocked-storage step
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142 in two browsers. `pnpm db:studio` shows the `exercise_completions` rows.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142 in two browsers. `pnpm db:studio` shows the `progress` rows.
 - **Production:** Not deployed yet. Once it is, the production app with a throwaway account on two devices.
 
-**Not built yet:** nothing in this ticket. The merge, sync, sync status and offline outbox are built against the stand-ins. The Neon Auth adapter caches a session for 30 seconds, so on production a name change can take that long to show on another device.
+**Not built yet:** nothing in this ticket. The Neon Auth adapter caches a session for 30 seconds, so on production a name change can take that long to show on another device.
 
 **QA steps**
 
-1. Earn a few badges signed out, then sign up.
-   **Expect:** every local badge and start is in the new account, and a notice says how many badges were kept.
-2. With badges A and B on the account and B (later date) and C in the browser, sign in.
-   **Expect:** the account has A, B and C, and B keeps the earlier postmark date.
-3. Sign out and sign in again.
-   **Expect:** no duplicates; the browser's progress is cleared or marked merged, so a later sign-out starts fresh.
-4. Make the merge request fail (stop the API during sign-in), then load again.
-   **Expect:** local progress isn't cleared, and the merge happens on the next load.
-5. Set the keyboard to Windows while signed out, then sign in to an account with no setting.
-   **Expect:** the account takes Windows.
-6. Signed in on two browsers, finish an exercise in one, start another, and change the name.
+1. Open an exercise, close it and reload; then finish one and reload; then finish it again.
+   **Expect:** the opened one shows in Continue; the finished one keeps its badge and postmark date; finishing again keeps the first date and adds no badge.
+2. Put an older build's `cellwise.progress.v1` with finishes in the browser and reload.
+   **Expect:** nothing reads it: the library and badge count show only the account's progress.
+3. In a private window with site data blocked, sign in and finish an exercise.
+   **Expect:** everything works, the badge reaches the account, and no notice about browser storage appears.
+4. Signed in on two browsers, finish an exercise in one, start another, and change the name.
    **Expect:** the other browser shows the badge and the started exercise on focus or reload, and picks up the name on reload.
-7. Finish the same exercise in both browsers at once.
+5. Finish the same exercise in both browsers at once.
    **Expect:** one badge, with the earlier date.
-8. Watch the sync status while finishing an exercise, then with the API stopped.
-   **Expect:** saving, then saved; with the API down it says progress is saved here and will sync, and the app keeps working on cached data.
-9. Let the session expire, then finish an exercise.
-   **Expect:** the completion is kept locally, a prompt asks you to sign in again, and it syncs afterwards.
-10. Go offline, finish an exercise, then go back online.
-    **Expect:** the badge shows at once and syncs when the connection returns.
+6. Watch the sync status while finishing an exercise, then with the API stopped.
+   **Expect:** saving, then saved; with the API down it says progress is saved here and will sync, and the app keeps working on what it has.
+7. Open a Pro exercise, let the session expire, then finish it.
+   **Expect:** the finish waits in `cellwise.outbox.v1` under the account, the page goes to sign-in with a note that the session ended, and signing in returns to the exercise with the badge dated when you finished.
+8. Go offline, finish an exercise, then go back online.
+   **Expect:** the badge shows at once and syncs when the connection returns.
+9. Let account A's finish wait in the outbox, then sign in as account B on the same browser.
+   **Expect:** B's account gets none of it, and the browser drops it.
 
-**Done when:** No badge earned in a browser is lost by signing in, and a learner sees the same badges on every device they use.
+**Done when:** A learner sees the same badges on every device, and nothing they finish is lost to a dropped connection or an ended session.
+
+**By hand only**
+
+- Real Safari private browsing and a browser with site data cleared mid-session, which the stand-in `blockStorage()` only imitates.
 
 **Automated by**
 
-- `e2e: web/acct-merge.spec.ts › ACCT-MERGE-01 to ACCT-MERGE-07` (pending: the personas they seed need the launch catalogue)
+- `e2e: web/app-progress.spec.ts › APP-PROGRESS-01 to APP-PROGRESS-13`
 - `e2e: web/acct-sync.spec.ts › ACCT-SYNC-01 to ACCT-SYNC-05`
 - `e2e: web/acct-session.spec.ts › ACCT-SESSION-01 to ACCT-SESSION-03`
+- `e2e: web/acct-gate.spec.ts › ACCT-GATE-06`
 - `e2e: api/api-progress.spec.ts › API-PROGRESS-06`
-- `unit: apps/web/src/account/account-sync.test.ts`
+- `unit: apps/web/src/account/account-sync.test.ts`, `unit: apps/web/src/state/state.test.ts`
 
 **To automate**
 
-- Turning on ACCT-MERGE once the launch units have exercises.
+- Nothing.
 
-**Depends on:** Starting without an account: progress in this browser, Sign-in with email or Google, and signing out
+**Depends on:** Sign-in with email or Google, and signing out
 
 ### Settings, the public profile and deleting an account
 
-**Covers:** The settings section on `/profile` (name, keyboard, weekly email, public profile, plan row, Sign out and Delete account), toasts, saving to the browser or the account; the public profile at `/u/:handle` and what it hides; deleting an account and its data (APP-SETTINGS, ACCT-PUBLIC, ACCT-DELETE, `GET`, `PATCH` and `DELETE /api/v1/me`)
+**Covers:** The settings section on `/profile` (name, keyboard, weekly email, public profile, plan row, Sign out and Delete account), toasts, saving to the account; the public profile at `/u/:handle` and what it hides; deleting an account and its data (APP-SETTINGS, ACCT-PUBLIC, ACCT-DELETE, `GET`, `PATCH` and `DELETE /api/v1/me`)
 **Before you start:** A throwaway account with a handle and a few badges; a second browser that isn't signed in
 
 **Where to test**
@@ -236,17 +240,17 @@ A new learner opens any exercise without an account, keeps what they earn in the
 1. Change the name and leave the field, then clear it and leave it again.
    **Expect:** "Name saved." and the profile heading updates; clearing keeps the previous name.
 2. Toggle Weekly email and Public profile, and change the keyboard to Windows; reload after each.
-   **Expect:** each switch flips with "Saved.", and each change survives the reload (in the browser signed out, on the account signed in).
-3. Signed out, try to turn on Public profile.
-   **Expect:** the switch explains it needs an account.
-4. Signed in with Public profile on, copy the link from the profile and open it signed out.
+   **Expect:** each switch flips with "Saved.", and each change survives the reload on the account.
+3. Turn on Public profile.
+   **Expect:** it asks for a handle for the link.
+4. With Public profile on, copy the link from the profile and open it signed out.
    **Expect:** `/u/<handle>` shows the name and badges, with no email, answers or settings.
 5. Turn Public profile off and open the link again, then open an unknown handle.
    **Expect:** both show the not-found screen.
 6. Read the plan row, then try to change the handle to one that's taken.
    **Expect:** the row shows Free, Trial with days left, or Pro; the taken handle is refused.
 7. Press Delete account and cancel, then press it again and type the confirm phrase.
-   **Expect:** cancelling changes nothing; confirming signs you out, `GET /api/v1/me` answers 401, and signing up again with the same email gives a new, empty account.
+   **Expect:** cancelling changes nothing; confirming signs you out and opens the site, `GET /api/v1/me` answers 401, and signing up again with the same email gives a new, empty account.
 8. With plans on, delete an account that has a Pro subscription.
    **Expect:** the subscription is cancelled before the account goes.
 
@@ -1021,8 +1025,8 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
    **Expect:** up to eight recent badges with title and when, each opening its exercise; rows show `k/t` with earned ones in colour; each opens its course or unit.
 3. Use the wall's All, Earned and Not yet, then Not yet with every badge earned; click a wall badge.
    **Expect:** grouped by unit, units with nothing to show left out; with everything earned the wall says so; the badge opens its exercise.
-4. Open `/profile` signed out, fresh and with badges.
-   **Expect:** initials, the name ("You" until set) and the three counts; Pinned shows up to six (completed courses, then units, then recent badges), or a line pointing to the library when fresh; By unit and up to eight recent badges.
+4. Open `/profile` on a fresh account and on one with badges.
+   **Expect:** initials, the account's name and the three counts; Pinned shows up to six (completed courses, then units, then recent badges), or a line pointing to the library when fresh; By unit and up to eight recent badges.
 5. Signed in, read the profile header.
    **Expect:** "@handle. Joined <date>."
 6. With a unit complete, add an exercise to it in content and reload.
@@ -1055,7 +1059,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 ### Free and Pro: what's open and what's labelled
 
 **Covers:** The free tier (the Excel starter course and the first exercise of every unit), locks with a Pro label, the upgrade dialog, a locked exercise opened directly (task and sheet read-only), signed out treated as Free, counts and course badges on Free, the reference fully open, and the API refusing Pro exercises (BILL-GATE, API-CONTENT-04)
-**Before you start:** A Free account, a Pro account and a signed-out browser
+**Before you start:** A Free account and a Pro account
 
 **Where to test**
 
@@ -1076,8 +1080,8 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
    **Expect:** 403 `{ "error": "plan_required" }`.
 5. Read the library, unit cards and a course that has Pro exercises.
    **Expect:** counts still include every exercise; the course badge shows as reachable with Pro, never as earned.
-6. Signed out, then on Pro, look through the library.
-   **Expect:** signed out matches Free; Pro has no locks anywhere.
+6. On a new account, then on Pro, look through the library.
+   **Expect:** the new account matches Free; Pro has no locks anywhere.
 7. On Free, open the function reference.
    **Expect:** fully open.
 
@@ -1112,8 +1116,8 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
    **Expect:** the trial starts, the banner and settings say 14 days left, and Pro exercises open.
 2. Move the clock on 13 days, then let the trial end without paying.
    **Expect:** "1 day left", then back to Free with every badge kept.
-3. Look for the trial again on the same account, and press Try Pro while signed out.
-   **Expect:** it isn't offered again; signed out asks you to sign in first.
+3. Look for the trial again on the same account, then open `/billing?start=trial` signed out.
+   **Expect:** it isn't offered again; signed out goes to sign-in first, and the trial starts once a new account is signed in.
 4. Upgrade, choose yearly and continue, then complete Checkout.
    **Expect:** Checkout shows the yearly price; you land on `/billing` with a success message, and once the webhook arrives the plan shows Pro and Pro exercises open.
 5. Return to the app before the webhook arrives, then cancel Checkout on another try.
@@ -1281,17 +1285,17 @@ A visitor understands what Cellwise is from the home page, tries a real exercise
    **Expect:** the try-it starts fresh and the app's progress is untouched.
 5. Solve it by keyboard only, then on a phone with the on-screen keyboard.
    **Expect:** both work.
-6. Press Keep going.
-   **Expect:** the app opens the same Formulas exercise, which can be finished there to earn the badge.
+6. Press Keep going and create an account.
+   **Expect:** `/sign-up` with the exercise as its return path; once the account exists the same Formulas exercise opens, read-only with the upgrade link on Free.
 7. Press Start for free in the nav and closing band, Log in, a footer course link and a unit page's exercise link.
-   **Expect:** the app's library, sign-in, that course's page and that exercise.
+   **Expect:** the app's sign-up, sign-in, then sign-in with that course or exercise as the return path (or the page itself when signed in).
 
 **Done when:** A visitor can solve a real exercise on the home page and carry on in the app, and every site link lands on the screen it names.
 
 **Automated by**
 
 - `e2e: site/site-try.spec.ts › SITE-TRY-01 to SITE-TRY-11` (pending)
-- `e2e: cross/x-try-to-app.spec.ts › X-TRY-TO-APP-01` (pending: Keep going opens Lock it with $, a five-step Pro exercise, so a signed-out visitor can't finish it; it needs a free one-step Formulas exercise that matches the try-it)
+- `e2e: cross/x-try-to-app.spec.ts › X-TRY-TO-APP-01`
 - `e2e: cross/x-site-to-app.spec.ts › X-SITE-TO-APP-01 to X-SITE-TO-APP-04`
 
 **To automate**
@@ -1496,8 +1500,8 @@ The surfaces around the product: the API and how the app behaves when it's slow 
    **Expect:** 201; then 201, 422 `{ "error": "check_failed" }` and 400.
 8. Stop the API while it's serving a request.
    **Expect:** it finishes in-flight work, closes in order and exits 0, or exits 1 if a step fails or takes too long.
-9. In the app, delay the catalogue by 2 seconds, then block every `/api` request signed out and signed in, then allow them and press Try again, then block one exercise.
-   **Expect:** the shell shows at once with placeholders and no jump when data arrives; signed out says the library couldn't be loaded with Try again while local progress still shows; signed in shows cached data if there is any; Try again loads without a page reload; the exercise says it couldn't be loaded and links to its unit.
+9. In the app, delay the catalogue by 2 seconds, then block every `/api` request before the session check and again once it has answered, then allow them and press Try again, then block one exercise.
+   **Expect:** the shell shows at once with placeholders and no jump when data arrives; blocked before the session check, the gate says Cellwise can't be reached with Try again; blocked after, the app keeps the progress it last had; Try again loads without a page reload; the exercise says it couldn't be loaded and links to its unit.
 
 **Done when:** The API answers every request with a documented shape, refuses what it should, and the app tells the learner plainly when it can't reach the API without losing their progress.
 

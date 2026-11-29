@@ -1,16 +1,17 @@
 import type { Page } from "@playwright/test";
-import { ACCOUNT, ATTR, LIBRARY, PLAYER, SHELL } from "../../src/contract/testids";
+import { ATTR, LIBRARY, PLAYER, SHELL } from "../../src/contract/testids";
 import {
+    accountWithPassword,
     API_ROUTES,
     APP_ROUTES,
     complete,
     fetchBadges,
     blockApi,
     expect,
+    expectAuthPage,
     expectBadgeCount,
     IDS,
     item,
-    localProgress,
     playLockIt,
     railTab,
     signIn,
@@ -36,40 +37,38 @@ async function outbox(page: Page): Promise<{ account: string; done: Record<strin
 }
 
 surface("ACCT-SESSION", () => {
-    test.describe("an expired session", () => {
-        // The completion after the session ends is refused with a 401 on purpose.
+    test.use({ account: null });
+
+    test.describe("another account after an expiry", () => {
+        // The completion is refused at the network on purpose, so it waits in this browser.
         test.use({
-            allowedErrors: [/status of 401 \([^)]*\) \S+\/api\/v1\/progress\/completions/],
+            allowedErrors: [
+                /(net::ERR_(CONNECTION_REFUSED|FAILED)|Could not connect to the server|WebKit encountered an internal error) \S+\/api\/v1\/progress\/completions/,
+            ],
         });
 
-        test("ACCT-SESSION-01 an expired session keeps the completion and syncs after sign-in", async ({
+        test("ACCT-SESSION-01 another account never gets the first account's waiting finish", async ({
             page,
+            playwright,
         }) => {
-            const user = await signIn(page, test.info(), { plan: "pro", password });
-            // The body arrives while signed in; the session ends mid-exercise.
+            const first = await signIn(page, test.info(), { plan: "pro", tag: "a" });
+            await page.route(`**${API_ROUTES.completions}`, (route) =>
+                route.abort("connectionrefused"),
+            );
             await page.goto(APP_ROUTES.exercise(IDS.pro));
-            await expect(tid(page, PLAYER.stage)).toBeVisible();
+            await playLockIt(page);
+            await expect.poll(async () => (await outbox(page)).account).toBe(first.id);
+            await page.unroute(`**${API_ROUTES.completions}`);
             expect((await page.request.post(TEST_ROUTES.expire)).status()).toBe(200);
 
-            await playLockIt(page);
-            const prompt = tid(page, SHELL.toast);
-            await expect(prompt).toContainText(/sign in again/i);
-            await expect
-                .poll(async () => await outbox(page))
-                .toMatchObject({
-                    account: user.id,
-                    done: { [IDS.pro]: expect.anything() as unknown },
-                });
-            expect(Object.keys((await localProgress(page))?.done ?? {})).toEqual([]);
-
-            await prompt.getByRole("link", { name: /Sign in/ }).click();
-            await signInInForm(page, testEmail(test.info()), password);
-            // The form leaves once the session is back, so the request below carries its cookie.
-            await expect(tid(page, ACCOUNT.signIn)).toHaveCount(0);
-            await expect
-                .poll(async () => (await fetchBadges(page.request)).exercises.map((b) => b.id))
-                .toEqual([IDS.pro]);
-            await expectBadgeCount(page, 1);
+            await accountWithPassword(playwright, test.info(), testEmail(test.info(), "b"));
+            await page.goto(APP_ROUTES.library);
+            await expectAuthPage(page, "sign-in");
+            await signInInForm(page, testEmail(test.info(), "b"), password);
+            await expect(tid(page, SHELL.screen)).toHaveAttribute("data-screen", "library");
+            await expectBadgeCount(page, 0);
+            expect((await fetchBadges(page.request)).exercises).toEqual([]);
+            await expect.poll(async () => (await outbox(page)).done).toEqual({});
         });
     });
 

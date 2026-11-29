@@ -6,14 +6,14 @@ import {
     fromRecords,
     mergeProgress,
     parseProgress,
-    toRecords,
     withFinish,
     withOpen,
 } from "./progress-model";
 import type { Progress } from "./progress-model";
-import { persisted, STORAGE } from "./storage";
+import { persisted } from "./storage";
 import type { KeyValue } from "./storage";
 
+const KEY = "cellwise.test.v1";
 const T1 = "2026-11-03T10:00:00.000Z";
 const T2 = "2026-11-20T10:00:00.000Z";
 
@@ -57,24 +57,28 @@ describe("progress records", () => {
         expect(parseProgress({ started: [], done: {} })).toBeNull();
     });
 
-    it("round-trips through the API's list", () => {
+    it("reads the API's list into opens and finishes", () => {
         const p: Progress = { started: { "x/y": T2 }, done: { "a/b": { finishedAt: T1 } } };
-        expect(fromRecords(toRecords(p))).toEqual(p);
+        expect(
+            fromRecords([
+                { exerciseId: "x/y", openedAt: T2, finishedAt: null },
+                { exerciseId: "a/b", openedAt: T2, finishedAt: T1 },
+            ]),
+        ).toEqual(p);
     });
 });
 
 describe("persisted records", () => {
-    const make = (mem: Memory) =>
-        persisted(STORAGE.progress, emptyProgress, parseProgress, () => mem);
+    const make = (mem: Memory) => persisted(KEY, emptyProgress, parseProgress, () => mem);
 
     it("treats malformed values as empty and replaces them on save", () => {
         const mem = new Memory();
-        mem.map.set(STORAGE.progress, "{not json");
+        mem.map.set(KEY, "{not json");
         const store = make(mem);
         expect(store.load()).toEqual({ value: emptyProgress(), writable: true });
         const r = store.update((p) => withOpen(p, "a/b", T1), emptyProgress());
         expect(r.saved).toBe(true);
-        expect(JSON.parse(mem.map.get(STORAGE.progress) ?? "")).toEqual({
+        expect(JSON.parse(mem.map.get(KEY) ?? "")).toEqual({
             version: 1,
             started: { "a/b": T1 },
             done: {},
@@ -84,12 +88,12 @@ describe("persisted records", () => {
     it("leaves a newer version untouched", () => {
         const mem = new Memory();
         const newer = JSON.stringify({ version: 2, things: {} });
-        mem.map.set(STORAGE.progress, newer);
+        mem.map.set(KEY, newer);
         const store = make(mem);
         expect(store.load().writable).toBe(false);
         const r = store.update((p) => withFinish(p, "a/b", T1), emptyProgress());
         expect(r).toMatchObject({ saved: false, value: { done: { "a/b": { finishedAt: T1 } } } });
-        expect(mem.map.get(STORAGE.progress)).toBe(newer);
+        expect(mem.map.get(KEY)).toBe(newer);
     });
 
     it("merges into what another tab stored", () => {
@@ -97,7 +101,7 @@ describe("persisted records", () => {
         const store = make(mem);
         store.update((p) => withOpen(p, "a/b", T1), emptyProgress());
         mem.map.set(
-            STORAGE.progress,
+            KEY,
             JSON.stringify({ version: 1, started: {}, done: { "c/d": { finishedAt: T1 } } }),
         );
         store.update((p) => withFinish(p, "a/b", T2), emptyProgress());
@@ -113,7 +117,7 @@ describe("persisted records", () => {
     });
 
     it("runs on memory when storage is blocked", () => {
-        const store = persisted(STORAGE.progress, emptyProgress, parseProgress, () => null);
+        const store = persisted(KEY, emptyProgress, parseProgress, () => null);
         expect(store.load().writable).toBe(false);
         const memory = withOpen(emptyProgress(), "x/y", T1);
         const r = store.update((p) => withFinish(p, "a/b", T2), memory);

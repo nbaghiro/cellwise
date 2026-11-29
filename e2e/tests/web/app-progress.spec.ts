@@ -16,11 +16,9 @@ import {
     badgeDate,
     badgeLabel,
     chord,
-    completion,
     DATE_LOCALE,
     done,
     doneWith,
-    emptyProgress,
     expect,
     FIXED_NOW,
     item,
@@ -28,28 +26,32 @@ import {
     LOCK,
     openExercise,
     pending,
+    proWhenGated,
     playExercise,
-    readProgress,
+    learnerProgress,
+    LEGACY_PROGRESS,
+    complete,
     readRaw,
     seedRaw,
+    API_ROUTES,
     SheetGrid,
     STORAGE,
     surface,
     test,
     tid,
-    osOf,
 } from "../../src/support";
-import type { LocalProgress, Os, ShortcutId } from "../../src/support";
+import type { Os, ShortcutId } from "../../src/support";
 import type { Page } from "@playwright/test";
 
-// Ids from .docs/e2e-surfaces.md, APP-PROGRESS, and "Signed-out progress" for the storage shapes.
-// Reference: app/demo.js DEMO.save and the SP.complete wrapper.
+// Ids from .docs/e2e-surfaces.md, APP-PROGRESS, and "Accounts, personas and browser storage" for
+// the storage shapes. Reference: app/demo.js DEMO.save and the SP.complete wrapper. Progress is the
+// account's, which these journeys read through the API.
 
 const OS: Os = "win";
-const NOTICE = /won.t be saved in this browser/i;
+const NOTICE = /saved in this browser/i;
 
-// Signed out counts as Free, so these journeys play the first exercise of Formulas, which is free
-// and has a scripted solution in the exported catalogue.
+// The journeys run on Free, so they play the first exercise of Formulas, which is free and has a
+// scripted solution in the exported catalogue.
 const FREE = {
     id: "formulas/order-of-operations",
     unit: "formulas",
@@ -86,18 +88,15 @@ surface("APP-PROGRESS", () => {
         await setKeyboard(OS);
     });
 
-    test("APP-PROGRESS-01 an opened exercise is stored as started and shows in Continue", async ({
+    test("APP-PROGRESS-01 an opened exercise is started on the account and shows in Continue", async ({
         page,
-        seedProgress,
     }) => {
-        await seedProgress(emptyProgress());
         await openExercise(page, FREE.id);
         await tid(page, PLAYER.close).click();
         await page.reload();
-        const stored = await readProgress(page);
-        expect(stored?.version).toBe(1);
-        expect(Object.keys(stored?.started ?? {})).toEqual([FREE.id]);
-        expect(new Date(stored?.started[FREE.id] ?? "").getTime()).toBeGreaterThanOrEqual(
+        const stored = await learnerProgress(page, { id: FREE.id, state: "started" });
+        expect(Object.keys(stored.started)).toEqual([FREE.id]);
+        expect(new Date(stored.started[FREE.id] ?? "").getTime()).toBeGreaterThanOrEqual(
             FIXED_NOW.getTime(),
         );
         await page.goto(APP_ROUTES.library);
@@ -106,11 +105,10 @@ surface("APP-PROGRESS", () => {
 
     test("APP-PROGRESS-02 a finished exercise keeps its badge and date after a reload", async ({
         page,
-        seedProgress,
     }) => {
-        await seedProgress(emptyProgress());
         await openExercise(page, FREE.id);
         await finishFree(page);
+        await learnerProgress(page, { id: FREE.id, state: "done" });
         await page.goto(APP_ROUTES.unit(FREE.unit));
         await page.reload();
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
@@ -131,25 +129,31 @@ surface("APP-PROGRESS", () => {
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
         await finishFree(page);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        const stored = await readProgress(page);
-        expect(stored?.done[FREE.id]?.finishedAt).toBe(first);
-        expect(Object.keys(stored?.done ?? {})).toEqual([FREE.id]);
+        await page.reload();
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
+        const stored = await learnerProgress(page);
+        expect(stored.done[FREE.id]?.finishedAt).toBe(first);
+        expect(Object.keys(stored.done)).toEqual([FREE.id]);
     });
 
-    test("APP-PROGRESS-04 malformed progress opens as fresh and is replaced on the next save", async ({
+    test("APP-PROGRESS-04 progress an older build left in the browser is never read", async ({
         page,
     }) => {
-        await seedRaw(page, STORAGE.progress, "{not json");
+        const legacy = JSON.stringify({
+            version: 1,
+            started: {},
+            done: { [FREE.id]: { finishedAt: "2026-11-01T10:00:00Z" } },
+        });
+        await seedRaw(page, LEGACY_PROGRESS, legacy);
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await expect(tid(page, LIBRARY.continueCard).getByRole("heading")).toHaveText(
             "A good first one",
         );
-        await openExercise(page, FREE.id);
-        await expect.poll(() => readRaw(page, STORAGE.progress)).not.toBe("{not json");
-        const stored = await readProgress(page);
-        expect(stored).toMatchObject({ version: 1, done: {} });
-        expect(Object.keys(stored?.started ?? {})).toEqual([FREE.id]);
+        await page.reload();
+        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
+        expect((await learnerProgress(page)).done).toEqual({});
+        expect(await readRaw(page, LEGACY_PROGRESS)).toBe(legacy);
     });
 
     test("APP-PROGRESS-05 an unknown exercise id is left out of counts but kept", async ({
@@ -161,45 +165,42 @@ surface("APP-PROGRESS", () => {
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await openExercise(page, FREE.id);
-        await expect
-            .poll(async () => Object.keys((await readProgress(page))?.started ?? {}))
-            .toEqual([FREE.id]);
-        expect((await readProgress(page))?.done[retired]?.finishedAt).toBe("2026-10-01T10:00:00Z");
+        await learnerProgress(page, { id: FREE.id, state: "started" });
+        expect((await learnerProgress(page)).done[retired]?.finishedAt).toBe(
+            "2026-10-01T10:00:00Z",
+        );
     });
 
-    test("APP-PROGRESS-06 blocked storage keeps the app working with a notice", async ({
+    test("APP-PROGRESS-06 blocked storage keeps the app working and saving to the account", async ({
         page,
         blockStorage,
     }) => {
         await blockStorage();
         await page.goto(APP_ROUTES.library);
-        await expect(page.getByText(NOTICE)).toHaveCount(1);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         await openExercise(page, FREE.id);
         await finishFree(page);
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        await expect(page.getByText(NOTICE)).toHaveCount(1);
+        await learnerProgress(page, { id: FREE.id, state: "done" });
+        await expect(page.getByText(NOTICE)).toHaveCount(0);
     });
 
-    test("APP-PROGRESS-07 another tab's finish updates the badge count", async ({
+    test("APP-PROGRESS-07 another tab's finish shows once this tab is focused", async ({
         page,
-        seedProgress,
     }) => {
-        await seedProgress(emptyProgress());
         await page.goto(APP_ROUTES.library);
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         const other = await page.context().newPage();
         await other.goto(APP_ROUTES.exercise(FREE.id));
         await finishFree(other);
-        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
+        await learnerProgress(page, { id: FREE.id, state: "done" });
         await other.close();
+        await page.bringToFront();
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
     });
 
-    test("APP-PROGRESS-08 a completion records only the finish date", async ({
-        page,
-        seedProgress,
-    }) => {
-        await seedProgress(emptyProgress());
+    test("APP-PROGRESS-08 a completion records only the finish time", async ({ page }) => {
         await openExercise(page, FREE.id);
         await page.clock.runFor(90_000);
         // One hint, on a step that has them, so the moment has a hint to count.
@@ -208,91 +209,76 @@ surface("APP-PROGRESS", () => {
         await finishFree(page, { hintOnStep });
         await expect(tid(page, DONE.hints)).toHaveText("1 hint");
         await expect(tid(page, DONE.time)).toHaveText(/^1:3\d$/);
-        const entry = (await readProgress(page))?.done[FREE.id];
-        expect(Object.keys(entry ?? {})).toEqual(["finishedAt"]);
-        expect(new Date(entry?.finishedAt ?? "").getTime()).toBeGreaterThanOrEqual(
-            FIXED_NOW.getTime(),
-        );
+        await learnerProgress(page, { id: FREE.id, state: "done" });
+        const rows = (await (await page.request.get(API_ROUTES.progress)).json()) as Record<
+            string,
+            unknown
+        >[];
+        expect(rows.map((r) => Object.keys(r).sort())).toEqual([
+            ["exerciseId", "finishedAt", "openedAt"],
+        ]);
     });
 
-    test("APP-PROGRESS-09 malformed settings fall back to the default keyboard", async ({
+    test("APP-PROGRESS-09 malformed settings give way to the account's keyboard", async ({
         page,
     }) => {
         await seedRaw(page, STORAGE.settings, "[[[");
         await page.goto(APP_ROUTES.profile);
-        // The user agent, as the app reads it (see osOf), which a device profile emulates.
-        const os = await osOf(page);
         const option = (value: Os) => item(page, SETTINGS.keyboardOption, ATTR.value, value);
-        await expect(option(os)).toHaveAttribute(ATTR.state, "on");
-        const other: Os = os === "mac" ? "win" : "mac";
-        await option(other).click();
+        await expect(option(OS)).toHaveAttribute(ATTR.state, "on");
         await expect
             .poll(
                 async () =>
                     JSON.parse((await readRaw(page, STORAGE.settings)) ?? "null") as unknown,
             )
-            .toEqual({ version: 1, keyboard: other });
+            .toEqual({ version: 1, keyboard: OS });
     });
 
-    test("APP-PROGRESS-10 an unknown version is left untouched", async ({ page }) => {
-        const newer = JSON.stringify({ version: 2, things: { [FREE.id]: "from a newer deploy" } });
-        await seedRaw(page, STORAGE.progress, newer);
-        await page.goto(APP_ROUTES.library);
-        await expect(badgeCount(page)).toHaveText(badgeLabel(0));
-        await expect(page.getByText(NOTICE)).toHaveCount(1);
+    test("APP-PROGRESS-10 settings from a newer version are left untouched", async ({ page }) => {
+        const newer = JSON.stringify({
+            version: 2,
+            keyboard: "mac",
+            layout: "from a newer deploy",
+        });
+        await seedRaw(page, STORAGE.settings, newer);
+        await page.goto(APP_ROUTES.profile);
+        const option = (value: Os) => item(page, SETTINGS.keyboardOption, ATTR.value, value);
+        await expect(option(OS)).toHaveAttribute(ATTR.state, "on");
         await openExercise(page, FREE.id);
         await finishFree(page);
-        await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        expect(await readRaw(page, STORAGE.progress)).toBe(newer);
+        expect(await readRaw(page, STORAGE.settings)).toBe(newer);
     });
 
-    test("APP-PROGRESS-11 a quota error keeps the session working with a notice", async ({
-        page,
-    }) => {
+    test("APP-PROGRESS-11 a quota error keeps the session working and saving", async ({ page }) => {
         await fillQuota(page);
         await page.goto(APP_ROUTES.library);
         await openExercise(page, FREE.id);
         await finishFree(page);
         await expect(done(page)).toBeVisible();
         await expect(badgeCount(page)).toHaveText(badgeLabel(1));
-        await expect(page.getByText(NOTICE)).toHaveCount(1);
-        // Nothing reached storage, so stay in this session: move to the unit inside the app.
+        await learnerProgress(page, { id: FREE.id, state: "done" });
         await tid(page, SHELL.brand).click();
         await item(page, LIBRARY.unitCard, ATTR.unit, FREE.unit).click();
         await expect(item(page, EXTABLE.row, ATTR.exercise, FREE.id)).toHaveAttribute(
             ATTR.state,
             "complete",
         );
-        await expect(page.getByText(NOTICE)).toHaveCount(1);
+        await expect(page.getByText(NOTICE)).toHaveCount(0);
     });
 
-    test("APP-PROGRESS-12 two tabs finishing at once keep both completions", async ({
-        page,
-        seedProgress,
-    }) => {
+    test("APP-PROGRESS-12 two tabs finishing at once keep both completions", async ({ page }) => {
+        // Pro, so the other tab can finish an exercise beside the free one.
+        await proWhenGated(page);
         const other = "formulas/joining-text";
-        await seedProgress(emptyProgress());
         await openExercise(page, FREE.id);
-        // The second tab writes its completion while the first is mid-exercise, the way the app
-        // does: read the stored value and merge into it.
-        const tab = await page.context().newPage();
-        await tab.goto(APP_ROUTES.library);
-        await tab.evaluate(
-            ([key, id, entry]) => {
-                const stored = JSON.parse(
-                    localStorage.getItem(key) ?? "null",
-                ) as LocalProgress | null;
-                const next = stored ?? { version: 1, started: {}, done: {} };
-                next.done[id] = entry;
-                localStorage.setItem(key, JSON.stringify(next));
-            },
-            [STORAGE.progress, other, completion("2026-11-20T10:00:30Z")] as const,
-        );
-        await tab.close();
+        // The second tab's finish reaches the account while the first is mid-exercise.
+        expect((await complete(page.request, other)).status()).toBe(201);
         await finishFree(page);
+        await learnerProgress(page, { id: FREE.id, state: "done" });
         await page.reload();
-        const stored = await readProgress(page);
-        expect(Object.keys(stored?.done ?? {}).sort()).toEqual([FREE.id, other].sort());
+        await expect(badgeCount(page)).toHaveText(badgeLabel(2));
+        const stored = await learnerProgress(page);
+        expect(Object.keys(stored.done).sort()).toEqual([FREE.id, other].sort());
     });
 
     test("APP-PROGRESS-13 the ui, runs and drill keys hold their shapes", async ({ page }) => {

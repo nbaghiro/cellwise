@@ -4,12 +4,10 @@ import {
     complete,
     daysAfter,
     doneOf,
-    doneState,
     expect,
     FIXED_NOW,
     IDS,
     json,
-    merge,
     openOf,
     pending,
     progress,
@@ -19,7 +17,6 @@ import {
     TEST_HEADERS,
     testEmail,
 } from "../../src/support";
-import type { ServerProgress } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, API-PROGRESS.
 
@@ -88,52 +85,49 @@ surface("API-PROGRESS", () => {
         expect(doneOf(await progress(request))).toEqual({});
     });
 
-    test("API-PROGRESS-06 merging browser progress is idempotent and earns its badges", async ({
+    test("API-PROGRESS-06 a queued write keeps its own time, within bounds", async ({
         request,
     }) => {
         await signInAs(request, testEmail(test.info()), { plan: "pro" });
-        const finished = [IDS.firstOfUnit, "formulas/joining-text"];
-        const local = doneState(finished);
-        local.started["formulas/comparing-values"] = FIXED_NOW.toISOString();
+        const earlier = "2026-11-18T09:00:00.000Z";
+        const res = await request.post(API_ROUTES.completions, {
+            data: { exerciseId: IDS.firstOfUnit, at: earlier },
+            headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
+        });
+        expect(res.status()).toBe(201);
+        expect(doneOf(await progress(request))[IDS.firstOfUnit]).toBe(earlier);
+        expect((await fetchBadges(request)).exercises).toEqual([
+            { id: IDS.firstOfUnit, earnedAt: earlier },
+        ]);
 
-        const first = await merge(request, local);
-        expect(first.status()).toBe(200);
-        const merged = await json<ServerProgress>(first);
-        expect(Object.keys(doneOf(merged)).sort()).toEqual([...finished].sort());
-        expect(openOf(merged)).toEqual(["formulas/comparing-values"]);
-        expect((await fetchBadges(request)).exercises.map((b) => b.id).sort()).toEqual(
-            [...finished].sort(),
-        );
-
-        const again = await merge(request, local);
-        expect(again.status()).toBe(200);
-        expect(await json<ServerProgress>(again)).toEqual(merged);
+        const ahead = await request.post(API_ROUTES.starts, {
+            data: { exerciseId: "formulas/comparing-values", at: "2027-06-01T00:00:00.000Z" },
+            headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
+        });
+        expect((await json<{ openedAt: string }>(ahead)).openedAt).toBe(FIXED_NOW.toISOString());
+        const old = await request.post(API_ROUTES.starts, {
+            data: { exerciseId: "formulas/joining-text", at: "2020-01-01T00:00:00.000Z" },
+            headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
+        });
+        const monthBack = new Date(FIXED_NOW.getTime() - 30 * 86_400_000).toISOString();
+        expect((await json<{ openedAt: string }>(old)).openedAt).toBe(monthBack);
     });
 
     test("API-PROGRESS-07 a body over the limit answers 413", async ({ request }) => {
         await signInAs(request, testEmail(test.info()));
-        const started: Record<string, string> = {};
-        for (let i = 0; i < 40_000; i++) started[`formulas/padding-${String(i)}`] = "2026-11-20";
-        const res = await merge(request, { version: 1, started, done: {} });
+        const res = await request.post(API_ROUTES.starts, {
+            data: { exerciseId: IDS.firstOfUnit, padding: "x".repeat(70 * 1024) },
+        });
         expect(res.status()).toBe(413);
         expect(await progress(request)).toEqual([]);
     });
 
-    test("API-PROGRESS-08 a merge drops unknown ids and, on Free, Pro finishes", async ({
-        request,
-    }) => {
+    test("API-PROGRESS-08 the merge route is gone", async ({ request }) => {
         await signInAs(request, testEmail(test.info()), { plan: "free" });
-        const old = "2020-01-01T00:00:00.000Z";
-        const res = await request.post(API_ROUTES.merge, {
-            data: [
-                { exerciseId: IDS.pro, openedAt: old, finishedAt: old },
-                { exerciseId: "formulas/not-real", openedAt: old, finishedAt: old },
-            ],
+        const res = await request.post("/api/v1/progress/merge", {
+            data: [{ exerciseId: IDS.firstOfUnit, openedAt: FIXED_NOW, finishedAt: FIXED_NOW }],
         });
-        expect(res.status()).toBe(200);
-        expect(await json<ServerProgress>(res)).toEqual([
-            { exerciseId: IDS.pro, openedAt: old, finishedAt: null },
-        ]);
-        expect((await fetchBadges(request)).exercises).toEqual([]);
+        expect(res.status()).toBe(404);
+        expect(await progress(request)).toEqual([]);
     });
 });

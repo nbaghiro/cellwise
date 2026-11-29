@@ -87,27 +87,30 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
         expect(await a.json()).toEqual(await b.json());
     });
 
-    it("merges browser progress once, keeping the earlier finish", async () => {
+    it("keeps the earlier finish when a queued completion arrives late", async () => {
         const call = client();
         await call("POST", "/api/v1/auth/sign-in", {
             email: "ada@example.test",
             password: "correct horse 9",
         });
         const id = "formulas/order-of-operations";
+        const queued = "2026-11-01T00:00:00.000Z";
         expect(
             (await call("POST", "/api/v1/progress/completions", { exerciseId: id })).status,
         ).toBe(201);
-        const record = [{ exerciseId: id, openedAt: NOW, finishedAt: "2026-11-01T00:00:00.000Z" }];
-        const first = await call("POST", "/api/v1/progress/merge", record);
-        const second = await call("POST", "/api/v1/progress/merge", record);
-        const merged: unknown = await first.json();
-        expect(await second.json()).toEqual(merged);
-        expect(merged).toEqual([
-            { exerciseId: id, openedAt: NOW, finishedAt: "2026-11-01T00:00:00.000Z" },
-        ]);
+        const late = await call("POST", "/api/v1/progress/completions", {
+            exerciseId: id,
+            at: queued,
+        });
+        expect(await late.json()).toEqual({ exerciseId: id, openedAt: NOW, finishedAt: queued });
+        const ahead = await call("POST", "/api/v1/progress/starts", {
+            exerciseId: "formulas/comparing-values",
+            at: "2027-01-01T00:00:00.000Z",
+        });
+        expect(await ahead.json()).toMatchObject({ openedAt: NOW });
         const badges = await call("GET", "/api/v1/badges");
         expect(await badges.json()).toEqual({
-            exercises: [{ id, earnedAt: "2026-11-01T00:00:00.000Z" }],
+            exercises: [{ id, earnedAt: queued }],
             units: [],
             courses: [],
         });
@@ -121,22 +124,6 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
         });
         expect(res.status).toBe(403);
         expect(await res.json()).toEqual({ error: "plan_required" });
-    });
-
-    it("merges only known ids, and no Pro finish on Free", async () => {
-        const call = client();
-        await call("POST", "/api/v1/test/session", { email: "m@example.test", plan: "free" });
-        const old = "2020-01-01T00:00:00.000Z";
-        const res = await call("POST", "/api/v1/progress/merge", [
-            { exerciseId: "formulas/three-d-references", openedAt: old, finishedAt: old },
-            { exerciseId: "formulas/no-such-exercise", openedAt: NOW, finishedAt: NOW },
-        ]);
-        expect(res.status).toBe(200);
-        expect(await res.json()).toEqual([
-            { exerciseId: "formulas/three-d-references", openedAt: old, finishedAt: null },
-        ]);
-        const badges = await call("GET", "/api/v1/badges");
-        expect(await badges.json()).toEqual({ exercises: [], units: [], courses: [] });
     });
 
     it("signs in with Google only from a sign-in this browser started", async () => {
@@ -160,7 +147,7 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
                 Cookie: `cellwise_google_state=${state?.[1] ?? ""}`,
             },
         });
-        expect(ok.headers.get("location")).toBe(`${WEB}/billing`);
+        expect(ok.headers.get("location")).toBe(`${WEB}/auth/google?return=%2Fbilling`);
         expect(ok.headers.get("set-cookie") ?? "").toMatch(/cellwise_session=[^;]+/);
     });
 

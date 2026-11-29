@@ -12,12 +12,12 @@ import {
     playExercise,
     settle,
     solveStep,
-    STORAGE,
+    learnerProgress,
     surface,
     test,
     tid,
 } from "../../src/support";
-import type { ExportedExercise, LocalProgress } from "../../src/support";
+import type { ExportedExercise } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, CONTENT-FORMULAS. Every exercise in the Formulas unit, played from
 // its reference solution in the exported catalogue (see src/support/content.ts).
@@ -96,12 +96,8 @@ surface("CONTENT-FORMULAS", () => {
                 await playExercise(page, exercise, os);
                 await expect(tid(page, DONE.root)).toBeVisible();
                 await expect(tid(page, DONE.badge)).toBeVisible();
-                const stored = await page.evaluate(
-                    (key) => localStorage.getItem(key),
-                    STORAGE.progress,
-                );
-                const progress = JSON.parse(stored ?? "{}") as Partial<LocalProgress>;
-                expect(progress.done?.[exercise.id]?.finishedAt).toBeTruthy();
+                const progress = await learnerProgress(page, { id: exercise.id, state: "done" });
+                expect(progress.done[exercise.id]?.finishedAt).toBeTruthy();
             });
         }
     });

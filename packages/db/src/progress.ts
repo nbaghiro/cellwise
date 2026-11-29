@@ -15,7 +15,7 @@ const earlier = (a: Date | null, b: Date | null) => (a && b ? (b < a ? b : a) : 
 /**
  * One entry per exercise, combined by the same rule the upsert applies. Times after `now` are
  * brought back to it, so a skewed clock can't pin an exercise to the top of Continue or postdate
- * a finish. Earlier times stay: browser progress from before sign-in is real.
+ * a finish. Earlier times stay: a write that waited in the account's outbox happened then.
  */
 function combine(entries: readonly ExerciseProgress[], now: Date): Entry[] {
     const byId = new Map<string, Entry>();

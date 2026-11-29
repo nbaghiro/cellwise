@@ -9,6 +9,7 @@ import {
     UNIT,
 } from "../../src/contract/testids";
 import {
+    item,
     API_ROUTES,
     APP_ROUTES,
     badgeLabel,
@@ -71,12 +72,13 @@ surface("APP-LOADING", () => {
             seedProgress,
         }) => {
             await seedProgress(doneWith([FREE], "2026-11-12T10:00:00Z"));
-            await page.route(ANY_API, (route) => route.abort());
             await page.goto(APP_ROUTES.library);
-            await expect(tid(page, LIBRARY.unitCard).first()).toBeVisible();
             await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(1));
-            await page.goto(APP_ROUTES.unit(LOCK.unit));
+            await page.route(ANY_API, (route) => route.abort());
+            await expect(tid(page, LIBRARY.unitCard).first()).toBeVisible();
+            await item(page, LIBRARY.unitCard, ATTR.unit, LOCK.unit).click();
             await expect(tid(page, UNIT.root)).toBeVisible();
+            await expect(tid(page, SHELL.badgeCount)).toHaveText(badgeLabel(1));
             await expect(tid(page, EXTABLE.row).first()).toBeVisible();
             await expect(tid(page, ERROR.root)).toHaveCount(0);
         });

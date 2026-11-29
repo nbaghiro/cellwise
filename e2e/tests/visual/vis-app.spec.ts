@@ -7,7 +7,7 @@ import {
     emptyProgress,
     expect,
     IDS,
-    merge,
+    seedAccount,
     outline,
     playLockIt,
     REFERENCES,
@@ -69,7 +69,7 @@ surface("VIS-APP", () => {
         const others = (cat.units.find((u) => u.slug === IDS.unit)?.exercises ?? [])
             .map((e) => e.id)
             .filter((id) => id !== IDS.pro);
-        expect((await merge(page.request, doneState(others))).status()).toBe(200);
+        expect((await seedAccount(page.request, doneState(others))).status()).toBe(200);
         await page.goto(APP_ROUTES.exercise(IDS.pro));
         await playLockIt(page);
         await expect(tid(page, DONE.unitBadge)).toBeVisible();

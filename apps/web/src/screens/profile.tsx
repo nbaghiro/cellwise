@@ -41,10 +41,7 @@ export function Profile() {
     return (
         <div class="me-page me-prof" data-testid={PROFILE.root}>
             <ProfileHead view={library()} name={displayName()}>
-                <Show
-                    when={account()}
-                    fallback={<span class="muted">Your badges are saved in this browser.</span>}
-                >
+                <Show when={account()}>
                     {(user) => (
                         <>
                             <span class="muted" data-testid={PROFILE.handle}>

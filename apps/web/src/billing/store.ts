@@ -1,6 +1,6 @@
 // Billing state in the app: the status the billing page reads from the API, the upgrade dialog,
-// and the actions that leave for Stripe. Signed out, Upgrade and Try Pro go to sign-in first and
-// remember what was asked, so the sign-in screen can carry on with resumeBillingIntent().
+// and the actions that leave for Stripe. A plan button on the site reaches the billing page through
+// sign-up, as /billing?start=trial or ?start=checkout&interval=, and carries on from there.
 import { BillingRedirect, BillingStatus } from "@cellwise/contract";
 import { createEffect, createRoot, createSignal } from "solid-js";
 import { sessionKnown } from "../account/session";
@@ -8,15 +8,15 @@ import { api, isApiError, request } from "../lib/api";
 import { account, plan, setAccount, signedIn, trialDaysLeft } from "../state";
 import type { Interval, PlanFacts } from "./copy";
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
-
 const [status, setStatus] = createSignal<BillingStatus | null>(null);
 const [dialogOpen, setDialogOpen] = createSignal(false);
 const [busy, setBusy] = createSignal<"checkout" | "trial" | "portal" | null>(null);
 const [problem, setProblem] = createSignal<string | null>(null);
 
 export { busy, dialogOpen, problem, status };
+
+/** What a plan button on the site asked for. */
+export type Intent = { kind: "checkout"; interval: Interval } | { kind: "trial" };
 
 /** Plan facts for the copy, from the account and, once loaded, the billing status. */
 export function planFacts(): PlanFacts {
@@ -30,10 +30,10 @@ export function planFacts(): PlanFacts {
     };
 }
 
-/** Signed out, or never trialled: the dialog offers the trial. */
+/** Never trialled: the dialog offers the trial. */
 export const trialOffered = (): boolean => {
     const user = account();
-    return user === null || (user.trialEndsAt === null && plan() !== "pro");
+    return user !== null && user.trialEndsAt === null && plan() !== "pro";
 };
 
 /** Manage billing shows only once there's a Stripe customer to open the portal for. */
@@ -71,80 +71,6 @@ export function closeUpgrade(): void {
     setDialogOpen(false);
 }
 
-// Carrying on after sign-in.
-
-const INTENT_KEY = "cellwise.billing.intent";
-
-export type Intent = { kind: "checkout"; interval: Interval } | { kind: "trial" };
-
-function saveIntent(intent: Intent): void {
-    try {
-        sessionStorage.setItem(INTENT_KEY, JSON.stringify(intent));
-    } catch {
-        // Without storage the person signs in and chooses again.
-    }
-}
-
-function takeIntent(): Intent | null {
-    try {
-        const raw = sessionStorage.getItem(INTENT_KEY);
-        sessionStorage.removeItem(INTENT_KEY);
-        if (!raw) return null;
-        const value: unknown = JSON.parse(raw);
-        if (!isRecord(value)) return null;
-        if (value["kind"] === "trial") return { kind: "trial" };
-        const interval = value["interval"];
-        if (value["kind"] === "checkout" && (interval === "monthly" || interval === "yearly")) {
-            return { kind: "checkout", interval };
-        }
-    } catch {
-        // Unreadable storage means there's nothing to carry on with.
-    }
-    return null;
-}
-
-export const SIGN_IN_PATH = "/sign-in";
-
-function toSignIn(intent: Intent): void {
-    saveIntent(intent);
-    closeUpgrade();
-    location.assign(`${SIGN_IN_PATH}?return=${encodeURIComponent("/billing")}`);
-}
-
-/** Forgets a plan button pressed while signed out, when sign-in is left without finishing. */
-export function forgetBillingIntent(): void {
-    takeIntent();
-}
-
-// The choice lives only while sign-in is under way, which ends on the sign-in page or, after
-// Google, on the billing page. Any other page loaded afresh drops it.
-if (
-    typeof location !== "undefined" &&
-    location.pathname !== SIGN_IN_PATH &&
-    location.pathname !== "/billing"
-)
-    forgetBillingIntent();
-
-/**
- * The billing page after a sign-in that left the app, such as through Google: once the session is
- * known, carries on with the plan button pressed before it.
- */
-export async function resumeAfterReturn(): Promise<void> {
-    await sessionSettled();
-    resumeBillingIntent();
-}
-
-/**
- * Called by the sign-in screen once the account is set. Returns true when it took over: it is
- * leaving for Checkout, or it started the trial and opened the billing page.
- */
-export function resumeBillingIntent(): boolean {
-    const intent = takeIntent();
-    if (!intent || !signedIn()) return false;
-    carryOut(intent).catch(() => undefined);
-    return true;
-}
-
 /** Where a started trial lands, so the billing page can say it has started. */
 export const TRIAL_STARTED = "/billing?trial=started";
 
@@ -162,15 +88,11 @@ async function carryOut(intent: Intent): Promise<void> {
 
 /**
  * The billing page opened from a plan button on the site, with ?start=trial or
- * ?start=checkout&interval=monthly. Signed out, it goes to sign-in and carries on afterwards.
+ * ?start=checkout&interval=monthly. The gate has already made sure someone is signed in.
  */
 export async function startFromLink(intent: Intent): Promise<void> {
     await sessionSettled();
-    if (!account()) {
-        toSignIn(intent);
-        return;
-    }
-    await carryOut(intent);
+    if (account()) await carryOut(intent);
 }
 
 /** Resolves once the app knows whether someone is signed in. */
@@ -199,10 +121,6 @@ const failure = (e: unknown, conflict: string, fallback: string): string =>
     isApiError(e) && e.status === 409 ? conflict : fallback;
 
 export async function startCheckout(interval: Interval): Promise<void> {
-    if (!signedIn()) {
-        toSignIn({ kind: "checkout", interval });
-        return;
-    }
     setBusy("checkout");
     setProblem(null);
     try {
@@ -226,10 +144,6 @@ export async function startCheckout(interval: Interval): Promise<void> {
 
 /** Starts the trial; true once it's running. */
 export async function startTrial(): Promise<boolean> {
-    if (!signedIn()) {
-        toSignIn({ kind: "trial" });
-        return false;
-    }
     setBusy("trial");
     setProblem(null);
     try {

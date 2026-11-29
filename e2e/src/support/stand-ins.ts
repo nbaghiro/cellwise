@@ -38,6 +38,8 @@ export const TEST_ROUTES = {
      * replacing it. The options apply to an existing account too, so a journey can end a plan.
      */
     session: "/api/v1/test/session",
+    /** POST a progress list: writes it into the caller's account, for personas. */
+    progress: "/api/v1/test/progress",
     /** POST: ends the caller's session on the server, as an expiry would. */
     expire: "/api/v1/test/session/expire",
     /** GET: the migrations applied to the database the API is connected to, with their hashes. */
@@ -155,7 +157,7 @@ export const openOf = (p: ServerProgress): string[] =>
         .map((e) => e.exerciseId)
         .sort();
 
-/** A browser progress state as the list the merge takes, as the app sends it on sign-in. */
+/** A progress state as the list the API stores, for seeding an account. */
 export function toRecord(s: LocalProgress): ServerProgress {
     return [
         ...Object.entries(s.started).map(([exerciseId, t]) => ({
@@ -337,7 +339,7 @@ export async function complete(
     });
 }
 
-/** A browser progress state with these exercises done, the first one earliest. */
+/** A progress state with these exercises done, the first one earliest. */
 export function doneState(ids: readonly string[], from: Date = FIXED_NOW): LocalProgress {
     const done: Record<string, Completion> = {};
     ids.forEach((id, i) => {
@@ -346,15 +348,14 @@ export function doneState(ids: readonly string[], from: Date = FIXED_NOW): Local
     return { version: 1, started: {}, done };
 }
 
-/** Merges a browser progress state into the signed-in account, as the first sign-in does. */
-export async function merge(
+/** Writes a progress state into the signed-in account through the stand-in route. */
+export async function seedAccount(
     request: APIRequestContext,
     state: LocalProgress,
-    headers: Record<string, string> = {},
 ): Promise<APIResponse> {
-    return request.post(API_ROUTES.merge, {
+    return request.post(TEST_ROUTES.progress, {
         data: toRecord(state),
-        headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString(), ...headers },
+        headers: { [TEST_HEADERS.now]: FIXED_NOW.toISOString() },
     });
 }
 

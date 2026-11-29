@@ -28,13 +28,13 @@ import {
     proWhenGated,
     primary,
     rail,
-    readRaw,
     readUnitRows,
     screenHeading,
     scrollsSideways,
     seedPersona,
     sheet,
-    STORAGE,
+    learnerProgress,
+    signOutContext,
     test,
     tid,
 } from "../../src/support";
@@ -133,10 +133,8 @@ test.describe("APP-PHONE The app at phone width", () => {
         expect(await links.count()).toBeGreaterThan(0);
         const href = (await links.first().getAttribute("href")) ?? "";
         expect(others.map((r) => APP_ROUTES.exercise(r.id))).toContain(href);
-        const stored = JSON.parse((await readRaw(page, STORAGE.progress)) ?? "{}") as {
-            started?: Record<string, string>;
-        };
-        expect(Object.keys(stored.started ?? {})).not.toContain(id);
+        const stored = await learnerProgress(page);
+        expect(Object.keys(stored.started)).not.toContain(id);
     });
 
     test("APP-PHONE-06 badges wrap and profile tallies stack", async ({ page, seedProgress }) => {
@@ -234,11 +232,15 @@ test.describe("APP-PHONE The app at phone width", () => {
         await expect(g.cell("D2")).toBeInViewport();
     });
 
-    test("APP-PHONE-12 sign-in and billing fit the width", async ({ page }) => {
-        pending("ACCT-SIGNIN", "BILL-CHECKOUT");
-        for (const path of [APP_ROUTES.signIn, APP_ROUTES.billing]) {
+    test("APP-PHONE-12 the auth pages and billing fit the width", async ({ page }) => {
+        pending("AUTH-PAGES", "BILL-CHECKOUT");
+        await page.goto(APP_ROUTES.billing);
+        await expect(screenHeading(page)).toBeVisible();
+        expect(await scrollsSideways(page)).toBe(false);
+        await signOutContext(page);
+        for (const path of [APP_ROUTES.signIn, APP_ROUTES.signUp, APP_ROUTES.forgot]) {
             await page.goto(path);
-            await expect(screenHeading(page), path).toBeVisible();
+            await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
             expect(await scrollsSideways(page), path).toBe(false);
         }
     });

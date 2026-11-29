@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ACCOUNT, SETTINGS, SHELL } from "../../src/contract/testids";
+import { SETTINGS, SHELL } from "../../src/contract/testids";
 import {
     API_ROUTES,
     APP_ROUTES,
@@ -20,8 +20,10 @@ import {
     testEmail,
     tid,
     expectBadgeCount,
+    expectOnSite,
     playById,
     signUpInForm,
+    stubSite,
 } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, ACCT-DELETE.
@@ -46,6 +48,11 @@ async function confirmDelete(page: Page) {
 }
 
 surface("ACCT-DELETE", () => {
+    test.use({ account: null });
+    test.beforeEach(async ({ page }) => {
+        await stubSite(page);
+    });
+
     test("ACCT-DELETE-01 cancelling the confirm changes nothing", async ({ page }) => {
         const user = await signIn(page, test.info());
         expect((await complete(page.request, IDS.firstOfUnit)).status()).toBe(201);
@@ -70,8 +77,7 @@ surface("ACCT-DELETE", () => {
         await openDelete(page);
         await confirmDelete(page);
 
-        await expect(page).toHaveURL(/\/$/);
-        await expect(tid(page, SHELL.accountButton)).not.toContainText("AL");
+        await expectOnSite(page);
         expect((await page.request.get(API_ROUTES.me)).status()).toBe(401);
 
         const again = await freshContext(playwright, test.info());
@@ -89,7 +95,7 @@ surface("ACCT-DELETE", () => {
         const user = await signIn(page, test.info(), { plan: "pro", customer: true });
         await openDelete(page);
         await confirmDelete(page);
-        await expect(page).toHaveURL(/\/$/);
+        await expectOnSite(page);
 
         const stripe = await freshContext(playwright, test.info());
         const record = await stripeRecord(stripe, { customer: customerOf(user) });
@@ -118,15 +124,14 @@ surface("ACCT-DELETE", () => {
             await page.unroute(`**${API_ROUTES.completions}`);
             await openDelete(page);
             await confirmDelete(page);
-            await expect(page).toHaveURL(/\/$/);
+            await expectOnSite(page);
 
-            await page.goto(APP_ROUTES.signIn);
+            await page.goto(APP_ROUTES.signUp);
             await signUpInForm(page, email);
             await expect(page).toHaveURL(/\/$/);
             await expect(tid(page, SHELL.accountButton)).toBeVisible();
             await expectBadgeCount(page, 0);
             expect(await progress(page.request)).toEqual([]);
-            await expect(tid(page, ACCOUNT.mergeNotice)).toHaveCount(0);
         });
     });
 });

@@ -1,10 +1,9 @@
-// The browser storage contract for signed-out progress and settings, and the personas the suite
-// seeds through it. The web app reads and writes exactly these keys and shapes.
+// The browser storage contract (the account's outbox, the keyboard, interface choices, run bests and
+// drill history), and the progress personas the suite seeds into a test account.
 
 import type { Os } from "./keys";
 
 export const STORAGE = {
-    progress: "cellwise.progress.v1",
     /** A signed-in account's writes that haven't reached the API yet, under its id. */
     outbox: "cellwise.outbox.v1",
     settings: "cellwise.settings.v1",
@@ -18,11 +17,15 @@ export const STORAGE = {
     seed: "cellwise.e2e.seed",
 } as const;
 
+/** Where an older build kept signed-out progress. Nothing reads or writes it now. */
+export const LEGACY_PROGRESS = "cellwise.progress.v1";
+
 export interface Completion {
     /** ISO date of the first finish: the postmark date. */
     finishedAt: string;
 }
 
+/** Progress in the outbox's shape, which the personas are built in and seeded from. */
 export interface LocalProgress {
     version: 1;
     /** Exercise id to ISO start time, for exercises opened and not yet finished. */

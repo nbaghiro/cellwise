@@ -1,13 +1,13 @@
 import { SHELL } from "../../src/contract/testids";
 import {
+    accountWithPassword,
     APP_ROUTES,
+    authForm,
     expect,
-    freshContext,
+    expectAuthPage,
     IDS,
     openAccountMenu,
     signIn,
-    signInAs,
-    signInForm,
     signInInForm,
     surface,
     test,
@@ -15,38 +15,47 @@ import {
     tid,
 } from "../../src/support";
 
-// Ids from .docs/e2e-surfaces.md, ACCT-SIGNIN. Runs with the auth stand-in.
+// Ids from .docs/e2e-surfaces.md, ACCT-SIGNIN. Runs with the auth stand-in, starting signed out.
+
+const password = "correct horse 9";
 
 surface("ACCT-SIGNIN", () => {
-    test("ACCT-SIGNIN-01 signed out, the account menu offers Sign in", async ({ page }) => {
-        await page.goto(APP_ROUTES.library);
-        const menu = await openAccountMenu(page);
-        await expect(tid(menu, SHELL.menuSignIn)).toHaveText(/Sign in/);
-        await expect(tid(menu, SHELL.menuProfile)).toHaveText(/Profile and settings/);
-        await expect(tid(menu, SHELL.menuSignOut)).toHaveCount(0);
-        await tid(menu, SHELL.menuSignIn).click();
-        await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.signIn}$`));
+    test.use({ account: null });
+
+    test("ACCT-SIGNIN-01 signing in with email and password opens the library", async ({
+        page,
+        playwright,
+    }) => {
+        const email = testEmail(test.info());
+        await accountWithPassword(playwright, test.info(), email, { name: "Ada Lovelace" });
+        await page.goto(APP_ROUTES.signIn);
+        await signInInForm(page, email, password);
+        await expect(page).toHaveURL(/\/$/);
+        await expect(tid(page, SHELL.screen)).toHaveAttribute("data-screen", "library");
+        await expect(tid(page, SHELL.accountButton)).toContainText("AL");
     });
 
-    test("ACCT-SIGNIN-02 the sign-in screen offers Google, email and keeps progress", async ({
+    test("ACCT-SIGNIN-02 the sign-in page offers Google, email and a way to sign up", async ({
         page,
     }) => {
         await page.goto(APP_ROUTES.signIn);
-        const form = signInForm(page);
-        await expect(form.root).toBeVisible();
+        const form = authForm(page);
+        await expectAuthPage(page, "sign-in");
         await expect(page).toHaveTitle("Sign in · Cellwise");
         await expect(form.google).toHaveText(/Continue with Google/);
-        await expect(form.email).toBeVisible();
         await expect(form.email).toHaveAttribute("type", "email");
-        await expect(form.root).toContainText(/progress in this browser .*kept/i);
+        await expect(page.getByLabel("Email")).toBeVisible();
+        await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+        await expect(form.toSignUp).toHaveText("Create an account");
+        await expect(form.root).not.toContainText(/this browser/i);
     });
 
-    test("ACCT-SIGNIN-03 signed in, the sign-in screen goes to the library", async ({ page }) => {
+    test("ACCT-SIGNIN-03 signed in, the sign-in page goes to the library", async ({ page }) => {
         await signIn(page, test.info());
         await page.goto(APP_ROUTES.signIn);
         await expect(page).toHaveURL(/\/$/);
         await expect(tid(page, SHELL.screen)).toHaveAttribute("data-screen", "library");
-        await expect(signInForm(page).root).toHaveCount(0);
+        await expect(authForm(page).root).toHaveCount(0);
     });
 
     test("ACCT-SIGNIN-04 signing in from an exercise returns to it", async ({
@@ -54,15 +63,9 @@ surface("ACCT-SIGNIN", () => {
         playwright,
     }) => {
         const email = testEmail(test.info());
-        const password = "correct horse 9";
-        const setup = await freshContext(playwright, test.info());
-        await signInAs(setup, email, { password });
-        await setup.dispose();
-
+        await accountWithPassword(playwright, test.info(), email);
         const exercise = APP_ROUTES.exercise(IDS.firstOfUnit);
         await page.goto(exercise);
-        const menu = await openAccountMenu(page);
-        await tid(menu, SHELL.menuSignIn).click();
         await signInInForm(page, email, password);
         await expect(page).toHaveURL(new RegExp(`${exercise}$`));
         await expect(tid(page, SHELL.accountButton)).toContainText("AL");

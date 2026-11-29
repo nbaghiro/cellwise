@@ -1,9 +1,9 @@
 import type { APIRequest, BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
-import { ACCOUNT, ATTR, DONE, FMT, PLAYER, SHELL } from "../contract/testids";
+import { URLS } from "../../urls";
+import { ATTR, AUTH, DONE, FMT, PLAYER, SHELL } from "../contract/testids";
 import { expect } from "./fixtures";
 import { SheetGrid } from "./grid";
-import { FIXED_NOW, STORAGE } from "./progress";
-import type { LocalProgress } from "./progress";
+import { FIXED_NOW } from "./progress";
 import { API_ROUTES, APP_ROUTES } from "./routes";
 import { freshContext, signInAs, TEST_HEADERS, testEmail } from "./stand-ins";
 import type { AccountOptions, Me } from "./stand-ins";
@@ -82,11 +82,6 @@ export async function unblockApi(target: Page | BrowserContext): Promise<void> {
     await target.unroute("**/api/**");
 }
 
-export async function localProgress(page: Page): Promise<LocalProgress | null> {
-    const raw = await page.evaluate((key) => localStorage.getItem(key), STORAGE.progress);
-    return raw === null ? null : (JSON.parse(raw) as LocalProgress);
-}
-
 /** The badge count in the top bar as a number. */
 export async function badgeTotal(page: Page): Promise<number> {
     const text = await tid(page, SHELL.badgeCount).innerText();
@@ -98,48 +93,67 @@ export async function expectBadgeCount(page: Page, count: number): Promise<void>
     await expect(tid(page, SHELL.badgeCount)).toHaveText(label);
 }
 
-/** Sign-in form fields, in email sign-up or sign-in mode. */
-export function signInForm(page: Page) {
-    const root = tid(page, ACCOUNT.signIn);
+/** The fields and links on whichever auth page is open. */
+export function authForm(page: Page) {
+    const root = tid(page, AUTH.root);
     return {
         root,
-        google: tid(root, ACCOUNT.google),
-        name: tid(root, ACCOUNT.name),
-        email: tid(root, ACCOUNT.email),
-        password: tid(root, ACCOUNT.password),
-        submit: tid(root, ACCOUNT.submit),
-        switchMode: tid(root, ACCOUNT.switchMode),
-        forgot: tid(root, ACCOUNT.forgot),
-        code: tid(root, ACCOUNT.code),
-        error: tid(root, ACCOUNT.error),
+        band: tid(root, AUTH.band),
+        brand: tid(root, AUTH.brand),
+        backToSite: tid(root, AUTH.backToSite),
+        form: tid(root, AUTH.form),
+        google: tid(root, AUTH.google),
+        name: tid(root, AUTH.name),
+        email: tid(root, AUTH.email),
+        password: tid(root, AUTH.password),
+        showPassword: tid(root, AUTH.showPassword),
+        code: tid(root, AUTH.code),
+        submit: tid(root, AUTH.submit),
+        error: tid(root, AUTH.error),
+        note: tid(root, AUTH.note),
+        fieldError: (field: string) => item(root, AUTH.fieldError, ATTR.field, field),
+        toSignUp: tid(root, AUTH.toSignUp),
+        toSignIn: tid(root, AUTH.toSignIn),
+        forgot: tid(root, AUTH.forgot),
+        resend: tid(root, AUTH.resend),
     };
 }
 
-/** Signs up on the sign-in screen with email, password and the stand-in code. */
+/** Waits for an auth page by its screen: sign-in, sign-up, verify, forgot, reset or google. */
+export async function expectAuthPage(page: Page, screen: string): Promise<void> {
+    await expect(tid(page, AUTH.root)).toHaveAttribute(ATTR.screen, screen);
+}
+
+/** Fills the sign-up page, then the code step with the stand-in code. Starts on /sign-up. */
 export async function signUpInForm(
     page: Page,
     email: string,
     password = "correct horse 9",
     name = "Ada Lovelace",
 ): Promise<void> {
-    const form = signInForm(page);
-    await expect(form.root).toBeVisible();
-    await form.switchMode.click();
+    const form = authForm(page);
+    await expectAuthPage(page, "sign-up");
     await form.name.fill(name);
     await form.email.fill(email);
     await form.password.fill(password);
     await form.submit.click();
-    await expect(form.code).toBeVisible();
+    await expectAuthPage(page, "verify");
     await form.code.fill("000000");
     await form.submit.click();
 }
 
+/** Fills the sign-in page with an email and password. Starts on /sign-in. */
 export async function signInInForm(page: Page, email: string, password: string): Promise<void> {
-    const form = signInForm(page);
-    await expect(form.root).toBeVisible();
+    const form = authForm(page);
+    await expectAuthPage(page, "sign-in");
     await form.email.fill(email);
     await form.password.fill(password);
     await form.submit.click();
+}
+
+/** Signs the context out on the server, as a visitor who has never signed in. */
+export async function signOutContext(page: Page): Promise<void> {
+    await page.request.post("/api/v1/auth/sign-out", { failOnStatusCode: false });
 }
 
 /**
@@ -181,4 +195,23 @@ export async function playLockIt(page: Page): Promise<void> {
 export async function finishLockIt(page: Page): Promise<void> {
     await page.goto(APP_ROUTES.exercise("formulas/lock-it-with-dollar"));
     await playLockIt(page);
+}
+
+/**
+ * Answers requests to the marketing site with a small page, for web journeys that leave for it
+ * (the auth pages' logo, Back to the site, sign-out) without the site's server running.
+ */
+export async function stubSite(page: Page): Promise<void> {
+    const origin = new URL(URLS.site).origin;
+    await page.route(`${origin}/**`, (route) =>
+        route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><title>Cellwise site</title><h1>Cellwise</h1>",
+        }),
+    );
+}
+
+/** True when the page shows the marketing site's home page. */
+export async function expectOnSite(page: Page): Promise<void> {
+    await expect(page).toHaveURL(new RegExp(`^${new URL(URLS.site).origin}/?$`));
 }

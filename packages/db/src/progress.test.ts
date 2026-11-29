@@ -44,7 +44,7 @@ describe.skipIf(!serverUrl)("progress in Postgres", () => {
         await ensureUser(db(), "ada");
     });
 
-    it("adds browser progress to an empty account", async () => {
+    it("adds progress to an empty account", async () => {
         await mergeProgress(db(), "ada", [
             { exerciseId: "formulas/a", openedAt: day(3), finishedAt: day(2) },
             { exerciseId: "formulas/b", openedAt: day(4), finishedAt: null },
@@ -55,7 +55,7 @@ describe.skipIf(!serverUrl)("progress in Postgres", () => {
         ]);
     });
 
-    it("keeps the earlier finish and the later open on both sides of a merge", async () => {
+    it("keeps the earlier finish and the later open when writes overlap", async () => {
         await mergeProgress(db(), "ada", [
             { exerciseId: "units/a", openedAt: day(5), finishedAt: day(1) },
             { exerciseId: "units/b", openedAt: day(2), finishedAt: day(2) },
@@ -104,7 +104,7 @@ describe.skipIf(!serverUrl)("progress in Postgres", () => {
         ]);
     });
 
-    it("keeps a finish from before the account existed", async () => {
+    it("keeps an earlier finish that arrives late", async () => {
         await mergeProgress(db(), "ada", [
             { exerciseId: "units/a", openedAt: day(1), finishedAt: day(1) },
         ]);

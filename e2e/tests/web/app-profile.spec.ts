@@ -20,14 +20,13 @@ import {
 // Ids from .docs/e2e-surfaces.md, APP-PROFILE. Reference: simple/more.js initProfile.
 
 surface("APP-PROFILE", () => {
-    test("APP-PROFILE-01 signed out, the profile shows initials, name and counts", async ({
+    test("APP-PROFILE-01 a fresh account's profile shows initials, name and counts", async ({
         page,
-        seedProgress,
     }) => {
-        await seedProgress(emptyProgress());
         await page.goto(APP_ROUTES.profile);
         const root = tid(page, PROFILE.root);
-        await expect(tid(root, PROFILE.name)).toHaveText("You");
+        await expect(tid(root, PROFILE.name)).toHaveText("Ada Lovelace");
+        await expect(tid(root, PROFILE.handle)).toContainText("Joined");
         await expect(tid(root, PROFILE.countExercise)).toContainText("0");
         await expect(tid(root, PROFILE.countExercise)).toContainText("Exercise badges");
         await expect(tid(root, PROFILE.countUnit)).toContainText("0");

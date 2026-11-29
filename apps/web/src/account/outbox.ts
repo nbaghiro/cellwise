@@ -1,7 +1,6 @@
-// What browser storage holds for an account. Signed-out progress (cellwise.progress.v1) goes to the
-// next account that signs in, then empties. A signed-in account's writes that couldn't reach the
-// API (offline, the API down, an expired session) wait in the outbox (cellwise.outbox.v1) under
-// that account's id: only that account sends them, and another account signing in drops them.
+// A signed-in account's writes that couldn't reach the API (offline, the API down, an expired
+// session) wait in the outbox (cellwise.outbox.v1) under that account's id. Only that account sends
+// them when it signs in again; another account signing in drops them.
 import { emptyProgress, mergeProgress, parseProgress } from "../state/progress-model";
 import type { Progress } from "../state/progress-model";
 import { persisted, STORAGE } from "../state/storage";
@@ -19,7 +18,6 @@ function parseOutbox(raw: Record<string, unknown>): Outbox | null {
     return { account, ...progress };
 }
 
-const browser = persisted(STORAGE.progress, emptyProgress, parseProgress);
 const outbox = persisted(STORAGE.outbox, emptyOutbox, parseOutbox);
 
 export const isEmpty = (p: Progress): boolean =>
@@ -27,20 +25,10 @@ export const isEmpty = (p: Progress): boolean =>
 
 const progressOf = (o: Outbox): Progress => ({ started: o.started, done: o.done });
 
-/** This browser's signed-out progress. */
-export function readBrowserProgress(): Progress {
-    return browser.load().value;
-}
-
 /** What waits to reach this account, or nothing when the outbox belongs to another. */
 export function readOutbox(account: string): Progress {
     const stored = outbox.load().value;
     return stored.account === account ? progressOf(stored) : emptyProgress();
-}
-
-/** Everything this browser has for the account: signed-out progress and its own outbox. */
-export function pendingFor(account: string): Progress {
-    return mergeProgress(readBrowserProgress(), readOutbox(account));
 }
 
 /** Keeps an account's change in this browser until it reaches the account. */
@@ -74,11 +62,10 @@ function without(stored: Progress, sent: Progress): Progress {
 }
 
 /**
- * Takes out what a merge delivered to the account, from signed-out progress and from the account's
- * outbox. Anything written while it was on its way stays for the next.
+ * Takes out what reached the account. Anything written while it was on its way stays for the next
+ * delivery.
  */
 export function clearDelivered(account: string, sent: Progress): void {
-    browser.update((stored) => without(stored, sent), emptyProgress());
     outbox.update(
         (stored) =>
             stored.account === account ? { account, ...without(progressOf(stored), sent) } : stored,

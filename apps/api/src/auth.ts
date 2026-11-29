@@ -3,9 +3,9 @@
 // Cellwise needs. With stand-ins on, an in-memory provider replaces Neon Auth: it accepts the code
 // 000000 for every email and serves its own Google consent page.
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { Handle, Keyboard, planOf, trialEndsAt } from "@cellwise/contract";
+import { Handle, Keyboard, planOf, ProgressRecord, trialEndsAt } from "@cellwise/contract";
 import type { User } from "@cellwise/contract";
-import { users } from "@cellwise/db";
+import { mergeProgress, readProgress, users } from "@cellwise/db";
 import type { Db, UserRow } from "@cellwise/db";
 import { and, eq, like, ne, notInArray, sql } from "drizzle-orm";
 import type { Context, MiddlewareHandler } from "hono";
@@ -677,13 +677,20 @@ export function authRoutes(deps: AccountDeps) {
         const sent = form["state"] ?? c.req.query("state");
         const expected = getCookie(c, GOOGLE_STATE_COOKIE);
         deleteCookie(c, GOOGLE_STATE_COOKIE, { path: GOOGLE_PATH });
+        // Every way back goes through the app's auth pages, carrying where the person was going.
+        const back = (path: string, extra: Record<string, string>) => {
+            const params = new URLSearchParams(extra);
+            if (returnTo !== "/") params.set("return", returnTo);
+            const query = params.toString();
+            return c.redirect(`${deps.config.webOrigin}${path}${query ? `?${query}` : ""}`, 303);
+        };
         if (!expected || typeof sent !== "string" || !sameText(sent, expected))
-            return c.redirect(`${deps.config.webOrigin}/sign-in?google=failed`, 303);
+            return back("/sign-in", { google: "failed" });
         const signed = await auth.googleFinish(c);
-        if (!signed) return c.redirect(`${deps.config.webOrigin}/sign-in?google=cancelled`, 303);
+        if (!signed) return back("/sign-in", { google: "cancelled" });
         await ensureAccount(requireStore(deps), signed.identity.id);
         startSession(c, deps.config, signed.token);
-        return c.redirect(`${deps.config.webOrigin}${returnTo}`, 303);
+        return back("/auth/google", {});
     };
     app.post("/google/callback", finishGoogle);
     app.get("/google/callback", finishGoogle);
@@ -809,6 +816,16 @@ export function authTestRoutes(deps: AccountDeps) {
         deps.afterTestSession({ row, replaced, now });
         startSession(c, deps.config, signed.token);
         return c.json(toUser(row, signed.identity, now));
+    });
+
+    // Writes a progress record straight into the caller's account, so journeys can start from a
+    // persona. Known and retired ids alike, with no plan check.
+    app.post("/progress", async (c) => {
+        const { row } = await currentAccount(c, deps);
+        const record = await readJson(c, ProgressRecord);
+        const db = requireStore(deps);
+        if (record.length > 0) await mergeProgress(db, row.id, record, c.var.now);
+        return c.json(await readProgress(db, row.id));
     });
 
     app.post("/session/expire", async (c) => {

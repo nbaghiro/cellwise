@@ -1,5 +1,5 @@
 import { iconParts } from "@cellwise/brand";
-import { A, useSearchParams } from "@solidjs/router";
+import { useSearchParams } from "@solidjs/router";
 import { createEffect, createMemo, For, on, onCleanup, onMount, Show } from "solid-js";
 import { account, plan, signedIn } from "../state";
 import { Svg } from "../ui/svg";
@@ -13,7 +13,6 @@ import {
     problem,
     intentFromQuery,
     refreshBilling,
-    resumeAfterReturn,
     startFromLink,
     watchForPro,
 } from "./store";
@@ -33,10 +32,7 @@ export function BillingPage() {
     // A plan button on the site links here with what to start.
     onMount(() => {
         const intent = intentFromQuery(params["start"], params["interval"]);
-        if (!intent) {
-            resumeAfterReturn().catch(() => undefined);
-            return;
-        }
+        if (!intent) return;
         setParams({ start: undefined, interval: undefined }, { replace: true });
         startFromLink(intent).catch(() => undefined);
     });
@@ -83,19 +79,7 @@ export function BillingPage() {
                     Checkout was cancelled and nothing was charged.
                 </p>
             </Show>
-            <Show
-                when={signedIn()}
-                fallback={
-                    <section class="bl-card" data-testid={BILLING.status}>
-                        <p>You're on Free. Sign in to start the trial or upgrade to Pro.</p>
-                        <div class="bl-actions">
-                            <A class="bl-btn primary" href="/sign-in">
-                                Sign in
-                            </A>
-                        </div>
-                    </section>
-                }
-            >
+            <Show when={signedIn()}>
                 <section class="bl-card" data-testid={BILLING.status} data-plan={plan()}>
                     <p class="bl-plan">
                         {confirming()

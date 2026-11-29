@@ -82,11 +82,11 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
 `X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB`, `X-REACHABLE`, `APP-EXERCISE`,
 `APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `APP-UNIT`, `APP-BADGES`,
-`APP-POSTMARK`, `APP-PROFILE`, `APP-LOADING`, `ACCT-SIGNIN`, `ACCT-SIGNOUT`, `ACCT-MERGE`, `ACCT-GOOGLE`,
+`APP-POSTMARK`, `APP-PROFILE`, `APP-LOADING`, `ACCT-GATE`, `AUTH-PAGES`, `ACCT-SIGNIN`, `ACCT-SIGNOUT`, `ACCT-GOOGLE`,
 `ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
 `API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
 `API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
-`BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
+`BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP`, `X-TRY-TO-APP` and `X-PRICING-TO-CHECKOUT`. A surface can be live while some of its journeys wait on another
 surface through **(after X)**.
 
 `pnpm check:journeys` (part of `pnpm check`) compares this file with the specs. It fails when a
@@ -99,22 +99,28 @@ milestones), so a worker can watch its surface go green before flipping it.
 
 ### The model exercise and plan limits
 
-The app journeys play "Lock it with $" (`formulas/lock-it-with-dollar`), which is a Pro exercise
-once plan limits exist (BILL-GATE, API-CONTENT). Until either surface is live they run signed out.
+The app needs an account: every app page sits behind the sign-in gate (ACCT-GATE), so every app
+journey runs signed in. The `page` fixture signs the context in through the stand-in session
+before the page opens, as a fresh Free account per test (`test.use({ account: ... })` chooses
+another plan, or `null` to stay signed out). Journeys on the dev harness (GRID, FMT, X-HARNESS),
+the site and build output don't sign in. App journeys need the stand-ins, so without
+`CELLWISE_STAND_INS=1` they skip.
+
+The app journeys play "Lock it with $" (`formulas/lock-it-with-dollar`), which is a Pro exercise.
 Spec files about the player (APP-DONE, APP-EXERCISE, APP-HINTS, APP-STEPSTRIP, APP-POSTMARK,
 APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS) set `test.use({ pro: true })`, and single journeys
-elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`. Both do
-nothing until BILL-GATE or API-CONTENT is live, then sign the context in as Pro through the
-stand-in before the page opens; seeded browser progress reaches the account through the first
-sign-in merge (ACCT-MERGE). They need the stand-ins, so without `CELLWISE_STAND_INS=1` they skip. APP-PROGRESS stays signed out, since browser storage is what it tests,
-so its journeys play the free `formulas/order-of-operations` from its scripted solution instead;
-only APP-PROGRESS-13 opens Lock it, read-only, for the step strip.
+elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`, which moves the
+journey's account to Pro. APP-PROGRESS stays on Free and plays the free
+`formulas/order-of-operations` from its scripted solution instead; only APP-PROGRESS-13 opens Lock
+it, read-only, for the step strip.
 
 ### Test ids and attributes
 
 Every region or control a journey touches has a `data-testid` from
-`e2e/src/contract/testids.ts`, grouped by surface (`SHELL`, `LIBRARY`, `PLAYER`, `GRID`,
-`FMT.predict`, `SITE`, and so on). Items in a list share one test id and are told apart by a data
+`e2e/src/contract/testids.ts`, grouped by surface (`SHELL`, `AUTH`, `LIBRARY`, `PLAYER`, `GRID`,
+`FMT.predict`, `SITE`, and so on). The auth pages carry `AUTH.root` with the page on `ATTR.screen`
+(`sign-in`, `sign-up`, `verify`, `forgot`, `reset` or `google`), and each inline field message is
+`AUTH.fieldError` with the field on `ATTR.field`. Items in a list share one test id and are told apart by a data
 attribute from `ATTR`: a unit card is `data-testid="library-unit-card" data-unit="formulas"`, and
 a grid cell is `data-testid="grid-cell" data-addr="B2"`. States that tests read (earned or not
 yet, step done or current, check passed or failed, toggles on or off) are on `data-state`, with
@@ -148,9 +154,12 @@ The paths journeys visit are in `e2e/src/support/routes.ts`.
 | `/badges`             | Badges                                                  |
 | `/reference`, `/reference/:fn` | Reference, optionally opened on one function   |
 | `/profile`            | Profile with its settings section                       |
-| `/sign-in`            | Sign-in                                                 |
 | `/billing`            | Plan and billing (return page for Checkout and portal)  |
-| `/u/:handle`          | Public profile                                          |
+| `/sign-in`            | Auth page: sign in                                      |
+| `/sign-up`            | Auth page: create an account, then the emailed code     |
+| `/forgot-password`    | Auth page: send a code, then choose a new password      |
+| `/auth/google`        | Auth page: where Google sign-in comes back              |
+| `/u/:handle`          | Public profile, open to anyone                          |
 | `/dev/grid?fixture=`  | Grid harness, dev and test builds only                  |
 | `/dev/formats/:format` | Format harness, dev and test builds only               |
 
@@ -162,6 +171,10 @@ The paths journeys visit are in `e2e/src/support/routes.ts`.
 | `/privacy`, `/terms`, `/cookies`  | Legal pages                           |
 | `/sitemap-index.xml`, `/robots.txt` | Sitemap and robots                  |
 | `/og/:slug.png`                   | Open Graph images                     |
+
+Every app path needs a session. Signed out, it goes to `/sign-in?return=<the path>`; the auth
+pages, the public profile and the dev harness don't. The auth pages take `?return=` and follow it
+after sign-in only when it's a path inside the app that isn't another auth page.
 
 API paths live under `/api/v1` (the web app's dev server proxies `/api` and `/health` to the API);
 they're listed under the API surfaces below.
@@ -187,36 +200,38 @@ screen exists) and the test seed in `cellwise.e2e.seed`.
 screen in a production build, from the first milestone on. `X-SMOKE-03` checks the same against
 staging after a deploy.
 
-### Signed-out progress, personas and keyboard
+### Accounts, personas and browser storage
 
-Before accounts exist, and for anyone signed out after, progress lives in the browser under the
-keys in `e2e/src/support/progress.ts`:
+Progress lives on the account. The app holds it in memory for the session and sends every open
+and finish to the API. Browser storage keeps only these keys, listed in
+`e2e/src/support/progress.ts`:
 
-- `cellwise.progress.v1`: `{ version: 1, started: { [exerciseId]: isoTime }, done:
-  { [exerciseId]: { finishedAt } } }`. On sign-in the app sends started and done as one list of
-  `{ exerciseId, openedAt, finishedAt }` to the merge, then empties it.
 - `cellwise.outbox.v1`: `{ version: 1, account, started, done }`. A signed-in account's opens and
-  finishes that couldn't reach the API yet, under that account's id. Only that account sends them
-  when it signs in again; another account signing in drops them. Never shown as signed-out
-  progress.
-- `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`
+  finishes that couldn't reach the API yet (offline, the API down, an expired session), under that
+  account's id. Only that account sends them, each with its own time, when it next has a session;
+  another account signing in drops them.
+- `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`. The last keyboard the account
+  used, so labels are right before the account answers. The dev harness reads it too, since it runs
+  without an account. The account's own setting always wins.
 - `cellwise.ui.v1`: `{ version: 1, stepStrip: "open" | "closed" }`. Choices that only matter in
-  this browser. Never merged or synced.
+  this browser. Never synced.
 - `cellwise.runs.v1`: `{ version: 1, best: { [exerciseId]: seconds } }`. Personal bests on task
-  runs. Stays in this browser; never merged or synced.
+  runs. Stays in this browser; never synced.
 - `cellwise.drill.v1`: `{ version: 1, keys: { [shortcutId]: { seen, missed, lastAt } } }`. Drill
-  history for weakest-first ordering. Stays in this browser; never merged or synced.
+  history for weakest-first ordering. Stays in this browser; never synced.
+
+An older build kept signed-out progress under `cellwise.progress.v1`. Nothing reads it now.
 
 Rules for every key: a value that doesn't parse, or has the wrong shape, is ignored and replaced
 on the next save. A value with a `version` the app doesn't know (written by a newer deploy) is
-left as it is: the app runs on defaults for the session without writing over it and shows the
-same notice as blocked storage. A failed write (`QuotaExceededError` or blocked storage) keeps the
-session working and shows that notice once. Writes read the stored value first and merge into it,
-so two tabs don't lose each other's completions.
+left as it is: the app runs on defaults for the session without writing over it. A failed write
+(`QuotaExceededError` or blocked storage) keeps the session working; progress still reaches the
+account. Writes read the stored value first and merge into it, so two tabs don't lose each other's
+writes.
 
-The fixtures in `e2e/src/support/fixtures.ts` seed these before the app's first script runs, once
-per tab, so a reload keeps what the app saved since. Personas follow the demo's Sample progress
-panel (the panel itself doesn't ship):
+Personas are written straight into the journey's account through the stand-in route
+`POST /api/v1/test/progress` (`seedProgress` in `e2e/src/support/fixtures.ts`), before the page
+opens. Personas follow the demo's Sample progress panel (the panel itself doesn't ship):
 
 | Persona    | State                                                                       |
 | ---------- | --------------------------------------------------------------------------- |
@@ -314,7 +329,7 @@ billing, M8 production. Later means after launch.
 | APP-PROFILE    | M4        | `simple/more.js` `initProfile`                                          | Profile                                      |
 | APP-SETTINGS   | M4        | `simple/more.js` `initProfile` `.mo-settings`                           | Settings section                             |
 | APP-KEYBOARD   | M4        | `simple/app.js` `isMac`, `K`, `MOD`; `data-os` on `body`                | Mac and Windows keys                         |
-| APP-PROGRESS   | M4        | `app/demo.js` `DEMO.save`, `SP.complete` wrapper                         | Progress in the browser                      |
+| APP-PROGRESS   | M4        | `app/demo.js` `DEMO.save`, `SP.complete` wrapper                         | Progress on the account                      |
 | APP-NOTFOUND   | M1        | Not designed                                                            | Unknown routes and ids (parts after their screens) |
 | APP-PHONE      | M1        | `simple/style.css` and `lt-skill.js` `mobile` notes per format          | Phone width (parts after their screens)      |
 | APP-LOADING    | M6        | Not designed                                                            | Loading, slow and API-down states            |
@@ -367,11 +382,12 @@ until M4 puts them in the exercise page. References are the step types in
 
 | Id           | Milestone | Reference                                | Covers                                    |
 | ------------ | --------- | ---------------------------------------- | ----------------------------------------- |
-| ACCT-SIGNIN  | M6        | Not designed; `build-plan.md` M6 (Neon Auth, email and Google) | Sign-in screen    |
+| ACCT-GATE    | M6        | Decided 28 November: the app needs an account | Sign-in gate on every app page, return path |
+| AUTH-PAGES   | M6        | The approved site (`.scratchpad/site/index.html`) green band and gridlines | Full-screen auth pages |
+| ACCT-SIGNIN  | M6        | `build-plan.md` M6 (Neon Auth, email and Google) | Signing in                        |
 | ACCT-EMAIL   | M6        | Not designed                             | Email sign-up, verify, sign in, reset     |
 | ACCT-GOOGLE  | M6        | Not designed                             | Google sign-in                            |
 | ACCT-SIGNOUT | M6        | `app/index.html` `#avmenu`               | Sign out                                  |
-| ACCT-MERGE   | M6        | `build-plan.md` M6 conflict-free merge   | Local progress into the account           |
 | ACCT-SYNC    | M6        | `build-plan.md` M6                       | Two devices                               |
 | ACCT-SESSION | M6        | Not designed                             | Expired session, offline saves            |
 | ACCT-PUBLIC  | M6        | `more.js` Public profile setting         | Public profile link                       |
@@ -422,7 +438,7 @@ until M4 puts them in the exercise page. References are the step types in
 | API-DB        | M6        | `build-plan.md` M6; `packages/db`                | Database connection and its health      |
 | API-CONTENT   | M6        | `implementation-plan.md` data model; M7 plan limits | Catalogue and exercise delivery      |
 | API-ME        | M6        | `implementation-plan.md` `users`                 | Account and settings                    |
-| API-PROGRESS  | M6        | `progress` table                                 | Opens, finishes and the merge           |
+| API-PROGRESS  | M6        | `progress` table                                 | Opens and finishes                      |
 | API-BADGES    | M6        | Derived badges, `simplified.md` rules            | Badges                                  |
 | API-BILLING   | M7        | `build-plan.md` M7                               | Checkout, portal, webhook               |
 | API-RATELIMIT | M6        | `build-plan.md` M6                               | Rate limits                             |
@@ -482,7 +498,7 @@ The explorer bar (`.xbar`), the Demo panel (`#dm`) and the role switch don't shi
 | APP-SHELL-04 | Open a unit, then look at the rail                          | Library stays highlighted, because unit, course and exercise sit under it                    |
 | APP-SHELL-05 | Click `SHELL.badgeCount`                                    | Badges screen opens                                                                          |
 | APP-SHELL-06 | Click `SHELL.brand`                                         | Library opens                                                                                |
-| APP-SHELL-07 | Click `SHELL.accountButton`, then click outside             | `SHELL.accountMenu` opens with Profile and settings (and Sign in once M6 is live), then closes |
+| APP-SHELL-07 | Click `SHELL.accountButton`, then click outside | `SHELL.accountMenu` opens with the name and email, Profile and settings, Plan and billing, and Sign out, then closes |
 | APP-SHELL-08 | Open the account menu, press Escape                         | Menu closes and focus returns to the account button                                          |
 | APP-SHELL-09 | Open an exercise                                            | The shell enters focus mode: rail hidden, top bar kept, as `body.focus` in the reference     |
 | APP-SHELL-10 | Seed the fresh persona, read `SHELL.badgeCount`             | "0 badges"                                                                                   |
@@ -501,10 +517,10 @@ Reference: `app/demo.js` (every screen change is a history entry, document title
 
 | Id            | Steps                                                         | Expected                                                                         |
 | ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| APP-ROUTES-01 | Open every path in the route table directly, including `/sign-in`, `/billing` and `/u/:handle` | Each answers 200 and renders its screen in `SHELL.screen` with the matching `data-screen`. Also runs in `web-build`, where it proves the SPA fallback |
+| APP-ROUTES-01 | Open every app path in the route table directly, signed in, including `/billing` | Each answers 200 and renders its screen in `SHELL.screen` with the matching `data-screen`; `/u/:handle` renders its own frame with the same test id. Also runs in `web-build`, where it proves the SPA fallback |
 | APP-ROUTES-02 | Move between screens through the rail, then press Back and Forward | Each step changes screen without a page load (a value set on `window` survives); Back and Forward walk the history |
 | APP-ROUTES-03 | Open `/unit/formulas` and reload                              | The same unit renders after the reload                                           |
-| APP-ROUTES-04 | Visit every screen in the route table                         | Title is "<Screen> · Cellwise", such as "Badges · Cellwise"; "Not found · Cellwise" on an unknown path |
+| APP-ROUTES-04 | Visit every screen in the route table | Title is "<Screen> · Cellwise", such as "Badges · Cellwise"; "Not found · Cellwise" on an unknown path; "Sign in · Cellwise" on the sign-in page |
 | APP-ROUTES-05 | Scroll a tall screen to the bottom, then move to another screen | The new screen starts at the top (window and `SHELL.screen` both at 0) and focus is on its h1 |
 | APP-ROUTES-06 | Open `/exercise/formulas/lock-it-with-dollar` in a new tab    | The exercise opens straight away, with its close button going to its unit        |
 | APP-ROUTES-07 | Open a path with a trailing slash or upper-case slug          | It resolves to the canonical path                                                |
@@ -703,7 +719,7 @@ Reference: `simple/more.js` `initProfile`.
 
 | Id             | Steps                                             | Expected                                                                                   |
 | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| APP-PROFILE-01 | Signed out: open `/profile`                       | Avatar initials, name (default "You" until set), counts for exercise, unit and course badges |
+| APP-PROFILE-01 | Fresh account: open `/profile` | Avatar initials, the account's name, "Joined <date>.", counts for exercise, unit and course badges |
 | APP-PROFILE-02 | (after CONTENT-CATALOG) Midway: Pinned                                    | Up to six: completed courses, then completed units, then recent exercise badges             |
 | APP-PROFILE-03 | Fresh: Pinned                                     | An empty line that points to the library                                                   |
 | APP-PROFILE-04 | (after CONTENT-CATALOG) By unit                                           | Every unit with badge and `k/t`; click opens the unit                                      |
@@ -720,9 +736,9 @@ Reference: `simple/more.js` `.mo-settings`.
 | APP-SETTINGS-01 | Change the name and leave the field                         | Toast "Name saved."; the profile heading updates                                            |
 | APP-SETTINGS-02 | Clear the name and leave the field                          | The previous name stays                                                                     |
 | APP-SETTINGS-03 | (after ACCT-WEEKLY) Toggle Weekly email                     | Switch flips, `aria-checked` updates, toast "Saved."                                         |
-| APP-SETTINGS-04 | Toggle Public profile                                       | Signed in, turning it on asks for a handle and turning it off clears it; signed out, the switch explains it needs an account (M6) |
+| APP-SETTINGS-04 | Toggle Public profile | Turning it on asks for a handle and turning it off clears it |
 | APP-SETTINGS-05 | Change keyboard to Windows                                  | Segment updates and APP-KEYBOARD applies everywhere                                          |
-| APP-SETTINGS-06 | Reload after each change                                    | Settings persist: browser storage signed out, the account signed in (M6)                     |
+| APP-SETTINGS-06 | Reload after each change | Settings persist on the account |
 | APP-SETTINGS-07 | Signed in (M7): plan row                                    | Shows Free, Trial with days left, or Pro; Manage billing opens the portal (BILL-PORTAL)      |
 | APP-SETTINGS-08 | Signed in (M6): Sign out and Delete account                 | Present; behaviour in ACCT-SIGNOUT and ACCT-DELETE                                           |
 | APP-SETTINGS-09 | Signed in: hold `PATCH /api/v1/me`, change the keyboard, type a new name while it's held, release | The name field keeps what was typed; once both saves settle, `/me` has the new keyboard and name |
@@ -733,7 +749,7 @@ Reference: `simple/app.js` (`isMac`, `K`, `keyStr`, `MOD`), `body[data-os]`.
 
 | Id              | Steps                                                        | Expected                                                                               |
 | --------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| APP-KEYBOARD-01 | First visit on macOS, no setting stored                      | Keyboard defaults to Mac; on Windows or Linux to Windows. Read from the user agent (Mac, iPhone or iPad), unlike the demo's `navigator.platform`, which device emulation doesn't set |
+| APP-KEYBOARD-01 | An account made on this device, with no keyboard chosen | Mac on macOS, iPhone and iPad; Windows elsewhere. Read from the user agent (Mac, iPhone or iPad), unlike the demo's `navigator.platform`, which device emulation doesn't set |
 | APP-KEYBOARD-02 | (mac) Open a fix step                                        | Help line reads "Ctrl+U edits it, Cmd+T cycles $ while editing"                         |
 | APP-KEYBOARD-03 | (win) Same step                                              | "F2 edits it, F4 cycles $ while editing"                                                |
 | APP-KEYBOARD-04 | (mac) Open a drill                                           | Combos show Cmd, such as Fill down "Cmd+D"; "Mac keys are shown"                        |
@@ -743,23 +759,25 @@ Reference: `simple/app.js` (`isMac`, `K`, `keyStr`, `MOD`), `body[data-os]`.
 
 ### APP-PROGRESS
 
-Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`).
+Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`). Progress is the
+account's; browser storage only holds the outbox and the keys in "Accounts, personas and browser
+storage".
 
 | Id              | Steps                                                   | Expected                                                                                    |
 | --------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| APP-PROGRESS-01 | Fresh: open an exercise, close it, reload               | The exercise is listed as started in `cellwise.progress.v1` and shows in Continue            |
+| APP-PROGRESS-01 | Fresh: open an exercise, close it, reload               | The account lists the exercise as started and it shows in Continue                          |
 | APP-PROGRESS-02 | Finish an exercise, reload                              | Badge kept, with its postmark date; badge count kept                                         |
 | APP-PROGRESS-03 | Finish the same exercise again                          | `finishedAt` stays the first date; no second badge                                           |
-| APP-PROGRESS-04 | Seed `cellwise.progress.v1` with malformed JSON         | The app opens as fresh, keeps working and replaces the bad value on the next save            |
-| APP-PROGRESS-05 | Seed progress containing an unknown exercise id         | Ignored in counts; kept in storage, since it may be a retired exercise (shown as retired once M6 adds that) |
-| APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works for the session; a one-line notice says progress won't be saved in this browser |
-| APP-PROGRESS-07 | Two tabs: finish an exercise in one                     | The other tab's badge count updates through the storage event                                |
-| APP-PROGRESS-08 | Finish an exercise after about 1:30, using one hint     | The completion moment shows "1 hint" and about 1:30; the stored completion has only finishedAt |
-| APP-PROGRESS-09 | Seed `cellwise.settings.v1` with malformed JSON         | The app opens with the default keyboard and replaces the bad value on the next settings change |
-| APP-PROGRESS-10 | Seed `cellwise.progress.v1` with `version: 2`           | The app opens as fresh, shows the not-saved notice, and leaves the stored value untouched after finishing an exercise |
-| APP-PROGRESS-11 | Make `localStorage.setItem` throw `QuotaExceededError`, finish an exercise | The badge shows for the session; the not-saved notice appears once; nothing throws |
-| APP-PROGRESS-12 | Two tabs finish different exercises at the same time    | After a reload both completions are stored: writes merge into the stored value rather than replace it |
-| APP-PROGRESS-13 | Collapse the step strip, finish a task run, play a drill | `cellwise.ui.v1`, `cellwise.runs.v1` and `cellwise.drill.v1` hold the shapes in "Signed-out progress" |
+| APP-PROGRESS-04 | Seed `cellwise.progress.v1`, from an older build, with finishes | Nothing reads it: the library and badge count show only the account's progress, and the account gets none of it |
+| APP-PROGRESS-05 | Seed the account with an unknown exercise id            | Ignored in counts; kept on the account, since it may be a retired exercise                  |
+| APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works; a finish reaches the account; no notice about browser storage             |
+| APP-PROGRESS-07 | Two tabs: finish an exercise in one, then focus the other | The other tab's badge count updates without a reload                                      |
+| APP-PROGRESS-08 | Finish an exercise after about 1:30, using one hint     | The completion moment shows "1 hint" and about 1:30; the account stores only the finish time |
+| APP-PROGRESS-09 | Seed `cellwise.settings.v1` with malformed JSON         | The account's keyboard applies, and the stored value is replaced with it                    |
+| APP-PROGRESS-10 | Seed `cellwise.settings.v1` with `version: 2`           | The account's keyboard applies, and the stored value is left untouched                      |
+| APP-PROGRESS-11 | Make `localStorage.setItem` throw `QuotaExceededError`, finish an exercise | The badge shows and reaches the account; nothing throws                      |
+| APP-PROGRESS-12 | Two tabs finish different exercises at the same time    | After a reload both completions are on the account                                          |
+| APP-PROGRESS-13 | Collapse the step strip, finish a task run, play a drill | `cellwise.ui.v1`, `cellwise.runs.v1` and `cellwise.drill.v1` hold the shapes in "Accounts, personas and browser storage" |
 
 ### APP-NOTFOUND
 
@@ -791,7 +809,7 @@ shell's phone layout is built in M1; the other journeys wait on their screens.
 | APP-PHONE-09 | (phone) (after APP-REFERENCE) Reference                | The function list comes first; choosing one shows its detail with a way back to the list    |
 | APP-PHONE-10 | (phone) Open the account menu                          | The menu fits inside the window, with nothing cut off at the right edge                     |
 | APP-PHONE-11 | (phone) (after APP-EXERCISE) Turn the phone to landscape on a guided step | The sheet keeps fitting the short height and scrolls inside itself     |
-| APP-PHONE-12 | (phone) (after ACCT-SIGNIN, BILL-CHECKOUT) Sign-in and billing | Both fit the width with no horizontal scroll                                        |
+| APP-PHONE-12 | (phone) (after AUTH-PAGES, BILL-CHECKOUT) The auth pages and billing | Both fit the width with no horizontal scroll |
 
 ### APP-LOADING
 
@@ -803,10 +821,10 @@ hold or abort requests with `page.route`.
 | Id             | Steps                                                       | Expected                                                                         |
 | -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | APP-LOADING-01 | Hold `GET /api/v1/exercises/<id>`, open the exercise        | `PLAYER.loading` shows with `aria-busy`, no grid; once released the exercise shows with its grid ready |
-| APP-LOADING-02 | Signed out, abort every `/api` request, open Library and a unit | Both show from the outline in the app, with local progress; no error screen   |
+| APP-LOADING-02 | Signed in, abort every `/api` request once the session has answered, open Library and a unit | Both show from the outline in the app, with the progress the account last answered with; no error screen |
 | APP-LOADING-03 | Abort the request for one exercise                          | `ERROR.root` says the exercise couldn't be loaded, with Try again and a link back to its unit |
 | APP-LOADING-04 | Abort, then allow, then press Try again                     | The exercise loads without a page reload                                         |
-| APP-LOADING-05 | Signed out, abort the preview of a Pro exercise             | The same message with Try again; nothing read-only shows                         |
+| APP-LOADING-05 | Free, abort the preview of a Pro exercise | The same message with Try again; nothing read-only shows |
 
 ### FMT-CONCEPT
 
@@ -1193,33 +1211,76 @@ table). Each is reached from the small ribbon or its Excel key.
 
 All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 
+### ACCT-GATE
+
+Every app path needs a session (route table). The return path is followed only when it's a path
+inside the app that isn't another auth page.
+
+| Id            | Steps                                                       | Expected                                                                                 |
+| ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ACCT-GATE-01  | Signed out: open the library, a unit with `?q=`, an exercise, badges, reference, profile, billing and an unknown path | Each lands on `/sign-in?return=<that path and query>`; `SHELL.root` never shows |
+| ACCT-GATE-02  | Signed out: open an exercise, sign in on the page it sends you to | Back on that exercise, signed in                                                  |
+| ACCT-GATE-03  | Sign in from `/sign-in?return=` with `https://elsewhere.example`, `//elsewhere.example`, `/\elsewhere.example`, `/sign-up` and `javascript:alert(1)` | The library every time; never another origin or an auth page |
+| ACCT-GATE-04  | Signed in: open `/sign-in`, `/sign-up` and `/forgot-password`, then `/sign-up?return=/badges` | The library for the first three; badges for the last                        |
+| ACCT-GATE-05  | Signed in: Sign out from the account menu                   | The marketing site's home page; `GET /api/v1/me` is 401; opening the app again goes to sign-in |
+| ACCT-GATE-06  | Pro: open "Lock it with $", expire the session, finish it   | The finish waits in `cellwise.outbox.v1` under the account; the page goes to `/sign-in?return=<the exercise>` with `AUTH.note` saying the session ended; signing in returns to the exercise and the account has the finish at its own time |
+| ACCT-GATE-07  | Hold `GET /api/v1/auth/session`, open the library            | `AUTH.gateWait` shows and no part of the shell does; releasing it shows the library      |
+| ACCT-GATE-08  | Abort `GET /api/v1/auth/session`, open the library, then allow it and press Try again | `ERROR.root` says Cellwise can't be reached, with Try again; afterwards the library opens without a reload |
+| ACCT-GATE-09  | Signed out: open `/dev/formats/guided` and `/u/<handle>`     | Both open without sign-in: the harness and the public profile sit outside the gate       |
+
+### AUTH-PAGES
+
+Reference: the approved site's green band (`.scratchpad/site/index.html`, `.bgl` with 92 by 28px
+gridlines) and the hero's merged cells and selection. Each auth page is its own full-screen page,
+outside the app shell: on a computer the band fills the left half with the mark, one line about
+the product and a cell selection, and the form sits on paper on the right; at phone width the
+band becomes a short header above the form.
+
+| Id            | Steps                                                       | Expected                                                                                 |
+| ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| AUTH-PAGES-01 | Signed out: open `/sign-in`, `/sign-up` and `/forgot-password` | `AUTH.root` with `data-screen` sign-in, sign-up and forgot; titles "Sign in · Cellwise", "Create your account · Cellwise", "Reset your password · Cellwise"; one h1 each; no `SHELL.topbar`, rail, badge count or plan chip |
+| AUTH-PAGES-02 | Read `AUTH.band` on a computer                              | The band fills the left half in `--primary` with the mark and "Cellwise", the line "Excel practice in a real sheet, one short exercise at a time" and the selection tag "B20:D23  Count 12"; the form sits to its right |
+| AUTH-PAGES-03 | Click `AUTH.brand`, then go back and click `AUTH.backToSite` | Both open the marketing site's home page (`VITE_CELLWISE_SITE_URL`)                      |
+| AUTH-PAGES-04 | Sign in with both fields empty                              | No request is sent; `AUTH.fieldError` under email says "Enter your email address." and under password "Enter your password."; both inputs have `aria-invalid` and the message as their accessible description; focus moves to the email field |
+| AUTH-PAGES-05 | Type `ada@` as the email and submit                         | "Enter an email address like name@example.com." under email; typing in the field clears it |
+| AUTH-PAGES-06 | Create your account with every field empty, then a 5-character password | Messages under name, email and password; the password hint "Use at least 8 characters." turns into its error |
+| AUTH-PAGES-07 | On sign-in, type an email, then Forgot your password?       | `/forgot-password` keeps the return path and the email; Back to sign in returns           |
+| AUTH-PAGES-08 | Forgot password: submit an empty email; then on the reset step submit with no code and a short password | Messages under email; then under code and password                 |
+| AUTH-PAGES-09 | Press Show beside the password                              | The password shows as text, the button reads Hide with `aria-pressed="true"`; pressing it again hides it |
+| AUTH-PAGES-10 | Create an account and Sign in links, from a page with `?return=/badges` | Each keeps `?return=/badges`                                              |
+| AUTH-PAGES-11 | (phone) Open each auth page                                 | One column: `AUTH.band` is a short header (under 80px) above the form, with the logo and Back to the site; no horizontal scroll; 16px side gutter |
+| AUTH-PAGES-12 | Keyboard only on `/sign-in`: Tab from the top, fill the form, press Enter | Focus goes brand, Back to the site, Continue with Google, email, Forgot your password?, password, Show, Sign in, Create an account, always visible; Enter in the password field signs in |
+| AUTH-PAGES-13 | axe on sign-in, sign-up, its code step, forgot and reset, with and without errors | No WCAG 2.2 AA violations                                            |
+| AUTH-PAGES-14 | `/sign-up?return=/billing?start=trial`, then `?start=checkout&interval=monthly` | `AUTH.note` says the trial starts once signed in; then that checkout for Pro, billed monthly, follows |
+| AUTH-PAGES-15 | Reduced motion: open `/auth/google`                         | The progress line under "Signing you in" doesn't move                                     |
+
 ### ACCT-SIGNIN
 
 | Id             | Steps                                          | Expected                                                                                 |
 | -------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| ACCT-SIGNIN-01 | Signed out: open the account menu              | "Sign in" item; Profile and settings still there                                        |
-| ACCT-SIGNIN-02 | Open `/sign-in`                                | `ACCOUNT.signIn` with Continue with Google, email field and a line saying progress in this browser will be kept |
+| ACCT-SIGNIN-01 | Sign in on `/sign-in` with an email and password | The library opens, signed in; the account button shows the name's initials             |
+| ACCT-SIGNIN-02 | Open `/sign-in`                                | Continue with Google, the email and password fields and a link to create an account; nothing about progress kept in this browser |
 | ACCT-SIGNIN-03 | Signed in: open `/sign-in`                     | Redirects to the library                                                                |
-| ACCT-SIGNIN-04 | Sign in from an exercise page                  | Returns to that exercise afterwards                                                      |
+| ACCT-SIGNIN-04 | Signed out: open an exercise, sign in          | Returns to that exercise afterwards                                                      |
 | ACCT-SIGNIN-05 | Signed in: open the account menu               | The menu starts with a header showing the name and email, and the avatar shows the name's initials |
 
 ### ACCT-EMAIL (stand-in)
 
 | Id            | Steps                                                     | Expected                                                                             |
 | ------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| ACCT-EMAIL-01 | Sign up with a new email and a password                   | Asked for the code; `000000` signs in; account menu shows initials                   |
-| ACCT-EMAIL-02 | Wrong code                                                | `ACCOUNT.error` says the code didn't match and offers to resend                      |
+| ACCT-EMAIL-01 | Create an account on `/sign-up` with a new email and a password | The verify step asks for the code; `000000` signs in and opens the library; the account menu shows initials |
+| ACCT-EMAIL-02 | Wrong code                                                | `AUTH.fieldError` under the code says it didn't match; Send a new code is offered     |
 | ACCT-EMAIL-03 | Sign in with the right password                           | Signed in                                                                            |
-| ACCT-EMAIL-04 | Wrong password                                            | Error says the email or password didn't match; no account enumeration                |
+| ACCT-EMAIL-04 | Wrong password                                            | `AUTH.error` says the email or password didn't match; no account enumeration         |
 | ACCT-EMAIL-05 | Password too short                                        | Inline message with the minimum length                                               |
 | ACCT-EMAIL-06 | Forgot password: request, enter code, set a new one       | Signs in with the new password                                                       |
-| ACCT-EMAIL-07 | Sign up with an email that already has an account         | Sends to sign-in for that email, without saying whether it exists                    |
+| ACCT-EMAIL-07 | Sign up with an email that already has an account         | The sign-in page with that email filled in and a note to sign in with the password, without saying whether it exists |
 
 ### ACCT-GOOGLE (stand-in)
 
 | Id             | Steps                                         | Expected                                                     |
 | -------------- | --------------------------------------------- | ------------------------------------------------------------ |
-| ACCT-GOOGLE-01 | Continue with Google, approve                 | Back in the app, signed in, name from the Google profile    |
+| ACCT-GOOGLE-01 | Continue with Google, approve                 | Through `/auth/google` to the library, signed in, with the name from the Google profile |
 | ACCT-GOOGLE-02 | Cancel at Google                              | Back on sign-in with "Google sign-in was cancelled."         |
 | ACCT-GOOGLE-03 | Google email matching an email account        | Signs into the same account                                  |
 | ACCT-GOOGLE-04 | Open the Google callback with a sign-in this browser didn't start | Back on sign-in with "Google sign-in didn't finish. Try again."; not signed in |
@@ -1228,23 +1289,9 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 
 | Id              | Steps                                    | Expected                                                                               |
 | --------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| ACCT-SIGNOUT-01 | Signed in: Sign out from the menu        | Signed out; library shows; the badge count shows browser progress, not the account's   |
+| ACCT-SIGNOUT-01 | Signed in: Sign out from settings        | The marketing site's home page; opening the app again goes to sign-in                  |
 | ACCT-SIGNOUT-02 | After sign-out, call `GET /api/v1/me`    | 401                                                                                    |
-| ACCT-SIGNOUT-03 | Sign out in one tab                      | The other tab notices on its next request and shows signed out                          |
-
-### ACCT-MERGE (stand-in)
-
-| Id            | Steps                                                                    | Expected                                                                                |
-| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| ACCT-MERGE-01 | Browser progress with free finishes and starts, sign up                  | Every local badge and start is in the new account; `ACCOUNT.mergeNotice` says how many badges were kept |
-| ACCT-MERGE-02 | Account with badges A, B; browser with B (later date), C; sign in        | Account has A, B, C; B keeps the earlier postmark date                                  |
-| ACCT-MERGE-03 | A merged exercise keeps one row with the earlier finish                  | The account has one row for the exercise with the earlier finishedAt and the later openedAt; nothing else is stored |
-| ACCT-MERGE-04 | Sign out and sign in again                                               | No duplicates; merge is idempotent                                                      |
-| ACCT-MERGE-05 | Merge request fails (stand-in returns 500)                               | Local progress isn't cleared; a retry happens on the next load                          |
-| ACCT-MERGE-06 | After a successful merge                                                 | Browser progress storage is cleared or marked merged, so a later sign-out starts fresh  |
-| ACCT-MERGE-07 | Keyboard setting stored locally, account has none                        | The account takes the local setting                                                     |
-| ACCT-MERGE-08 | Free account; browser progress with a Pro finish                         | The open is kept and the finish isn't: no Pro badge                                     |
-| ACCT-MERGE-09 | Account A's finish can't reach the API; A signs out; B signs in          | Signed-out progress never shows A's finish; B's account gets none of it and the browser drops it (A getting its own is ACCT-SESSION-01) |
+| ACCT-SIGNOUT-03 | Sign out in one tab                      | The other tab notices on its next move and goes to sign-in, with the page as the return path |
 
 ### ACCT-SYNC
 
@@ -1260,7 +1307,7 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 
 | Id              | Steps                                                       | Expected                                                                       |
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ACCT-SESSION-01 | Open a Pro exercise, expire the session, finish it          | The completion waits in this browser under the account (`cellwise.outbox.v1`), not as signed-out progress; a prompt to sign in again; after sign-in it syncs |
+| ACCT-SESSION-01 | Account A finishes an exercise offline, its session ends, then account B signs in on the same browser | B's account gets none of A's finish and the browser drops it; A's own return after an expiry is ACCT-GATE-06 |
 | ACCT-SESSION-02 | Go offline (`context.setOffline`), finish an exercise       | Badge shows at once; syncs when back online                                    |
 | ACCT-SESSION-03 | API down while signed in, moving between screens            | Badge count, Continue and the plan chip stay as the last answers left them; sync status says it'll retry |
 
@@ -1278,9 +1325,9 @@ All run with auth stand-ins (`CELLWISE_STAND_INS=1`).
 | Id             | Steps                                                  | Expected                                                                     |
 | -------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | ACCT-DELETE-01 | Delete account, cancel the confirm                     | Nothing changes                                                              |
-| ACCT-DELETE-02 | Delete account, type the confirm phrase                | Signed out; `GET /api/v1/me` 401; signing in with the same email creates a new, empty account |
+| ACCT-DELETE-02 | Delete account, type the confirm phrase | The marketing site's home page; `GET /api/v1/me` 401; signing up with the same email creates a new, empty account |
 | ACCT-DELETE-03 | (after BILL-WEBHOOK) Pro subscriber deletes            | The customer's Stripe subscriptions are cancelled first (stand-in records it) |
-| ACCT-DELETE-04 | Finish an exercise signed in, delete the account, sign up again with the same email in the same browser | Badge count 0; `GET /api/v1/progress` is `[]`; no merge notice |
+| ACCT-DELETE-04 | Finish an exercise signed in, delete the account, sign up again with the same email in the same browser | Badge count 0; `GET /api/v1/progress` is `[]` |
 
 ### ACCT-WEEKLY (Later)
 
@@ -1303,7 +1350,7 @@ unit.
 | BILL-CHECKOUT-01 | Signed in, Free: Upgrade, choose yearly, continue        | Redirect to Checkout with the yearly price and the `cellwise_` metadata           |
 | BILL-CHECKOUT-02 | Complete Checkout                                        | Back on `/billing` with `BILLING.success`; after the webhook, plan chip shows Pro and Pro exercises open |
 | BILL-CHECKOUT-03 | Cancel Checkout                                          | Back on `/billing` with `BILLING.cancelled`; still Free                           |
-| BILL-CHECKOUT-04 | Signed out: Upgrade                                      | Sign-in first, then Checkout                                                       |
+| BILL-CHECKOUT-04 | Signed out: open `/billing?start=checkout&interval=yearly` | Sign-in first, with that page as the return path; after signing in, Checkout opens with the yearly price |
 | BILL-CHECKOUT-05 | Already Pro: open the upgrade dialog                     | Says you're on Pro and offers Manage billing instead                               |
 | BILL-CHECKOUT-06 | Return to the app before the webhook arrives             | `/billing` shows that payment is confirming and updates when the plan changes     |
 
@@ -1335,9 +1382,9 @@ unit.
 | BILL-TRIAL-03 | Trial ends without paying                              | Back to Free; badges kept; BILL-LAPSE applies                                     |
 | BILL-TRIAL-04 | Second trial on the same account                       | Not offered                                                                       |
 | BILL-TRIAL-05 | Upgrade during the trial                               | Pro starts; the banner goes                                                       |
-| BILL-TRIAL-06 | Signed out: Try Pro, then sign up                      | Sign-in first, then the trial starts: `SHELL.trialBanner` shows 14 days left      |
-| BILL-TRIAL-07 | Signed out: Try Pro, then Continue with Google         | Back on the billing page with the trial started                                   |
-| BILL-TRIAL-08 | Signed out: Try Pro, leave sign-in, then sign in later | No trial starts on its own                                                        |
+| BILL-TRIAL-06 | Signed out: open `/billing?start=trial`, then create an account | Sign-up first, then the trial starts: `SHELL.trialBanner` shows 14 days left |
+| BILL-TRIAL-07 | Signed out: open `/billing?start=trial`, then Continue with Google | Back on the billing page with the trial started |
+| BILL-TRIAL-08 | Signed out: open `/billing?start=trial`, leave sign-in, then sign in later from `/sign-in` | No trial starts on its own |
 
 ### BILL-GATE
 
@@ -1349,7 +1396,7 @@ unit.
 | BILL-GATE-04 | Free: open a locked exercise URL directly                   | The exercise page shows the task and sheet read-only from the API's preview (API-CONTENT-08) with `PLAYER.upgrade`; no checks run |
 | BILL-GATE-05 | Free: request the locked exercise from the API              | 403 with `{ error: "plan_required" }` (API-CONTENT-04)                                |
 | BILL-GATE-06 | Pro: everything                                             | No locks anywhere                                                                     |
-| BILL-GATE-07 | Signed out (no plan)                                        | Treated as Free                                                                       |
+| BILL-GATE-07 | A new account, before any plan | Treated as Free |
 | BILL-GATE-08 | Free: Library and unit cards                                | Counts still show every exercise; locks don't hide content from the catalogue        |
 | BILL-GATE-09 | Free: course badge for a course with Pro exercises          | Shown as reachable with Pro, never as earned                                          |
 | BILL-GATE-10 | Free: function reference                                    | Fully open                                                                            |
@@ -1397,7 +1444,7 @@ section at once, or wait for the animation to finish before checking visibility.
 | SITE-NAV-01 | Open `/`                                       | Brand, links How it works, Exercises, Pricing; Log in; Start for free          |
 | SITE-NAV-02 | Click each link                                | Scrolls to `#features`, `#units`, `#pricing`, clear of the sticky nav          |
 | SITE-NAV-03 | Scroll down 10px                               | Nav gains its scrolled border                                                  |
-| SITE-NAV-04 | Log in, Start for free                         | App sign-in, app library (X-SITE-TO-APP)                                       |
+| SITE-NAV-04 | Log in, Start for free | App sign-in, app sign-up (X-SITE-TO-APP) |
 | SITE-NAV-05 | (phone) Open `/`                               | Links fold into `SITE.menuToggle`; the menu opens, traps nothing, closes on Escape and on a link |
 | SITE-NAV-06 | Open `/` at the top, over the green band       | The nav is inverted, white on green; after scrolling past the band it turns dark on paper |
 
@@ -1478,7 +1525,7 @@ section at once, or wait for the animation to finish before checking visibility.
 | --------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
 | SITE-PRICING-01 | Read `#pricing`               | "Start free, upgrade when you want more"; three plans Free $0, Pro $9 "a month, billed yearly" highlighted, Teams $12 "a person a month, billed yearly" |
 | SITE-PRICING-02 | Read plan features            | Counts come from content (15 units, launch course count), not hard-coded                   |
-| SITE-PRICING-03 | Click each plan's button      | Free: app library. Pro: start trial (X-PRICING-TO-CHECKOUT). Teams: a contact or waitlist page until the teacher side exists |
+| SITE-PRICING-03 | Click each plan's button | Free: app sign-up. Pro: sign-up, then the trial (X-PRICING-TO-CHECKOUT). Teams: a contact or waitlist page until the teacher side exists |
 
 ### SITE-FAQ
 
@@ -1493,7 +1540,7 @@ section at once, or wait for the animation to finish before checking visibility.
 | Id            | Steps                      | Expected                                                                                |
 | ------------- | -------------------------- | --------------------------------------------------------------------------------------- |
 | SITE-CLOSE-01 | Read the closing band      | Full width; "Open any exercise and start"; "The Excel starter course is free, and so is the first exercise of every unit."; Start for free and See pricing |
-| SITE-CLOSE-02 | Click both buttons         | App library; `#pricing`                                                                 |
+| SITE-CLOSE-02 | Click both buttons | App sign-up; `#pricing` |
 
 ### SITE-FOOTER
 
@@ -1612,9 +1659,9 @@ Run in the `api` project against the API, with the stand-ins and a test database
 | API-PROGRESS-03 | Second completion for the same exercise                     | 201; still one row; finishedAt and the badge date stay the first          |
 | API-PROGRESS-04 | Completion for an unknown id                                | 400                                                                       |
 | API-PROGRESS-05 | (after BILL-GATE) Completion for a Pro exercise as Free     | 403                                                                       |
-| API-PROGRESS-06 | `POST /api/v1/progress/merge` with free exercises' progress | 200 with the merged state and their badges; idempotent (ACCT-MERGE)      |
+| API-PROGRESS-06 | A start or completion with `at`, as the account's outbox sends one that waited | 201; the row keeps that time; one ahead of the server's clock is stored as now, one more than 30 days back as 30 days back |
 | API-PROGRESS-07 | Body larger than the limit                                  | 413                                                                       |
-| API-PROGRESS-08 | Merge as Free with an unknown id and a backdated Pro finish | The unknown id is dropped; the Pro open is kept without its finish; no badge |
+| API-PROGRESS-08 | `POST /api/v1/progress/merge`                               | 404: browser progress is never merged, since the app needs an account     |
 
 ### API-BADGES
 
@@ -1824,16 +1871,16 @@ masks, the midway persona, the fixed clock and the seed. Baselines come from CI 
 
 | Id                       | Steps                                                       | Expected                                                                           |
 | ------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| X-REACHABLE-01           | Open the site, then the app                                 | Both titles contain "Cellwise"; the site's h1 and the app's `SHELL.topbar` render, with no page errors |
-| X-HARNESS-01             | (build) Open `/dev/grid?fixture=orders` on the built web app | The app's not-found screen; no harness on the page                               |
-| X-HARNESS-02             | (build) Open `/dev/formats/guided` on the built web app      | The app's not-found screen; no harness on the page                               |
-| X-SITE-TO-APP-01         | Site Start for free, nav and closing band                   | App library                                                                        |
-| X-SITE-TO-APP-02         | Site Log in                                                 | App sign-in                                                                        |
-| X-SITE-TO-APP-03         | Footer course link                                          | App course page for that course                                                    |
-| X-SITE-TO-APP-04         | Unit page exercise link                                     | App exercise                                                                       |
-| X-TRY-TO-APP-01          | Solve the try-it, click Keep going                          | The app opens the same Formulas exercise; the visitor can finish it there to earn the badge |
-| X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out                                 | App sign-in, then the trial starts, `/billing` says so, and the app shows Pro trial |
-| X-PRICING-TO-CHECKOUT-02 | Same, Monthly on the pricing page                           | The monthly price reaches Checkout; Pro once the webhook arrives                    |
+| X-REACHABLE-01 | Open the site, then the app signed out | Both titles contain "Cellwise"; the site's h1 and the app's sign-in page (`AUTH.root`) render, with no page errors |
+| X-HARNESS-01             | (build) Signed in, open `/dev/grid?fixture=orders` on the built web app | The app's not-found screen; no harness on the page                    |
+| X-HARNESS-02             | (build) Signed in, open `/dev/formats/guided` on the built web app | The app's not-found screen; no harness on the page                         |
+| X-SITE-TO-APP-01 | Site Start for free in the nav and closing band, and the Free plan | App `/sign-up`; after creating an account, the library |
+| X-SITE-TO-APP-02 | Site Log in | App `/sign-in` |
+| X-SITE-TO-APP-03 | Footer course link, signed out | App sign-in with that course page as the return path |
+| X-SITE-TO-APP-04 | Unit page exercise link, signed in | App exercise |
+| X-TRY-TO-APP-01 | Solve the try-it, click Keep going, create an account | `/sign-up?return=/exercise/formulas/lock-it-with-dollar`; once the account exists the same exercise opens, read-only with the upgrade link on Free |
+| X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out | App sign-up with the trial noted, then the trial starts, `/billing` says so, and the app shows Pro trial |
+| X-PRICING-TO-CHECKOUT-02 | Monthly on the pricing page, signed out | Sign-up, then the monthly price reaches Checkout; Pro once the webhook arrives |
 | X-APP-TO-SITE-01         | Upgrade dialog "See plans"                                  | Site pricing                                                                        |
 | X-APP-TO-SITE-02         | Account menu or settings legal links                        | Site privacy and terms                                                              |
 | X-SMOKE-01               | Against staging: health, site home, app library, one free exercise played through | All pass                                                    |

@@ -20,8 +20,9 @@ import {
     outline,
     personaProgress,
     signIn,
-    signInForm,
-    STORAGE,
+    authForm,
+    seedAccount,
+    signOutContext,
     surface,
     test,
     THROW_MESSAGE,
@@ -87,13 +88,7 @@ surface("A11Y-AXE", () => {
         const catalog = await outline(page.request);
         await page.goto(APP_ROUTES.library);
         for (const persona of ["fresh", "midway", "complete"] as Persona[]) {
-            const state = JSON.stringify(personaProgress(persona, catalog));
-            await page.evaluate(
-                ([key, value]) => {
-                    localStorage.setItem(key, value);
-                },
-                [STORAGE.progress, state] as const,
-            );
+            await seedAccount(page.request, personaProgress(persona, catalog));
             for (const path of SCREENS) await axeScreen(page, path, `${persona} ${path}`);
         }
     });
@@ -165,9 +160,11 @@ surface("A11Y-AXE", () => {
     test("A11Y-AXE-05 sign-in, billing returns, not-found and error screens have no violations", async ({
         page,
     }) => {
+        await signOutContext(page);
         await page.goto(APP_ROUTES.signIn);
-        await expect(signInForm(page).root).toBeVisible();
+        await expect(authForm(page).root).toBeVisible();
         await expectNoAxeViolations(page);
+        await signIn(page, test.info());
 
         await page.goto("/nothing-here");
         await expect(tid(page, NOTFOUND.root)).toBeVisible();

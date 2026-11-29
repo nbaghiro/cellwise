@@ -62,13 +62,14 @@ surface("SITE-PRICING", () => {
         await openHome(page);
         const free = tid(plan(page, "free"), SITE.planCta);
         await expect(free).toHaveText("Start for free");
-        await expectAppLink(free, APP_ROUTES.library);
+        await expectAppLink(free, APP_ROUTES.signUp);
 
         const pro = tid(plan(page, "pro"), SITE.planCta);
         await expect(pro).toHaveText("Try Pro free for 14 days");
         const trial = await linkUrl(pro);
         expect(trial.origin).toBe(APP_ORIGIN);
-        expect(trial.pathname).not.toBe(APP_ROUTES.library);
+        expect(trial.pathname).toBe(APP_ROUTES.signUp);
+        expect(trial.searchParams.get("return")).toBe("/billing?start=trial");
 
         const teams = tid(plan(page, "teams"), SITE.planCta);
         await expect(teams).toHaveText("Set up a class");

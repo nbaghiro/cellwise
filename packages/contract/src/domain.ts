@@ -84,7 +84,7 @@ export type ExerciseProgress = z.infer<typeof ExerciseProgress>;
 /** At most one entry per exercise is kept; the catalogue has a few hundred. */
 export const MAX_PROGRESS_ENTRIES = 2000;
 
-/** Everything a person has opened or finished. Also the body of the browser progress merge. */
+/** Everything a person has opened or finished: GET /api/v1/progress. */
 export const ProgressRecord = z.array(ExerciseProgress).max(MAX_PROGRESS_ENTRIES);
 export type ProgressRecord = z.infer<typeof ProgressRecord>;
 
