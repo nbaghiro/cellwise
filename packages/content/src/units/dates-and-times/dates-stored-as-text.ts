@@ -8,7 +8,7 @@ const rows = [2, 3, 4, 5];
 
 const EXPORT: SheetSpec = {
     rows: 6,
-    cols: 9,
+    cols: 7,
     cells: {
         A1: "Order",
         B1: "Ordered (export)",
@@ -16,7 +16,7 @@ const EXPORT: SheetSpec = {
         D1: "Shipped (export)",
         E1: "Shipped",
         F1: "Days to ship",
-        H1: "Orders in March",
+        G1: "Orders in March",
         A2: "1001",
         B2: "'2026-03-02",
         D2: "'05.03.2026",
@@ -32,12 +32,12 @@ const EXPORT: SheetSpec = {
         ...Object.fromEntries(rows.map((r) => [`C${R(r)}`, `=B${R(r)}`])),
         ...Object.fromEntries(rows.map((r) => [`E${R(r)}`, `=DATEVALUE(D${R(r)})`])),
         ...Object.fromEntries(rows.map((r) => [`F${R(r)}`, `=E${R(r)}-C${R(r)}`])),
-        H2: '=COUNTIFS(C2:C5,">="&DATE(2026,3,1),C2:C5,"<"&DATE(2026,4,1))',
+        G2: '=COUNTIFS(C2:C5,">="&DATE(2026,3,1),C2:C5,"<"&DATE(2026,4,1))',
     },
     formats: Object.fromEntries(["C", "E", "F"].flatMap((c) => rows.map((r) => [c + R(r), date]))),
-    widths: { B: 130, C: 110, D: 140, E: 110, F: 110, H: 130 },
-    headers: ["A1:F1", "H1"],
-    locked: ["A1:F1", "A2:B5", "D2:D5", "H1:H2"],
+    widths: { A: 60, B: 120, C: 100, D: 125, E: 100, F: 95, G: 120 },
+    headers: ["A1:G1"],
+    locked: ["A1:G1", "A2:B5", "D2:D5", "G2"],
     start: "C2",
 };
 

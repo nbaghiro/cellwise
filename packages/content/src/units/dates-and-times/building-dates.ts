@@ -33,7 +33,7 @@ const EVENTS: SheetSpec = {
         D5: 11,
     },
     formats: Object.fromEntries([2, 3, 4, 5].map((r) => [`E${R(r)}`, date])),
-    widths: { A: 120, E: 110 },
+    widths: { A: 130, E: 110 },
     locked: ["A1:E1", "A2:D5"],
     headers: ["A1:E1"],
     start: "E2",
