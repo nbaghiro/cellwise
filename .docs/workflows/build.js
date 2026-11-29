@@ -20,6 +20,7 @@ You are building Cellwise, short Excel exercises in a real sheet: a Solid learne
 Read first: AGENTS.md, .docs/structure.md (the agreed layout and the Postgres tables), .docs/build-plan.md (milestones; all decisions taken as recommended), and the parts of .docs/e2e-surfaces.md for the surfaces you touch. Also useful: .docs/catalog-review.md (the launch catalogue, 15 units), .docs/simplified.md (product rules: everything open, badges are the only reward), .docs/engine-spike.md, .docs/launch-qa.md. git log shows what is already built.
 Design references are the source of truth for every visual and every piece of copy: .scratchpad/app/ (the full demo learner app; it loads ../simple/*), .scratchpad/simple/ (playground engine, grid, player, formats, data.js with the catalogue), .scratchpad/site/index.html (the approved marketing page with the Green background; its background switcher and other backgrounds don't ship). Port behaviour and copy from them rather than inventing. Typefaces are Manrope and Roboto Mono everywhere (no Spectral), colours from @cellwise/brand.
 End-to-end suite: every journey in .docs/e2e-surfaces.md already has a test in e2e/tests, skipped until its surface is marked live in e2e/src/surfaces.ts. Build to the test-id contract in e2e/src/contract/testids.ts (apps copy the names into their own testids.ts; scripts/testids.test.ts keeps them in step). When you build a surface, run its journeys with CELLWISE_E2E_FORCE=<SURFACE-ID> and make them pass by fixing the product. Change a test only when it contradicts the inventory or the reference, and then change the inventory row in the same commit. Accounts and billing run against stand-ins (CELLWISE_STAND_INS=1) for Neon Auth and Stripe, so the whole suite runs in CI with only Postgres as a service.
+Testing tiers (keep the machine free): while working, run only the unit tests related to your change and the journeys of your own surfaces in Chromium ('pnpm e2e:surface <ID...>' or 'pnpm e2e:changed' when they exist, otherwise CELLWISE_E2E_FORCE=<ID> pnpm e2e --project=web, or site, api, cross as relevant). Never run the full suite or the other browser projects while working: the full 'pnpm check' and full 'pnpm e2e' run once at the merge and once at the end of a milestone, and CI runs the full matrix.
 Rules: 4-space indent, double quotes, semicolons, width 100; no any, no suppression comments, no console in app code, no void operator; sparse concise comments that never mention milestones; never coloured dots in front of labels (use the item's icon); interface copy per ~/.claude/writing-voice.md (plain, sentence case, no em dashes). Commits are one imperative line, no body, no co-author trailer.`
 
 const RESULT = {
@@ -199,7 +200,7 @@ for (const key of list) {
   if (M.build.length) {
     phase('Build')
     const built = await parallel(M.build.map((t) => () => agent(
-      `${CTX}\n${worktree(t.name)}\n\nMilestone: ${M.title}.\nWhat the prepare step built: ${prepNotes}\n\n${t.prompt}\nVerify typecheck, lint, format, unit tests and the forced journeys for your surfaces. In surfaces_ready list each surface whose journeys all pass when forced.`,
+      `${CTX}\n${worktree(t.name)}\n\nMilestone: ${M.title}.\nWhat the prepare step built: ${prepNotes}\n\n${t.prompt}\nVerify with typecheck, lint, format, the unit tests for the packages you touched and your surfaces' journeys in Chromium only (the tiers above). In surfaces_ready list each surface whose journeys all pass when forced in Chromium.`,
       { label: `${key}:${t.name}`, phase: 'Build', schema: RESULT, isolation: 'worktree' })))
     out.build = built
     const ok = built.filter(Boolean)
@@ -211,7 +212,7 @@ for (const key of list) {
 1. Merge each with --no-ff (message "Merge <branch>"); resolve conflicts with care; re-run pnpm install if the lockfile moved.
 2. Apply the shared-file changes the workers asked for when they are sound, and wire anything left unconnected between their pieces.
 3. Switch surfaces live in e2e/src/surfaces.ts (and the live list in e2e-surfaces.md) for every surface whose journeys pass on the merged main when forced, in all projects. Leave the rest pending and list why.
-4. pnpm check must pass, then the full pnpm e2e with CELLWISE_STAND_INS=1 and Postgres up: no failures. Fix the product first.
+4. pnpm check must pass, then one full pnpm e2e with CELLWISE_STAND_INS=1 and Postgres up across every project: no failures. While fixing what it finds, re-run only the failing journeys; finish with one more full run only if the fixes touched shared code. Fix the product first.
 5. Remove the merged worktrees and branches, stop servers, commit. Report e2e counts per project and the surfaces now live.`, { label: `${key}:merge`, phase: 'Merge', schema: RESULT })
   }
 
@@ -222,7 +223,7 @@ for (const key of list) {
 
   phase('Verify')
   out.verify = await agent(`${CTX}\n${main}\n\nTASK: verify ${key} the way CI will. Surfaces in scope: ${M.prefixes}.
-1. From a clean state (rm -rf node_modules/.cache .turbo dist builds; pnpm install --frozen-lockfile; pnpm db:reset), run CI=1 pnpm check, then CI=1 CELLWISE_STAND_INS=1 pnpm e2e across every project. Any failure: fix the product and re-run.
+1. ${key === 'production' ? 'From a clean state (rm -rf node_modules/.cache .turbo dist builds; pnpm install --frozen-lockfile; pnpm db:reset), run' : 'Run'} CI=1 pnpm check, then CI=1 CELLWISE_STAND_INS=1 pnpm e2e across every project, once. Any failure: fix the product and re-run just the failing journeys, then the full suite once more only if shared code changed.
 2. For each in-scope surface still pending, force it and report which journeys fail and why. Switch on any that now pass.
 3. Screenshot every screen this milestone built at 1440x900 and 390x844 into .docs/screens/${key}/, each next to the matching .scratchpad reference, and fix visible differences in layout, copy or colour.
 4. Update the Automation labels and Not built yet lines in .docs/launch-qa.md for what this milestone built.
@@ -239,7 +240,7 @@ Commit. Report e2e counts per project, surfaces live in total, surfaces in scope
 
   if (findings.length) {
     phase('Fix')
-    out.fix = await agent(`${CTX}\n${main}\n\nTASK: apply these review findings: ${JSON.stringify(findings)}. Verify each first and skip with a reason if it isn't real. Missing journeys go into e2e-surfaces.md and get real tests. Then CI=1 pnpm check and CI=1 CELLWISE_STAND_INS=1 pnpm e2e must pass. Commit. Report each finding id as fixed or skipped, and the final e2e counts per project.`, { label: `${key}:fix`, phase: 'Fix', schema: RESULT })
+    out.fix = await agent(`${CTX}\n${main}\n\nTASK: apply these review findings: ${JSON.stringify(findings)}. Verify each first and skip with a reason if it isn't real. Missing journeys go into e2e-surfaces.md and get real tests. While fixing, run only the affected unit tests and journeys in Chromium; at the end run CI=1 pnpm check and one full CI=1 CELLWISE_STAND_INS=1 pnpm e2e, which must pass. Commit. Report each finding id as fixed or skipped, and the final e2e counts per project.`, { label: `${key}:fix`, phase: 'Fix', schema: RESULT })
   }
   report.push(out)
 }
