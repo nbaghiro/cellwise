@@ -108,8 +108,8 @@ the site and build output don't sign in. App journeys need the stand-ins, so wit
 
 The app journeys play "Lock it with $" (`formulas/lock-it-with-dollar`), which is a Pro exercise.
 Spec files about the player (APP-DONE, APP-EXERCISE, APP-HINTS, APP-STEPSTRIP, APP-POSTMARK,
-APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS, CONTENT-PLAYTHROUGH) set `test.use({ pro: true })`, and single journeys
-elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`, which moves the
+APP-UNIT, APP-KEYBOARD, APP-SEARCH, CONTENT-FORMULAS, CONTENT-PLAYTHROUGH) set `test.use({ pro: true })`, and single journeys
+elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11, APP-LIBRARY-03) call `proWhenGated(page)`, which moves the
 journey's account to Pro. APP-PROGRESS stays on Free and plays the free
 `formulas/order-of-operations` from its scripted solution instead; only APP-PROGRESS-13 opens Lock
 it, read-only, for the step strip.

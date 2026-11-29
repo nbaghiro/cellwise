@@ -15,6 +15,8 @@ import {
 
 // Ids from .docs/e2e-surfaces.md, APP-SEARCH. Reference: simple/simple.js #sp-q, onSlash, exTable.
 
+test.use({ pro: true });
+
 surface("APP-SEARCH", () => {
     test("APP-SEARCH-01 / on Library focuses the search box without typing", async ({ page }) => {
         await page.goto(APP_ROUTES.library);

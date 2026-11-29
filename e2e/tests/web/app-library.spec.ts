@@ -10,6 +10,7 @@ import {
     literal,
     LOCK,
     personaProgress,
+    proWhenGated,
     readOutline,
     screenHeading,
     seedPersona,
@@ -61,6 +62,8 @@ surface("APP-LIBRARY", () => {
         page,
         seedProgress,
     }) => {
+        // The second started exercise is Pro, and Free leaves locked ones out of Continue.
+        await proWhenGated(page);
         const catalog = await seedPersona(page, seedProgress, "midway");
         const started = Object.keys(personaProgress("midway", catalog).started);
         await page.goto(APP_ROUTES.library);
