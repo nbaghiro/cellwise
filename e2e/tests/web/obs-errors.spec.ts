@@ -16,12 +16,16 @@ import {
 // Ids from .docs/e2e-surfaces.md, OBS-ERRORS. Errors are thrown on purpose through the dev and test
 // hook, and a format's chunk is blocked to stand in for a deploy mid-session.
 
+// An array option is passed as [value, options], or Playwright reads the second entry as options.
 test.use({
     allowedErrors: [
-        THROW_MESSAGE,
-        // The blocked chunk in OBS-ERRORS-04.
-        /dynamically imported module|Importing a module script failed|error loading dynamically/i,
-        /net::ERR_FAILED|Failed to load resource/,
+        [
+            THROW_MESSAGE,
+            // The blocked chunk in OBS-ERRORS-04.
+            /dynamically imported module|Importing a module script failed|error loading dynamically/i,
+            /net::ERR_FAILED|Failed to load resource/,
+        ],
+        { scope: "test" },
     ],
 });
 

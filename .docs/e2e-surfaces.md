@@ -1891,7 +1891,7 @@ masks, the midway persona, the fixed clock and the seed. Baselines come from CI 
 | X-SITE-TO-APP-02 | Site Log in | App `/sign-in` |
 | X-SITE-TO-APP-03 | Footer course link, signed out | App sign-in with that course page as the return path |
 | X-SITE-TO-APP-04 | Unit page exercise link, signed in | App exercise |
-| X-TRY-TO-APP-01 | Solve the try-it, click Keep going, create an account | `/sign-up?return=/exercise/formulas/lock-it-with-dollar`; once the account exists the same exercise opens, read-only with the upgrade link on Free |
+| X-TRY-TO-APP-01 | Solve the try-it, click Keep going, create an account | `/sign-up?return=/exercise/formulas/order-of-operations`; once the account exists Order of operations opens whole on Free, with no read-only notice or upgrade link |
 | X-PRICING-TO-CHECKOUT-01 | Site Pro button, signed out | App sign-up with the trial noted, then the trial starts, `/billing` says so, and the app shows Pro trial |
 | X-PRICING-TO-CHECKOUT-02 | Monthly on the pricing page, signed out | Sign-up, then the monthly price reaches Checkout; Pro once the webhook arrives |
 | X-APP-TO-SITE-01         | Upgrade dialog "See plans"                                  | Site pricing                                                                        |

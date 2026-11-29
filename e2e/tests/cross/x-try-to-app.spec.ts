@@ -18,14 +18,14 @@ import {
 } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, X-TRY-TO-APP. The try-it stays playable without an account;
-// Keep going leads through sign-up to the exercise it's taken from.
+// Keep going leads through sign-up to the first Formulas exercise, which Free opens.
 
-const LOCK = "formulas/lock-it-with-dollar";
+const FIRST = "formulas/order-of-operations";
 
 surface("X-TRY-TO-APP", () => {
     test.use({ ...STILL, account: null });
 
-    test("X-TRY-TO-APP-01 Keep going leads through sign-up to the same exercise", async ({
+    test("X-TRY-TO-APP-01 Keep going leads through sign-up to a free Formulas exercise", async ({
         page,
         playwright,
     }, info) => {
@@ -37,7 +37,7 @@ surface("X-TRY-TO-APP", () => {
         await expect(tid(page, SITE.tryStatus)).toContainText("Right: $54.00.");
 
         await tid(page, SITE.tryContinue).click();
-        const signUp = `${APP_ROUTES.signUp}?return=${encodeURIComponent(APP_ROUTES.exercise(LOCK))}`;
+        const signUp = `${APP_ROUTES.signUp}?return=${encodeURIComponent(APP_ROUTES.exercise(FIRST))}`;
         await expect(page).toHaveURL(new URL(signUp, URLS.web).href);
         await expectAuthPage(page, "sign-up");
         await expect(tid(page, AUTH.form)).toBeVisible();
@@ -45,10 +45,12 @@ surface("X-TRY-TO-APP", () => {
         const email = testEmail(info);
         await forgetAccount(playwright, info, email);
         await signUpInForm(page, email);
-        await expect(page).toHaveURL(new URL(APP_ROUTES.exercise(LOCK), URLS.web).href);
+        await expect(page).toHaveURL(new URL(APP_ROUTES.exercise(FIRST), URLS.web).href);
         await expect(shellScreen(page)).toHaveAttribute("data-screen", "exercise");
-        // A new account is on Free, where Lock it with $ opens read-only with the upgrade link.
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lock it with $");
-        await expect(tid(page, PLAYER.upgrade)).toBeVisible();
+        // A new account is on Free, which opens this one whole: no read-only notice, no upgrade.
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Order of operations");
+        await expect(tid(page, PLAYER.root)).toBeVisible();
+        await expect(tid(page, PLAYER.readOnly)).toHaveCount(0);
+        await expect(tid(page, PLAYER.upgrade)).toHaveCount(0);
     });
 });

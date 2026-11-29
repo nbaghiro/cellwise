@@ -16,6 +16,7 @@ import { account, badgeCount, findExerciseView, initials } from "../state";
 import { SHELL } from "../testids";
 import { Svg } from "../ui/svg";
 import { Toast } from "../ui/toast";
+import { ScreenBoundary } from "./screen-boundary";
 import "./shell.css";
 
 export function Shell(props: RouteSectionProps) {
@@ -134,7 +135,7 @@ export function Shell(props: RouteSectionProps) {
                     data-testid={SHELL.screen}
                     data-screen={screen().id}
                 >
-                    {props.children}
+                    <ScreenBoundary>{props.children}</ScreenBoundary>
                 </main>
             </div>
             <Toast />

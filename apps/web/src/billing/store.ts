@@ -4,6 +4,7 @@
 import { BillingRedirect, BillingStatus } from "@cellwise/contract";
 import { createEffect, createRoot, createSignal } from "solid-js";
 import { sessionKnown } from "../account/session";
+import { track } from "../lib/analytics";
 import { api, isApiError, request } from "../lib/api";
 import { account, plan, setAccount, signedIn, trialDaysLeft } from "../state";
 import type { Interval, PlanFacts } from "./copy";
@@ -129,6 +130,7 @@ export async function startCheckout(interval: Interval): Promise<void> {
             body: { interval },
             schema: BillingRedirect,
         });
+        track("checkout_started");
         location.assign(url);
     } catch (e) {
         setProblem(
@@ -149,6 +151,7 @@ export async function startTrial(): Promise<boolean> {
     try {
         await api.billing.startTrial();
         await refreshAccount();
+        track("trial_started");
         closeUpgrade();
         refreshBilling().catch(() => undefined);
         return true;

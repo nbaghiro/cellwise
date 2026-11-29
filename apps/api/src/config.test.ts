@@ -10,6 +10,7 @@ describe("loadConfig", () => {
             databaseUrl: null,
             webOrigin: "http://localhost:8142",
             sentry: null,
+            release: "dev",
             standIns: false,
         });
     });
@@ -22,6 +23,7 @@ describe("loadConfig", () => {
             DATABASE_URL: "postgres://u:p@db:5432/cellwise",
             WEB_URL: "https://app.cellwise.test/some/path",
             SENTRY_DSN: "https://key@o1.ingest.sentry.io/1",
+            RENDER_GIT_COMMIT: "3f2a9c1",
         });
         expect(config).toEqual({
             env: "production",
@@ -30,6 +32,7 @@ describe("loadConfig", () => {
             databaseUrl: "postgres://u:p@db:5432/cellwise",
             webOrigin: "https://app.cellwise.test",
             sentry: { dsn: "https://key@o1.ingest.sentry.io/1", environment: "production" },
+            release: "3f2a9c1",
             standIns: false,
         });
     });

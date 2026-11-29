@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
+import { matchedRoutes } from "hono/route";
 import {
     authRoutes,
     authTestRoutes,
@@ -22,6 +23,7 @@ import { ApiFailure, notImplemented, sendFailure, toFailure } from "./errors";
 import { createLimiter, type Limiter } from "./limits";
 import { type Log, writeLog } from "./log";
 import { progressRoutes } from "./progress";
+import type { EventQuery, ReportedEvent } from "./sentry";
 import { isStandIn, META, standInCustomer } from "./stripe";
 import type { StandInStripe, StripeApi } from "./stripe";
 
@@ -29,6 +31,10 @@ export interface ErrorContext {
     requestId: string;
     method: string;
     path: string;
+    /** The matched route pattern, such as /api/v1/exercises/:unit/:exercise. */
+    route: string;
+    /** The signed-in account, by id only. */
+    userId: string | null;
 }
 
 export interface AppDeps {
@@ -42,6 +48,8 @@ export interface AppDeps {
     } | null;
     /** Sends an unhandled error to error tracking. */
     report: (err: unknown, context: ErrorContext) => void;
+    /** The Sentry stand-in's events, served under /api/v1/test/sentry with stand-ins on. */
+    sentryEvents: ((query: EventQuery) => readonly ReportedEvent[]) | null;
     log: Log;
     /** How long /health waits for the database before calling it down. */
     healthTimeoutMs: number;
@@ -66,6 +74,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         config,
         db: null,
         report: () => undefined,
+        sentryEvents: null,
         log: writeLog,
         healthTimeoutMs: 2000,
         auth: config.standIns ? new StandInAuth() : null,
@@ -178,10 +187,18 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
 
     app.notFound((c) => sendFailure(c, new ApiFailure(404, "not_found")));
 
-    app.onError((err, c) => {
+    const readSession = sessionReader(account);
+    app.onError(async (err, c) => {
         const failure = toFailure(err);
         if (failure) return sendFailure(c, failure);
-        const context = { requestId: c.get("requestId"), method: c.req.method, path: c.req.path };
+        const session = await readSession(c).catch(() => null);
+        const context: ErrorContext = {
+            requestId: c.get("requestId"),
+            method: c.req.method,
+            path: c.req.path,
+            route: matchedRoute(c),
+            userId: session?.userId ?? null,
+        };
         deps.log({
             level: "error",
             msg: err.message,
@@ -197,6 +214,12 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
 
 const TEST_FAULT = "X-Cellwise-Test-Fault";
 
+/** The pattern of the route the request was headed for, so ids and handles stay out of reports. */
+function matchedRoute(c: Context): string {
+    const handler = matchedRoutes(c).find((r) => r.method !== "ALL" && !r.path.endsWith("*"));
+    return handler?.path ?? c.req.path;
+}
+
 /** With stand-ins on, a request can ask to see the database as down. */
 function faulted({ config }: AppDeps, fault: string | undefined): boolean {
     return config.standIns && fault === "db";
@@ -210,6 +233,11 @@ function testRoutes(deps: AppDeps) {
         return c.json({ connected, applied });
     });
     if (isStandIn(deps.stripe)) routes.route("/stripe", standInStripeRoutes(deps.stripe));
+    const sentryEvents = deps.sentryEvents;
+    if (sentryEvents)
+        routes.get("/sentry", (c) =>
+            c.json(sentryEvents({ request: c.req.query("request"), user: c.req.query("user") })),
+        );
     return routes;
 }
 

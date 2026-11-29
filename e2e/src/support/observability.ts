@@ -1,8 +1,19 @@
 import type { Page } from "@playwright/test";
 
 // Stand-ins for error tracking and analytics, read in the browser. Sentry's SDK posts envelopes to
-// <dsn host>/api/<project>/envelope/; product analytics go first-party to /api/v1/events. Journeys
-// catch both with page.route and answer them, so nothing leaves the machine.
+// <dsn host>/api/<project>/envelope/; product analytics go to PostHog's /i/v0/e/. Every page
+// answers both quietly (see fixtures.ts), and journeys catch them with page.route, so nothing
+// leaves the machine.
+
+export const SENTRY_ENVELOPE = /\/api\/\d+\/envelope\//;
+export const ANALYTICS_CAPTURE = "**/i/v0/e/";
+
+/** The stand-in DSN and PostHog settings the e2e suite builds the web app with. */
+export const OBSERVABILITY_ENV = {
+    VITE_SENTRY_DSN: "https://e2e@sentry.e2e.invalid/1",
+    VITE_POSTHOG_KEY: "phc_e2e",
+    VITE_POSTHOG_HOST: "https://posthog.e2e.invalid",
+} as const;
 
 /** The message the app's test hook throws with. Dev and test builds only. */
 export const THROW_MESSAGE = "Cellwise e2e: thrown inside the screen";
@@ -30,7 +41,7 @@ export interface SentryEnvelopeEvent {
 /** Collects Sentry events the page sends, and answers each envelope with 200. */
 export async function catchSentry(page: Page): Promise<SentryEnvelopeEvent[]> {
     const events: SentryEnvelopeEvent[] = [];
-    await page.route(/\/api\/\d+\/envelope\//, async (route) => {
+    await page.route(SENTRY_ENVELOPE, async (route) => {
         const lines = (route.request().postData() ?? "").split("\n").filter(Boolean);
         // An envelope is a header line, then pairs of item header and payload.
         for (let i = 1; i + 1 < lines.length; i += 2) {
@@ -46,16 +57,34 @@ export async function catchSentry(page: Page): Promise<SentryEnvelopeEvent[]> {
 
 export interface AnalyticsEvent {
     name: string;
+    /** The event's own properties, without PostHog's $-prefixed ones. */
     props: Record<string, string>;
 }
 
-/** Collects product analytics events the page sends, and answers each with 204. */
+interface PostHogEvent {
+    event: string;
+    properties?: Record<string, unknown>;
+}
+
+/** Collects product analytics events the page sends, and answers each with 200. */
 export async function catchAnalytics(page: Page): Promise<AnalyticsEvent[]> {
     const events: AnalyticsEvent[] = [];
-    await page.route("**/api/v1/events", async (route) => {
-        const body = route.request().postDataJSON() as AnalyticsEvent | AnalyticsEvent[];
-        events.push(...(Array.isArray(body) ? body : [body]));
-        await route.fulfill({ status: 204 });
+    await page.route(ANALYTICS_CAPTURE, async (route) => {
+        const body = route.request().postDataJSON() as PostHogEvent | PostHogEvent[];
+        for (const { event, properties = {} } of Array.isArray(body) ? body : [body]) {
+            const props = Object.entries(properties).filter(([key]) => !key.startsWith("$"));
+            events.push({
+                name: event,
+                props: Object.fromEntries(props) as Record<string, string>,
+            });
+        }
+        await route.fulfill({ status: 200, json: { status: "Ok" } });
     });
     return events;
+}
+
+/** Answers error reports and analytics events that no journey is catching. */
+export async function quietObservability(page: Page): Promise<void> {
+    await page.route(SENTRY_ENVELOPE, (route) => route.fulfill({ status: 200, json: {} }));
+    await page.route(ANALYTICS_CAPTURE, (route) => route.fulfill({ status: 200, json: {} }));
 }

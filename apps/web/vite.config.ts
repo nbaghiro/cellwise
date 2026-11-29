@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { catalog, exerciseId, outlineOf } from "@cellwise/content";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import solid from "vite-plugin-solid";
@@ -10,6 +12,34 @@ const port = Number(process.env["CELLWISE_WEB_PORT"] ?? 8142);
 const api = process.env["CELLWISE_WEB_API_PROXY"] ?? "http://127.0.0.1:8143";
 
 const OUTLINE_ID = "virtual:cellwise-outline";
+
+/** The git sha errors are filed under: Render's, else the checkout's, else "dev". */
+function release(): string {
+    const given = process.env["SENTRY_RELEASE"] ?? process.env["RENDER_GIT_COMMIT"];
+    if (given) return given;
+    try {
+        return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    } catch {
+        return "dev";
+    }
+}
+
+const RELEASE = release();
+
+/**
+ * Uploads source maps to Sentry, then deletes them from the build, only when SENTRY_AUTH_TOKEN is
+ * set; the plugin reads SENTRY_ORG and SENTRY_PROJECT itself. Without it the build makes no maps.
+ */
+const uploadToken = process.env["SENTRY_AUTH_TOKEN"];
+function sourceMaps(): Plugin[] {
+    if (!uploadToken) return [];
+    return sentryVitePlugin({
+        authToken: uploadToken,
+        release: { name: RELEASE },
+        sourcemaps: { filesToDeleteAfterUpload: ["dist/**/*.map"] },
+        telemetry: false,
+    });
+}
 
 /**
  * The catalogue outline as a module, so the bundle lists every exercise without carrying any of
@@ -84,7 +114,9 @@ function proGuard(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [catalogOutline(), proGuard(), solid()],
+    plugins: [catalogOutline(), proGuard(), solid(), ...sourceMaps()],
+    define: { "import.meta.env.VITE_CELLWISE_RELEASE": JSON.stringify(RELEASE) },
+    build: { sourcemap: uploadToken ? "hidden" : false },
     // Scan every screen and format up front, so a lazily loaded one never finds a new dependency
     // mid-session and makes the dev server reload under the page.
     optimizeDeps: { entries: ["index.html", "src/**/*.tsx"] },
