@@ -32,8 +32,11 @@ async function signUp(page: Page, email: string): Promise<void> {
 
 /** Completes the stand-in Checkout page if the flow goes through it. */
 async function finishCheckout(page: Page): Promise<void> {
+    // Until Checkout answers, /billing is the app on its way there, not back from it.
     await page.waitForURL(
-        (url) => url.pathname === APP_ROUTES.billing || url.href.includes("checkout"),
+        (url) =>
+            (url.pathname === APP_ROUTES.billing && url.searchParams.has("checkout")) ||
+            url.pathname.includes("checkout"),
     );
     if (new URL(page.url()).pathname !== APP_ROUTES.billing) {
         await page.getByRole("button", { name: /pay|subscribe|complete/i }).click();

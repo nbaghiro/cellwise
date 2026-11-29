@@ -1,11 +1,11 @@
-import type * as SentryNamespace from "@sentry/browser";
+import type * as SentrySdk from "./sentry-sdk";
 import type { ErrorEvent } from "@sentry/browser";
 
 // Error tracking, on only when VITE_SENTRY_DSN is set and never under unit tests. The SDK loads on
 // its own once the app has started, so it costs nothing when it's off; errors reported before it
 // arrives wait for it.
 
-type SentryModule = typeof SentryNamespace;
+type SentryModule = typeof SentrySdk;
 
 export interface ErrorScope {
     /** The route pattern, such as /exercise/:unit/:exercise, never the filled-in path. */
@@ -22,7 +22,7 @@ const waiting: [unknown, ErrorScope][] = [];
 
 export function initSentry(): void {
     if (!dsn) return;
-    import("@sentry/browser")
+    import("./sentry-sdk")
         .then((Sentry) => {
             Sentry.init({
                 dsn,
