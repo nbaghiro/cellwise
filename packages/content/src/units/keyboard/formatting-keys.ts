@@ -114,7 +114,7 @@ const unitsAndMargin: GuidedStep = {
 
 export default defineExercise({
     slug: "formatting-keys",
-    title: "Keys for number formats",
+    title: "Formatting keys",
     description: "Bold, currency, percent and number formats from the keyboard.",
     level: "starter",
     minutes: 6,

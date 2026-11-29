@@ -14,7 +14,7 @@ const drill: DrillStep = withDrillSolution({
 
 export default defineExercise({
     slug: "tables-and-filters",
-    title: "Keys for filters and tables",
+    title: "Tables and filters",
     description: "Turn filters on and select table data without the mouse.",
     level: "core",
     minutes: 5,
