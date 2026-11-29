@@ -171,8 +171,9 @@ export default defineConfig({
     testMatch: "**/*.spec.ts",
     fullyParallel: true,
     forbidOnly: CI,
-    retries: CI ? 1 : 0,
-    // A test that passes only on retry fails the run, so retries never hide a flaky journey.
+    // One local retry keeps a busy machine from failing a run on a timing blip. A test that passes
+    // only on retry still shows as flaky in the report. CI doesn't retry, so it never hides one.
+    retries: CI ? 0 : 1,
     failOnFlakyTests: CI,
     globalSetup: "./global-setup.ts",
     reporter: CI ? [["github"], ["html", { open: "never" }]] : "list",

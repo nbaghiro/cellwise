@@ -1,5 +1,7 @@
 #!/bin/sh
-# Runs the same checks as CI before every commit. `pnpm install` wires this up through the "prepare"
+# Checks what the staged files can break: format and lint on those files, the repo guards, and
+# typecheck and unit tests for the workspaces they touch (scripts/pre-commit.ts). `pnpm check` is
+# the full run and CI runs it on every push. `pnpm install` wires this up through the "prepare"
 # script, which sets core.hooksPath to .githooks.
 set -e
-pnpm check
+pnpm exec tsx scripts/pre-commit.ts
