@@ -39,7 +39,10 @@ surface("APP-STEPSTRIP", () => {
         let found = "";
         for (const id of ids) {
             await page.goto(APP_ROUTES.exercise(id));
-            await expect(tid(page, PLAYER.progressStep).first()).toBeAttached();
+            // A phone shows a desktop-only exercise's notice, with no steps to count.
+            const desktopOnly = tid(page, PLAYER.desktopOnly);
+            await expect(tid(page, PLAYER.progressStep).first().or(desktopOnly)).toBeAttached();
+            if (await desktopOnly.isVisible()) continue;
             if ((await tid(page, PLAYER.progressStep).count()) === 1) {
                 found = id;
                 break;

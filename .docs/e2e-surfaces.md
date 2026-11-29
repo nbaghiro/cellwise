@@ -763,6 +763,8 @@ Reference: `simple/app.js` (`isMac`, `K`, `keyStr`, `MOD`), `body[data-os]`.
 | APP-KEYBOARD-06 | Key with no Mac equivalent                                   | Shows "Not on Mac"                                                                      |
 | APP-KEYBOARD-07 | (mac) In a grid, press Meta+D and Control+D                  | Both fill down; the grid accepts either modifier, labels follow the setting             |
 
+APP-KEYBOARD-04 and -06 open drills, which need a physical keyboard, so they skip at phone width. The drill queue lists names as the reference does, so 04 reads the Cmd combo from the drill's copy and cards. On a phone, a desktop-only exercise opens on its notice in place of the player, and journeys that open any exercise accept either.
+
 ### APP-PROGRESS
 
 Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`). Progress is the
