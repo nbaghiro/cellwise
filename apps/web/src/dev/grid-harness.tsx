@@ -1,8 +1,12 @@
+import { createSheet } from "@cellwise/exercises";
+import type { Os } from "@cellwise/exercises";
 import { Grid } from "@cellwise/grid";
 import type { GridEvent, KeyboardOs } from "@cellwise/grid";
 import "@cellwise/grid/grid.css";
 import { useSearchParams } from "@solidjs/router";
-import { createEffect, createSignal, For, onCleanup } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { Ribbon } from "../player/parts/ribbon";
+import { SheetView } from "../player/sheet-view";
 import { createWorkbook, FIXTURE_NAMES, FIXTURES } from "./fixtures";
 import { HARNESS } from "./testids";
 import "./harness.css";
@@ -45,6 +49,27 @@ function describe(event: GridEvent): string | null {
     }
 }
 
+/** A blank exercise sheet under the small ribbon, so rules can be added the way a learner does. */
+function RibbonSheet(props: { os: Os; onEvent: (event: GridEvent) => void }) {
+    const sheet = createSheet({ rows: 40, cols: 12 });
+    const [grid, setGrid] = createSignal<Grid | null>(null);
+    return (
+        <>
+            <Ribbon grid={grid()} sheet={sheet} os={props.os} />
+            <SheetView
+                sheet={sheet}
+                os={props.os}
+                pad
+                fill
+                onReady={setGrid}
+                onEvent={(event) => {
+                    props.onEvent(event);
+                }}
+            />
+        </>
+    );
+}
+
 /** Mounts one grid on a named fixture and logs its events, for the e2e journeys. */
 export default function GridHarness() {
     const [params] = useSearchParams<{ fixture?: string; fill?: string }>();
@@ -52,9 +77,14 @@ export default function GridHarness() {
     const name = () => (params.fixture && FIXTURES[params.fixture] ? params.fixture : "blank");
     let host: HTMLDivElement | undefined;
 
+    const log = (event: GridEvent) => {
+        const line = describe(event);
+        if (line) setEvents((list) => [...list.slice(-(EVENT_LIMIT - 1)), line]);
+    };
+
     createEffect(() => {
         const fixture = FIXTURES[name()];
-        if (!host || !fixture) return;
+        if (!host || !fixture || fixture.ribbon) return;
         const compact = params.fill === "false";
         setEvents([]);
         const os = keyboardSetting();
@@ -67,10 +97,7 @@ export default function GridHarness() {
             ...(fixture.widths ? { widths: fixture.widths } : {}),
             ...(os ? { os } : {}),
         });
-        grid.on((event) => {
-            const line = describe(event);
-            if (line) setEvents((list) => [...list.slice(-(EVENT_LIMIT - 1)), line]);
-        });
+        grid.on(log);
         onCleanup(() => {
             grid.destroy();
         });
@@ -97,7 +124,12 @@ export default function GridHarness() {
             </header>
             <div class="harness-main">
                 <div class="harness-sheet">
-                    <div ref={(el) => (host = el)} />
+                    <Show
+                        when={FIXTURES[name()]?.ribbon}
+                        fallback={<div ref={(el) => (host = el)} />}
+                    >
+                        <RibbonSheet os={keyboardSetting() ?? "win"} onEvent={log} />
+                    </Show>
                 </div>
                 <aside class="harness-log" aria-label="Grid events">
                     <ol data-testid={HARNESS.events}>

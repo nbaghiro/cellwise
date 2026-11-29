@@ -8,6 +8,8 @@ export interface Fixture {
     readonly locked?: readonly string[];
     readonly headers?: readonly string[];
     readonly widths?: Readonly<Record<string, number>>;
+    /** Mounts the small ribbon over an exercise sheet, for conditional formatting journeys. */
+    readonly ribbon?: boolean;
 }
 
 const ORDERS: [string, string, number, number][] = [
@@ -101,6 +103,8 @@ export const FIXTURES: Record<string, Fixture> = {
         headers: ["A1:D1"],
     },
     blank: { workbook: { sheets: [{ name: "Sheet1" }] } },
+    // Blank, with the ribbon's Format tab for highlight rules, colour scales and data bars.
+    rules: { workbook: { sheets: [{ name: "Sheet1" }] }, ribbon: true },
     // Locked: the headers in A1:E1 and the labels in A2:A6 are locked, and so is C4, which holds
     // 100. B2:D6 around it are unlocked.
     locked: {

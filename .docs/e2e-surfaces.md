@@ -1189,7 +1189,8 @@ references.
 
 ### GRID-CONDFMT
 
-Conditional formatting unit.
+Conditional formatting unit, on the `rules` harness fixture: a blank exercise sheet under the
+small ribbon.
 
 | Id              | Steps                                                 | Expected                                                              |
 | --------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
