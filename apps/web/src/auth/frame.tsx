@@ -3,17 +3,19 @@
 // On a phone the band shrinks to a short header above the form. The logo goes to the site's home
 // page; "Back to the site" goes back to the site page that led here, or home.
 import { iconParts, markParts } from "@cellwise/brand";
+import { UNITS } from "@cellwise/content/outline";
 import { createEffect, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { sessionKnown } from "../account/session";
 import { SITE_LINKS, sitePageOrHome } from "../lib/site";
-import { account, OUTLINE } from "../state";
+import { account } from "../state";
 import { AUTH } from "../testids";
 import { Svg } from "../ui/svg";
 import { GateWait } from "./gate";
 import "./auth.css";
 
-const EXERCISE_COUNT = OUTLINE.units.reduce((sum, unit) => sum + unit.exercises.length, 0);
+// The launch catalogue as planned, so the line stays true while units are still being written.
+const EXERCISE_COUNT = UNITS.reduce((sum, unit) => sum + unit.planned, 0);
 
 export type AuthScreen = "sign-in" | "sign-up" | "verify" | "forgot" | "reset" | "google";
 
