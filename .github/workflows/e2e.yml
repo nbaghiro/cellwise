@@ -1,0 +1,166 @@
+name: e2e
+
+# The Playwright suite, called by ci.yml on every push and by nightly.yml on a schedule. Each project
+# runs in its own jobs, split into shards, against the servers it needs: the dev servers for the
+# site, web app and API, and production builds of the web app and site served by their preview
+# servers. The API runs against the job's own Postgres with stand-ins for auth, Stripe and Sentry.
+on:
+    workflow_call:
+        inputs:
+            force:
+                description: Surfaces to run even while pending, as CELLWISE_E2E_FORCE reads them
+                type: string
+                default: ""
+            report-only:
+                description: Report failing journeys without failing the run
+                type: boolean
+                default: false
+
+jobs:
+    shard:
+        name: ${{ matrix.project }} (${{ matrix.shard }}/${{ matrix.shards }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 40
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { project: web, browser: chromium, shard: 1, shards: 4 }
+                    - { project: web, browser: chromium, shard: 2, shards: 4 }
+                    - { project: web, browser: chromium, shard: 3, shards: 4 }
+                    - { project: web, browser: chromium, shard: 4, shards: 4 }
+                    - { project: web-webkit, browser: webkit, shard: 1, shards: 4 }
+                    - { project: web-webkit, browser: webkit, shard: 2, shards: 4 }
+                    - { project: web-webkit, browser: webkit, shard: 3, shards: 4 }
+                    - { project: web-webkit, browser: webkit, shard: 4, shards: 4 }
+                    - { project: web-mobile, browser: chromium, shard: 1, shards: 4 }
+                    - { project: web-mobile, browser: chromium, shard: 2, shards: 4 }
+                    - { project: web-mobile, browser: chromium, shard: 3, shards: 4 }
+                    - { project: web-mobile, browser: chromium, shard: 4, shards: 4 }
+                    - { project: web-firefox, browser: firefox, shard: 1, shards: 2 }
+                    - { project: web-firefox, browser: firefox, shard: 2, shards: 2 }
+                    - { project: web-tablet, browser: webkit, shard: 1, shards: 2 }
+                    - { project: web-tablet, browser: webkit, shard: 2, shards: 2 }
+                    - { project: web-build, browser: chromium, shard: 1, shards: 1 }
+                    - { project: site, browser: chromium, shard: 1, shards: 2 }
+                    - { project: site, browser: chromium, shard: 2, shards: 2 }
+                    - { project: site-mobile, browser: chromium, shard: 1, shards: 1 }
+                    - { project: site-build, browser: chromium, shard: 1, shards: 1 }
+                    - { project: api, browser: chromium, shard: 1, shards: 1 }
+                    - { project: cross, browser: chromium, shard: 1, shards: 1 }
+                    - { project: visual, browser: chromium, shard: 1, shards: 1 }
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_USER: cellwise
+                    POSTGRES_PASSWORD: cellwise
+                    POSTGRES_DB: cellwise
+                ports: ["8145:5432"]
+                options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+        env:
+            CELLWISE_STAND_INS: "1"
+            CELLWISE_E2E_FORCE: ${{ inputs.force }}
+            PLAYWRIGHT_BLOB_OUTPUT_NAME: ${{ matrix.project }}-${{ matrix.shard }}.zip
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - name: Playwright version
+              id: playwright
+              run: echo "version=$(pnpm --filter @cellwise/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+            - name: Cache browsers
+              id: browsers
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
+            # The cache holds the browser only; the system libraries it needs are installed each run.
+            - name: Install browser
+              if: steps.browsers.outputs.cache-hit != 'true'
+              run: pnpm --filter @cellwise/e2e exec playwright install --with-deps ${{ matrix.browser }}
+            - name: Install browser dependencies
+              if: steps.browsers.outputs.cache-hit == 'true'
+              run: pnpm --filter @cellwise/e2e exec playwright install-deps ${{ matrix.browser }}
+            - run: pnpm db:migrate
+            - run: pnpm db:seed
+            - name: Run ${{ matrix.project }}
+              id: run
+              continue-on-error: ${{ inputs.report-only }}
+              run: >-
+                  pnpm e2e --project=${{ matrix.project }}
+                  --shard=${{ matrix.shard }}/${{ matrix.shards }} --reporter=blob,github
+            - uses: actions/upload-artifact@v4
+              if: ${{ !cancelled() }}
+              with:
+                  name: blob-${{ matrix.project }}-${{ matrix.shard }}
+                  path: e2e/blob-report
+                  retention-days: 3
+            - uses: actions/upload-artifact@v4
+              if: ${{ steps.run.outcome == 'failure' }}
+              with:
+                  name: traces-${{ matrix.project }}-${{ matrix.shard }}
+                  path: e2e/test-results
+                  retention-days: 7
+
+    # One HTML report for the whole run, traces included, with the failures listed on the summary.
+    report:
+        needs: shard
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: blob-*
+                  path: e2e/blob-reports
+                  merge-multiple: true
+            - name: Merge reports
+              working-directory: e2e
+              env:
+                  PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+              run: pnpm exec playwright merge-reports --reporter=html,json blob-reports
+            - name: Summarise
+              working-directory: e2e
+              run: |
+                  node --input-type=module <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+                  import { readFileSync } from "node:fs";
+                  const report = JSON.parse(readFileSync("results.json", "utf8"));
+                  const failed = [];
+                  const walk = (suite, path) => {
+                      const here = suite.title ? [...path, suite.title] : path;
+                      for (const spec of suite.specs ?? []) {
+                          for (const test of spec.tests) {
+                              if (test.status === "unexpected" || test.status === "flaky") {
+                                  failed.push(`${test.projectName}: ${[...here, spec.title].join(" › ")} (${test.status})`);
+                              }
+                          }
+                      }
+                      for (const child of suite.suites ?? []) walk(child, here);
+                  };
+                  for (const suite of report.suites) walk(suite, []);
+                  const { expected, unexpected, flaky, skipped } = report.stats;
+                  console.log("## e2e");
+                  console.log(`${expected} passed, ${unexpected} failed, ${flaky} flaky, ${skipped} skipped.`);
+                  if (failed.length > 0) {
+                      console.log("\n### Failing\n");
+                      for (const line of failed) console.log(`- ${line}`);
+                  }
+                  console.log("\nThe merged HTML report is in the playwright-report artifact.");
+                  EOF
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report
+                  path: e2e/playwright-report
+                  retention-days: 14
