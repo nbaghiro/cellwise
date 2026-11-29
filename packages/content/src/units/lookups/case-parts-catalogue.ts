@@ -88,7 +88,7 @@ const BOOK: SheetSpec = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Parts catalogue",
+    title: "Look up the parts",
     where: "Orders!A1",
     minutes: 15,
     text: "A bike shop has sent an order to price against its parts catalogue. Describe each line, work out the line totals, check what happens when the catalogue is re-sorted and fix the shop's discount sheet. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",

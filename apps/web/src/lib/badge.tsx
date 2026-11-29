@@ -89,6 +89,38 @@ export function BadgeArt(props: BadgeArtProps): JSX.Element {
     return <>{node()}</>;
 }
 
+/**
+ * The badge a retired exercise earned: the catalogue no longer knows its icon or title, so it
+ * takes its unit's icon and colour.
+ */
+export function RetiredBadge(props: { unit: UnitView; finishedAt: string; size: number }) {
+    const node = createMemo(() =>
+        toNode(
+            badgeHtml(
+                {
+                    kind: "exercise",
+                    icon: props.unit.icon,
+                    color: props.unit.color,
+                    earned: true,
+                    size: props.size,
+                    unitName: props.unit.title,
+                    date: badgeDate(props.finishedAt),
+                },
+                {
+                    label: badgeLabel(`A retired ${props.unit.title} exercise`, props.finishedAt),
+                    attrs: {
+                        "data-testid": BADGE.art,
+                        [ATTR.badge]: "exercise",
+                        [ATTR.state]: "earned",
+                        [ATTR.size]: String(props.size),
+                    },
+                },
+            ),
+        ),
+    );
+    return <>{node()}</>;
+}
+
 export const exerciseBadge = (item: ExerciseView): BadgeSubject => ({ kind: "exercise", item });
 export const unitBadge = (item: UnitView): BadgeSubject => ({ kind: "unit", item });
 export const courseBadge = (item: CourseView): BadgeSubject => ({ kind: "course", item });

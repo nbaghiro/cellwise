@@ -60,7 +60,7 @@ const EXPORT: SheetSpec = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Messy CRM export",
+    title: "Sort out the export",
     where: "Sheet1!A1",
     minutes: 15,
     text: "A café supplier is moving to a new CRM, and the export from the old one is a mess. Clean the names and emails, find the people who were entered twice, count the real contacts and check how the list will sort. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",
@@ -80,7 +80,7 @@ const intro: CaseIntroStep = {
 
 const names: CleanStep = {
     format: "clean",
-    title: "Clean the names",
+    title: "Fix the names",
     task: "Put each name from `A` in `D`, with normal capitals and single spaces.",
     source: "A",
     column: "D",

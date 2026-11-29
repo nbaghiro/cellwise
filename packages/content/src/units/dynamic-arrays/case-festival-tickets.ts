@@ -58,7 +58,7 @@ const TICKETS: SheetSpec = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Festival tickets",
+    title: "Count the tickets",
     where: "Sheet1!A1",
     minutes: 15,
     text: "A weekend festival has sent you its ticket orders. List the ticket types, total the takings, find the biggest orders and check one of the organiser's formulas. Every answer should update when an order changes. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",

@@ -68,7 +68,7 @@ const CITIES = ["Lisbon", "Osaka", "Toronto", "Nairobi", "Lima"];
 
 const city: CleanStep = {
     format: "clean",
-    title: "Split out the city",
+    title: "Pull out the city",
     task: "Column `A` holds `City, Country`. Put just the city in `B`.",
     sheet: rawSheet(
         ["Location", "City"],
@@ -99,7 +99,7 @@ const AMOUNT_SHEET = rawSheet(
 
 const amounts: CleanStep = {
     format: "clean",
-    title: "Make the amounts numbers",
+    title: "Turn the amounts into numbers",
     task: "The amounts in `A` are text with currency symbols and labels. Put the plain number in `B` so it can be summed.",
     sheet: {
         ...AMOUNT_SHEET,

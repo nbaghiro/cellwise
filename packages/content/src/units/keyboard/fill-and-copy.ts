@@ -45,7 +45,7 @@ const drill: DrillStep = withDrillSolution({
     title: "Fill and copy keys",
     task: "Press each shortcut when its card comes up. The ones you miss come back a few cards later.",
     concept:
-        "Fill copies the first cell of the selection into the rest of it, and the references in a formula move with each copy.",
+        "[[fillDown]] fills down and [[fillRight]] fills right. Each copies the first cell of the selection into the rest of it, and the references in a formula move with each copy.",
     items: ["fill", "right"],
     layout: "split",
 });

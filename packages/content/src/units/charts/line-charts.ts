@@ -6,7 +6,7 @@ import { buildChart, monthSheet, ORDERS, pickChart, REVENUE } from "./data";
 const pick: ChartStep = {
     format: "chart",
     mode: "pick",
-    title: "Pick the chart",
+    title: "Choose a chart for the trend",
     task: "The shop owner asks how revenue moved through the year, month by month.",
     question: "How did monthly revenue change from January to December?",
     preview: [

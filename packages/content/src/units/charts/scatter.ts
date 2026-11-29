@@ -41,7 +41,7 @@ const KIOSK: SheetSpec = {
 const pick: ChartStep = {
     format: "chart",
     mode: "pick",
-    title: "Pick the chart",
+    title: "Choose a chart for two numbers",
     task: "A beach kiosk logged the temperature and the cold drinks sold on twelve days.",
     question: "Do warmer days sell more cold drinks?",
     preview: [

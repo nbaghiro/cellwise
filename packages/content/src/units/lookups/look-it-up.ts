@@ -57,7 +57,7 @@ const ORDER_SHEET: SheetSpec = {
 const concept: ConceptStep = {
     format: "concept",
     illus: "lookup",
-    title: "Find a value in a table",
+    title: "Look up one price",
     idea: "**XLOOKUP** takes three things: what to look for, where to look, and what to bring back. It finds the first match in the look-in range and returns the value from the same row of the return range.",
     task: "Try a few SKUs on the right, including one that isn't in the table.",
 };
@@ -150,7 +150,7 @@ const PRICE_ROWS = [
 
 const choice: ChoiceStep = {
     format: "choice",
-    title: "Which range comes back?",
+    title: "Which column is returned?",
     kicker: "Check your understanding",
     cols: 3,
     question: "You want each order's item name. Which range is the return range?",
@@ -182,7 +182,7 @@ const TOKENS = ["XLOOKUP(", "E2", ", A2:A6", ", C2:C6", ', "Not found"', ")"];
 
 const assemble: AssembleStep = {
     format: "assemble",
-    title: "Say what to show when it's missing",
+    title: "Choose what shows when it's missing",
     task: "P-999 isn't in the price list. Build a formula for `F2` that shows `Not found` instead of `#N/A`.",
     concept: "XLOOKUP's fourth argument is what to return when nothing matches.",
     sheet: {
@@ -221,7 +221,7 @@ const assemble: AssembleStep = {
 
 const challenge: ChallengeStep = {
     format: "challenge",
-    title: "Price the whole order",
+    title: "Price every line",
     task: "Fill `F2:F5` with the price of each SKU in column E. Use any lookup you like.",
     sheet: ORDER_SHEET,
     start: "F2",
@@ -263,7 +263,7 @@ const challenge: ChallengeStep = {
         "=INDEX($C$2:$C$6,MATCH(E2,$A$2:$A$6,0))",
     ],
     solution: [
-        { do: "enter", cell: "F2", text: "=XLOOKUP(E2,$A$2:$A$6,$C$2:$C$6)" },
+        { do: "enter", cell: "F2", text: "=XLOOKUP(E2,A$2:A$6,C$2:C$6)" },
         { do: "select", range: "F2:F5" },
         { do: "keys", shortcut: "fillDown" },
     ],

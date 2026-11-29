@@ -39,7 +39,7 @@ const LOG: SheetSpec = {
 
 const first: GuidedStep = {
     format: "guided",
-    title: "Find a position",
+    title: "Find where it sits",
     task: "In `E2`, use XMATCH to find the position of the first stop for the driver in `D2`.",
     concept:
         "XMATCH finds a value in a range and returns its position, counted from the top. It uses exact match unless you ask for something else: `=XMATCH(D2, A2:A9)`.",

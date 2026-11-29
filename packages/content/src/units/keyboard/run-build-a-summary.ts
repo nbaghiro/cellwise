@@ -130,7 +130,7 @@ const TASKS: readonly RunTask[] = [
 
 const run: RunStep = {
     format: "run",
-    title: "Build a summary",
+    title: "Summarise the week",
     task: "Total the year by quarter and region, then work out each region's share. The timer starts on your first key.",
     concept:
         "Each task ticks off as soon as the sheet matches, and the next one shows. Restart the run to try for a faster time.",

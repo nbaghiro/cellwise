@@ -59,7 +59,7 @@ const INVOICE: SheetSpec = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Print the invoice",
+    title: "Set up the invoice",
     where: "Invoice!A1",
     minutes: 15,
     text: "A design studio needs this invoice finished and sent today. Work out the amounts and the total, set it up to print on one page without the internal notes, and choose how to send it. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",

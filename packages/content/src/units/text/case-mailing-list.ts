@@ -79,7 +79,7 @@ const intro: CaseIntroStep = {
 
 const names: CleanStep = {
     format: "clean",
-    title: "Clean the names",
+    title: "Tidy the names",
     task: "Put each name in `D` with no extra spaces and a capital at the start of each word.",
     source: "A",
     column: "D",

@@ -51,7 +51,7 @@ const SALES: SheetSpec = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Monthly sales pack",
+    title: "Build the sales pack",
     where: "Sales!A1",
     minutes: 15,
     text: "A homeware shop sells online and in store. The owner wants a one-page pack for the year: the totals, the right chart built from the right range, and a title that says what happened. Hints are off, but feedback still says what's wrong. There's no pass mark: finish and the badge is yours.",
@@ -104,7 +104,7 @@ const totals: GuidedStep = {
 const pick: ChartStep = {
     format: "chart",
     mode: "pick",
-    title: "Pick the chart",
+    title: "Choose the chart for each question",
     task: "The owner's main question is how the two channels moved through the year.",
     sheet: "keep",
     question: "How did online and in-store sales change from January to December?",

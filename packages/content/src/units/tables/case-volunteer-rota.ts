@@ -87,7 +87,7 @@ const noAddresses = {
 
 const intro: CaseIntroStep = {
     format: "case",
-    title: "Volunteer rota",
+    title: "Plan the rota",
     where: "Rota!A1",
     minutes: 15,
     text: "A food bank's weekend rota is already a table called Rota. Shifts start and end on the hour, written as 9 for 9:00 and 13 for 13:00. Work out each shift's hours, total them, see who gives the most time and check what a filter does to the total. Hints are off, but feedback still names the cell. There's no pass mark: finish and the badge is yours.",

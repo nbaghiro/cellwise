@@ -40,7 +40,7 @@ const PRODUCTS: SheetSpec = {
 
 const drill: DrillStep = withDrillSolution({
     format: "drill",
-    title: "Formatting keys",
+    title: "Keys for number formats",
     task: "Press each shortcut when its card comes up. The ones you miss come back a few cards later.",
     concept:
         "Formatting keys change how a number looks, never the number itself. They act on every selected cell, so select first and press once.",
@@ -114,7 +114,7 @@ const unitsAndMargin: GuidedStep = {
 
 export default defineExercise({
     slug: "formatting-keys",
-    title: "Formatting keys",
+    title: "Keys for number formats",
     description: "Bold, currency, percent and number formats from the keyboard.",
     level: "starter",
     minutes: 6,

@@ -384,6 +384,9 @@ export default function DrillView(props: FormatViewProps) {
             </div>
             <aside class="drill-queue" aria-label="Queue">
                 <div class="drill-cap">Queue, weakest first</div>
+                <p class="drill-os">
+                    {os === "mac" ? "Mac" : "Windows"} keys are shown. Change this in Settings.
+                </p>
                 <For each={items}>
                     {(x) => (
                         <div
@@ -407,7 +410,13 @@ export default function DrillView(props: FormatViewProps) {
                             <span class="drill-left">
                                 <Show
                                     when={!reserved(x)}
-                                    fallback={<span title={labelOf(x)}>In Excel</span>}
+                                    fallback={
+                                        <span title={labelOf(x)}>
+                                            {x.sequence !== undefined && os === "mac"
+                                                ? "Not on Mac"
+                                                : "In Excel"}
+                                        </span>
+                                    }
                                 >
                                     <Show
                                         when={left(x)}

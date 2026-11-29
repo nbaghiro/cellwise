@@ -72,15 +72,18 @@ surface("APP-KEYBOARD", () => {
 
     test("APP-KEYBOARD-04 a drill shows Cmd combos on a Mac setting", async ({
         page,
+        isMobile,
         setKeyboard,
     }) => {
         pending("CONTENT-CATALOG");
+        test.skip(isMobile, "Drills need a physical keyboard");
         await setKeyboard("mac");
         const id = await findExercise(page, "keyboard", { title: "Fill and copy" });
         await openExercise(page, id);
         const fill = item(page, FMT.drill.queueItem, ATTR.shortcut, "fill");
         await expect(fill).toContainText("Fill down");
-        await expect(fill).toContainText(label("fillDown", "mac"));
+        // The queue lists names, as the reference does; the keys show on the cards and in the copy.
+        await expect(tid(page, PLAYER.root)).toContainText(label("fillDown", "mac"));
         await expect(tid(page, PLAYER.root)).toContainText("Mac keys are shown");
     });
 
@@ -101,8 +104,13 @@ surface("APP-KEYBOARD", () => {
         await expect(tid(page, PLAYER.keys)).not.toContainText("F2");
     });
 
-    test("APP-KEYBOARD-06 a key with no Mac equivalent says so", async ({ page, setKeyboard }) => {
+    test("APP-KEYBOARD-06 a key with no Mac equivalent says so", async ({
+        page,
+        isMobile,
+        setKeyboard,
+    }) => {
         pending("CONTENT-CATALOG");
+        test.skip(isMobile, "Drills need a physical keyboard");
         await setKeyboard("mac");
         const id = await findExercise(page, "keyboard", { title: "KeyTips" });
         await openExercise(page, id);

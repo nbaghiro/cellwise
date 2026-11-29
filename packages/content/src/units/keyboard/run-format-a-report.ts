@@ -76,7 +76,7 @@ const TASKS: readonly RunTask[] = [
 
 const run: RunStep = {
     format: "run",
-    title: "Format a report",
+    title: "Tidy the report",
     task: "Make the spending report readable with the keyboard. The timer starts on your first key.",
     concept:
         "Each task ticks off as soon as the sheet matches, and the next one shows. Restart the run to try for a faster time.",

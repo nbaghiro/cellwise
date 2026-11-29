@@ -110,7 +110,7 @@ const seen: GuidedStep = {
 
 const left: PredictStep = {
     format: "predict",
-    title: "Keep one of each",
+    title: "Keep the first copy",
     task: "You select the table and choose Data > Remove Duplicates, with only the **Email** column ticked.",
     sheet: "keep",
     question: "How many rows of emails are left?",

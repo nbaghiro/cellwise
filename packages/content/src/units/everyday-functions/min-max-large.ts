@@ -46,7 +46,7 @@ const REPS: SheetSpec = {
 
 const extremes: GuidedStep = {
     format: "guided",
-    title: "Top and bottom",
+    title: "Highest and lowest",
     task: "In `E1`, show the highest sales figure. In `E2`, show the lowest.",
     concept: "**MAX** returns the largest number in a range and **MIN** the smallest.",
     start: "E1",
