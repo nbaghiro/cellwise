@@ -100,6 +100,7 @@ function affected(workspaces: readonly Workspace[]): Workspace[] {
     if (!workspaces.length) return [];
     const filters = workspaces.map((w) => `--filter=...${w.name}`);
     const listed = execFileSync("pnpm", ["exec", "turbo", "ls", ...filters, "--output=json"], {
+        stdio: ["ignore", "pipe", "ignore"],
         cwd: REPO,
         encoding: "utf8",
     });
