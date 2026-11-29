@@ -1,4 +1,5 @@
 import {
+    forgetAccount,
     API_ROUTES,
     expect,
     IDS,
@@ -55,7 +56,10 @@ surface("API-SECURITY", () => {
 
     test("API-SECURITY-03 the session cookie is HttpOnly, Lax and Secure outside local", async ({
         request,
+        playwright,
     }) => {
+        // A run before this one made the account, and sign-up only sets a cookie for a new one.
+        await forgetAccount(playwright, test.info(), testEmail(test.info()));
         const res = await signUpWithEmail(request, testEmail(test.info()), "correct horse 9");
         expect(res.status()).toBe(200);
         const cookies = res

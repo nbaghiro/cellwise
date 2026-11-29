@@ -1,11 +1,13 @@
 // The signed-in session in the app. On load and on every move to another screen it asks the API
 // who is signed in. Signing in shows the account's progress and settings and sends anything waiting
-// in its outbox; a session that ends clears them, and the gate sends the learner to sign in.
+// in its outbox. A session that ends while the app is open is a lapse: the account is cleared, but
+// the gate keeps the page as it is under a sign-in prompt, so nothing on it is lost.
 import type { User } from "@cellwise/contract";
 import { createSignal } from "solid-js";
 import { api, isApiError } from "../lib/api";
 import { fromAccountKeyboard, noSync, toAccountKeyboard } from "../lib/sync";
 import type { SyncStatus } from "../lib/sync";
+import { clearLocalHistory } from "../player/local-store";
 import {
     account,
     applyAccountSettings,
@@ -13,6 +15,7 @@ import {
     currentSync,
     detectedKeyboard,
     fromRecords,
+    mergeProgress,
     replaceProgress,
     setAccount,
     useSync,
@@ -21,20 +24,34 @@ import type { Progress } from "../state";
 import { createAccountSync } from "./account-sync";
 import type { AccountSync } from "./account-sync";
 import { authApi } from "./auth-api";
-import { clearDelivered, dropOtherOutbox, dropOutbox, isEmpty, readOutbox } from "./outbox";
+import {
+    claimOutbox,
+    clearDelivered,
+    dropOutbox,
+    isEmpty,
+    outboxOwner,
+    readOutbox,
+    sendOutcome,
+} from "./outbox";
+import type { Sent } from "./outbox";
+
+/** A session that ended while the app was open: expired on the server, or signed out elsewhere. */
+export interface Lapse {
+    readonly reason: "expired" | "signed-out";
+    /** The account that was signed in, so signing in as another one starts the page afresh. */
+    readonly account: string;
+    readonly email: string;
+}
 
 const [checked, setChecked] = createSignal(false);
-const [ended, setEnded] = createSignal(false);
+const [lapsed, setLapsed] = createSignal<Lapse | null>(null);
 const [unreachable, setUnreachable] = createSignal(false);
 
 /** True once the first look at the session has answered, either way. */
 export const sessionKnown = checked;
 
-/**
- * True when the session ended on the server while the app was open, so the sign-in page can say
- * why it's there. Cleared by the next sign-in.
- */
-export const sessionEnded = ended;
+/** The session that ended while the app was open, until the next sign-in. */
+export const sessionLapsed = lapsed;
 
 /** True when the last session check couldn't reach the API and nobody is signed in here. */
 export const sessionUnreachable = unreachable;
@@ -72,11 +89,17 @@ function end(): void {
     clearAccountSettings();
 }
 
-function expired(): void {
-    if (!account()) return;
+/** The session ended under an open page. The lapse is set first, so the gate keeps the page. */
+function lapse(reason: Lapse["reason"]): void {
+    const user = account();
+    if (!user) return;
+    setLapsed({ reason, account: user.id, email: user.email });
     end();
-    setEnded(true);
 }
+
+const expired = () => {
+    lapse("expired");
+};
 
 function install(user: User): AccountSync {
     const next = createAccountSync({
@@ -91,25 +114,45 @@ function install(user: User): AccountSync {
     return next;
 }
 
-type Sent = "sent" | "later" | "expired";
-
-/**
- * Sends one queued write with its own time. A write the API refuses for good, such as a Pro finish
- * after the plan ended, counts as sent, so it doesn't wait forever.
- */
+/** Sends one queued write with its own time. */
 async function sendOne(write: () => Promise<unknown>): Promise<Sent> {
     try {
         await write();
         return "sent";
     } catch (err) {
-        if (!isApiError(err) || err.status === 0 || err.status >= 500) return "later";
-        if (err.status === 401) return "expired";
-        if (err.status === 429) return "later";
-        return "sent";
+        return sendOutcome(isApiError(err) ? err.status : null);
     }
 }
 
-/** Sends the account's outbox, then shows the account's record. */
+/**
+ * Sends a queued finish. A finish the plan no longer opens (403) is dropped, but its open is sent
+ * in its place, so the exercise still shows as started.
+ */
+async function sendFinish(id: string, at: string): Promise<Sent> {
+    try {
+        await api.progress.finish(id, at);
+        return "sent";
+    } catch (err) {
+        if (isApiError(err) && err.status === 403) return sendOne(() => api.progress.start(id, at));
+        return sendOutcome(isApiError(err) ? err.status : null);
+    }
+}
+
+/**
+ * Shows the account's record with anything still waiting in its outbox on top. True when the
+ * record arrived.
+ */
+async function showRecord(s: AccountSync, user: string): Promise<boolean> {
+    const records = await s.pull();
+    if (!records || s !== sync) return false;
+    replaceProgress(mergeProgress(fromRecords(records), readOutbox(user)));
+    return true;
+}
+
+/**
+ * Sends the account's outbox, then shows the account's record. When sending stops early the record
+ * is still shown, with what's left waiting on top, so the account's badges never disappear.
+ */
 async function deliver(user: string, waiting: Progress): Promise<void> {
     const s = sync;
     if (!s) return;
@@ -124,7 +167,7 @@ async function deliver(user: string, waiting: Progress): Promise<void> {
     }
     if (outcome === "sent")
         for (const [id, c] of Object.entries(waiting.done)) {
-            outcome = await sendOne(() => api.progress.finish(id, c.finishedAt));
+            outcome = await sendFinish(id, c.finishedAt);
             if (outcome !== "sent") break;
             sent.done[id] = c;
         }
@@ -137,14 +180,11 @@ async function deliver(user: string, waiting: Progress): Promise<void> {
     if (outcome === "later") {
         s.setStatus("pending");
         scheduleRetry();
+        await showRecord(s, user);
         return;
     }
     retryDelay = 2000;
-    const records = await s.pull();
-    if (records && s === sync) {
-        replaceProgress(fromRecords(records));
-        s.setStatus("saved");
-    }
+    if (await showRecord(s, user)) s.setStatus("saved");
 }
 
 /** Sends anything waiting in this browser, and settings that failed to save. */
@@ -156,11 +196,7 @@ export async function flush(): Promise<void> {
     if (!isEmpty(waiting)) {
         await deliver(user.id, waiting);
     } else if (s.status() === "pending") {
-        const records = await s.pull();
-        if (records && s === sync) {
-            replaceProgress(fromRecords(records));
-            s.setStatus("saved");
-        }
+        if (await showRecord(s, user.id)) s.setStatus("saved");
     }
     if (s === sync) await s.retrySettings();
 }
@@ -170,9 +206,11 @@ export async function flush(): Promise<void> {
  * on it would.
  */
 export async function signedIn(user: User, created: boolean): Promise<void> {
-    setEnded(false);
-    dropOtherOutbox(user.id);
+    const owner = outboxOwner();
+    if (owner !== null && owner !== user.id) clearLocalHistory();
+    claimOutbox(user.id);
     const s = install(user);
+    setLapsed(null);
     const os = detectedKeyboard();
     if (created && toAccountKeyboard(os) !== user.keyboard)
         s.saveSettings({ keyboard: os }).catch(ignore);
@@ -182,8 +220,7 @@ export async function signedIn(user: User, created: boolean): Promise<void> {
         await deliver(user.id, waiting);
         return;
     }
-    const records = await s.pull();
-    if (records && s === sync) replaceProgress(fromRecords(records));
+    await showRecord(s, user.id);
 }
 
 /** Asks the API who is signed in. Called on load and on each move to another screen. */
@@ -191,12 +228,8 @@ export async function checkSession(): Promise<void> {
     try {
         const { user, expired: gone } = await authApi.session();
         setUnreachable(false);
-        if (!user) {
-            if (account()) {
-                if (gone) expired();
-                else end();
-            }
-        } else if (sync && account()?.id === user.id) {
+        if (!user) lapse(gone ? "expired" : "signed-out");
+        else if (sync && account()?.id === user.id) {
             showAccount(user);
             await flush();
         } else {
@@ -212,17 +245,25 @@ export async function checkSession(): Promise<void> {
     }
 }
 
-/** Ends the session on the server and in this tab. The caller then leaves for the site. */
+/**
+ * Ends the session on the server and in this tab. Anything still waiting is sent first; what can't
+ * be sent is dropped with the task-run bests and drill history, so nothing of this account stays
+ * in a shared browser. The caller then leaves for the site.
+ */
 export async function signOut(): Promise<void> {
+    await flush().catch(ignore);
     await authApi.signOut().catch(ignore);
     end();
+    dropOutbox();
+    clearLocalHistory();
 }
 
 /** Deletes the account and everything stored with it, then signs out. */
 export async function deleteAccount(): Promise<void> {
     await api.me.remove();
-    dropOutbox();
     end();
+    dropOutbox();
+    clearLocalHistory();
 }
 
 if (typeof window !== "undefined") {

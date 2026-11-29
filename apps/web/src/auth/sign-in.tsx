@@ -2,7 +2,7 @@
 import { A, useLocation, useNavigate } from "@solidjs/router";
 import { createSignal } from "solid-js";
 import { authApi, googleUrl } from "../account/auth-api";
-import { sessionEnded, signedIn } from "../account/session";
+import { sessionLapsed, signedIn } from "../account/session";
 import { AUTH } from "../testids";
 import {
     apiProblem,
@@ -17,7 +17,7 @@ import {
 } from "./form";
 import type { FieldErrors } from "./form";
 import { AuthFrame } from "./frame";
-import { readAuthState, useAuthPage } from "./page";
+import { planIntent, readAuthState, useAuthPage } from "./page";
 import { afterAuth, AUTH_PATHS, authHref } from "./return";
 
 const GOOGLE_ERRORS: Readonly<Record<string, string>> = {
@@ -33,14 +33,14 @@ export function SignInPage() {
     const [email, setEmail] = createSignal(carried.email ?? "");
     const [password, setPassword] = createSignal("");
     const [errors, setErrors] = createSignal<FieldErrors>({});
-    const [problem, setProblem] = createSignal<string | null>(
+    const [problem, setProblem] = createSignal<string | null>(null);
+    const [googleProblem, setGoogleProblem] = createSignal<string | null>(
         GOOGLE_ERRORS[param("google")] ?? null,
     );
-    const ended = sessionEnded();
-    const [note] = createSignal<string | null>(
+    const lapse = sessionLapsed();
+    const note =
         carried.note ??
-            (ended ? "Your session ended. Sign in again to go back to where you were." : null),
-    );
+        (lapse ? "Your session ended. Sign in again to go back to where you were." : null);
     const [busy, setBusy] = createSignal(false);
     let form: HTMLFormElement | undefined;
 
@@ -52,6 +52,7 @@ export function SignInPage() {
         if (!password()) found.password = MESSAGES.passwordMissing;
         setErrors(found);
         setProblem(null);
+        setGoogleProblem(null);
         if (Object.keys(found).length > 0) {
             focusFirstError(form, found);
             return;
@@ -78,11 +79,10 @@ export function SignInPage() {
     return (
         <AuthFrame screen="sign-in" title="Sign in">
             <h1>Sign in</h1>
-            <p class="au-lead">
-                Pick up where you left off. Your progress and badges are kept on your account.
-            </p>
-            <FormNote text={note()} />
-            <GoogleButton onClick={google} />
+            <p class="au-lead">Pick up where you left off.</p>
+            <FormNote text={note} />
+            <FormNote text={planIntent(returnTo())} />
+            <GoogleButton onClick={google} busy={busy()} problem={googleProblem()} />
             <form
                 ref={(el) => (form = el)}
                 class="au-form"
@@ -103,6 +103,7 @@ export function SignInPage() {
                     inputMode="email"
                     value={email()}
                     error={errors().email}
+                    busy={busy()}
                     onInput={(v) => {
                         setEmail(v.trim());
                         setErrors((e) => ({ ...e, email: undefined }));
@@ -116,6 +117,7 @@ export function SignInPage() {
                     autocomplete="current-password"
                     value={password()}
                     error={errors().password}
+                    busy={busy()}
                     onInput={(v) => {
                         setPassword(v);
                         setErrors((e) => ({ ...e, password: undefined }));

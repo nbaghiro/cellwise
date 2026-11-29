@@ -13,6 +13,17 @@ export const STORAGE = {
 
 export const VERSION = 1;
 
+/** Where an older build kept signed-out progress. Nothing reads it; startup removes it. */
+const LEGACY_PROGRESS = "cellwise.progress.v1";
+
+export function dropLegacyProgress(store: KeyValue | null = browserStorage()): void {
+    try {
+        store?.removeItem(LEGACY_PROGRESS);
+    } catch {
+        // Blocked storage holds nothing to remove.
+    }
+}
+
 /** What a read found. "newer" and "blocked" mean nothing may be written this session. */
 export type Read<T> =
     | { readonly state: "ok"; readonly value: T }
@@ -22,6 +33,7 @@ export type Read<T> =
 export interface KeyValue {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
+    removeItem(key: string): void;
 }
 
 /** The browser's localStorage, or null when touching it throws (blocked site data). */

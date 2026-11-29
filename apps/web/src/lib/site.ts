@@ -13,3 +13,16 @@ export const SITE_LINKS = {
     privacy: siteUrl("/privacy"),
     terms: siteUrl("/terms"),
 } as const;
+
+/**
+ * The site page that led here, when the referrer is on the site, or the site's home page. The site
+ * sends its full address on links into the app, so this can be /pricing rather than the origin.
+ */
+export function sitePageOrHome(referrer: string): string {
+    try {
+        const from = new URL(referrer);
+        return from.origin === new URL(SITE_ORIGIN).origin ? from.href : SITE_LINKS.home;
+    } catch {
+        return SITE_LINKS.home;
+    }
+}

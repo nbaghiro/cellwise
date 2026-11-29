@@ -27,6 +27,9 @@ class Memory implements KeyValue {
         if (this.full) throw new DOMException("full", "QuotaExceededError");
         this.map.set(key, value);
     }
+    removeItem(key: string) {
+        this.map.delete(key);
+    }
 }
 
 describe("progress records", () => {

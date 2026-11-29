@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { AUTH, ERROR, PLAYER, SHELL } from "../../src/contract/testids";
+import { ATTR, AUTH, DONE, ERROR, PLAYER, SHELL } from "../../src/contract/testids";
 import {
     accountWithPassword,
     API_ROUTES,
@@ -16,6 +16,7 @@ import {
     shellScreen,
     signIn,
     setServerTime,
+    SheetGrid,
     signInAs,
     signInInForm,
     signOutFromMenu,
@@ -136,9 +137,10 @@ surface("ACCT-GATE", () => {
             allowedErrors: [/status of 401 \([^)]*\) \S+\/api\/v1\/progress\/completions/],
         });
 
-        test("ACCT-GATE-06 an expired session keeps the finish and returns to the exercise", async ({
+        test("ACCT-GATE-06 an expired session keeps the page and the finish, and signs in over it", async ({
             page,
         }) => {
+            const email = testEmail(test.info());
             const user = await signIn(page, test.info(), { plan: "pro", password });
             const exercise = APP_ROUTES.exercise(IDS.pro);
             await page.goto(exercise);
@@ -147,10 +149,14 @@ surface("ACCT-GATE", () => {
             await expect(tid(page, PLAYER.readOnly)).toHaveCount(0);
             expect((await page.request.post(TEST_ROUTES.expire)).status()).toBe(200);
 
-            await playLockIt(page).catch(() => undefined);
-            await expectAuthPage(page, "sign-in");
-            expect(returnOf(page)).toBe(exercise);
-            await expect(authForm(page).note).toContainText(/session ended/i);
+            await playLockIt(page);
+            const lapse = tid(page, AUTH.lapse);
+            await expect(lapse).toBeVisible();
+            await expect(lapse).toHaveAttribute("data-reason", "expired");
+            await expect(lapse.getByRole("heading")).toHaveText("Your session ended");
+            await expect(tid(page, DONE.root)).toBeVisible();
+            await expect(tid(page, AUTH.root)).toHaveCount(0);
+            expect(new URL(page.url()).pathname).toBe(exercise);
             await expect
                 .poll(async () => await outbox(page))
                 .toMatchObject({
@@ -161,13 +167,62 @@ surface("ACCT-GATE", () => {
 
             // An hour on, so the waiting finish is in the server's past and keeps its own time.
             await setServerTime(page, new Date(FIXED_NOW.getTime() + 3_600_000));
-            await signInInForm(page, testEmail(test.info()), password);
-            await expect(page).toHaveURL(new RegExp(`${exercise}$`));
-            await expect(shellScreen(page)).toHaveAttribute("data-screen", "exercise");
+            await expect(tid(lapse, AUTH.email)).toHaveValue(email);
+            await tid(lapse, AUTH.password).fill(password);
+            await tid(lapse, AUTH.submit).click();
+            await expect(lapse).toHaveCount(0);
+            expect(new URL(page.url()).pathname).toBe(exercise);
+            await expect(tid(page, DONE.root)).toBeVisible();
             await expect
                 .poll(async () => (await fetchBadges(page.request)).exercises)
                 .toEqual([{ id: IDS.pro, earnedAt: waiting.finishedAt }]);
             await expect.poll(async () => (await outbox(page)).done).toEqual({});
+        });
+    });
+
+    test.describe("a session that ends while the window is away", () => {
+        // Coming back to the window also refreshes progress, which the ended session answers 401.
+        test.use({ allowedErrors: [/status of 401 \([^)]*\) \S+\/api\/v1\/progress\b/] });
+
+        test("ACCT-GATE-11 a session that ends mid-step keeps the step and the sheet", async ({
+            page,
+        }) => {
+            await signIn(page, test.info(), { plan: "pro", password });
+            await page.goto(APP_ROUTES.exercise(IDS.pro));
+            const grid = new SheetGrid(tid(page, PLAYER.stage));
+            await grid.enter("D2", "=B2*C2");
+            await expect(tid(page, PLAYER.feedback)).toHaveAttribute(ATTR.state, "ok");
+            await tid(page, PLAYER.primary).click();
+            await expect(tid(page, PLAYER.stepLabel)).toContainText("Step 2");
+            await grid.enter("D3", "=B3*C3");
+
+            expect((await page.request.post(TEST_ROUTES.expire)).status()).toBe(200);
+            // Coming back to the window checks the session, which has ended.
+            await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+            const lapse = tid(page, AUTH.lapse);
+            await expect(lapse).toBeVisible();
+            await expect(tid(page, AUTH.root)).toHaveCount(0);
+
+            await tid(lapse, AUTH.password).fill(password);
+            await tid(lapse, AUTH.submit).click();
+            await expect(lapse).toHaveCount(0);
+            await expect(tid(page, PLAYER.stepLabel)).toContainText("Step 2");
+            await grid.expectRaw("D3", "=B3*C3");
+            await expect(tid(page, SHELL.accountButton)).toContainText("AL");
+        });
+
+        test("ACCT-GATE-12 Other ways to sign in leaves for sign-in with the page as the return", async ({
+            page,
+        }) => {
+            await signIn(page, test.info(), { password });
+            await page.goto(APP_ROUTES.badges);
+            await expect(shellScreen(page)).toHaveAttribute("data-screen", "badges");
+            expect((await page.request.post(TEST_ROUTES.expire)).status()).toBe(200);
+            await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+            await tid(page, AUTH.otherWays).click();
+            await expectAuthPage(page, "sign-in");
+            expect(returnOf(page)).toBe(APP_ROUTES.badges);
+            await expect(authForm(page).note).toContainText(/session ended/i);
         });
     });
 
@@ -188,6 +243,24 @@ surface("ACCT-GATE", () => {
         release();
         await expect(shellScreen(page)).toHaveAttribute("data-screen", "library");
         await expect(tid(page, AUTH.gateWait)).toHaveCount(0);
+    });
+
+    test("ACCT-GATE-10 signed out, the gate shows nothing of the app while it checks", async ({
+        page,
+    }) => {
+        let release: () => void = () => undefined;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await page.route("**/api/v1/auth/session", async (route) => {
+            await held;
+            await route.continue();
+        });
+        await page.goto(APP_ROUTES.library);
+        await expect(tid(page, AUTH.gateWait)).toBeVisible();
+        await expect(tid(page, SHELL.root)).toHaveCount(0);
+        await expect(tid(page, AUTH.root)).toHaveCount(0);
+        release();
+        await expectAuthPage(page, "sign-in");
+        await expect(tid(page, SHELL.root)).toHaveCount(0);
     });
 
     test.describe("with the API unreachable", () => {
@@ -228,6 +301,9 @@ surface("ACCT-GATE", () => {
         await page.goto(APP_ROUTES.harnessFormat("guided"));
         await expect(tid(page, SHELL.root)).toBeVisible();
         await expect(tid(page, AUTH.root)).toHaveCount(0);
+        // Leaving while the harness still loads its lazy modules makes WebKit report the aborted
+        // imports as page errors.
+        await page.waitForLoadState("networkidle");
 
         await page.goto(APP_ROUTES.publicProfile(handle));
         await expect(shellScreen(page)).toHaveAttribute("data-screen", "public-profile");

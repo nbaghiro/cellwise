@@ -209,7 +209,9 @@ and finish to the API. Browser storage keeps only these keys, listed in
 - `cellwise.outbox.v1`: `{ version: 1, account, started, done }`. A signed-in account's opens and
   finishes that couldn't reach the API yet (offline, the API down, an expired session), under that
   account's id. Only that account sends them, each with its own time, when it next has a session;
-  another account signing in drops them.
+  another account signing in drops them. Signing in claims it for the account; signing out sends
+  what it can and then empties it, with `account: null`. A queued finish the plan no longer opens
+  (403) is sent as an open instead.
 - `cellwise.settings.v1`: `{ version: 1, keyboard: "mac" | "win" }`. The last keyboard the account
   used, so labels are right before the account answers. The dev harness reads it too, since it runs
   without an account. The account's own setting always wins.
@@ -220,7 +222,11 @@ and finish to the API. Browser storage keeps only these keys, listed in
 - `cellwise.drill.v1`: `{ version: 1, keys: { [shortcutId]: { seen, missed, lastAt } } }`. Drill
   history for weakest-first ordering. Stays in this browser; never synced.
 
-An older build kept signed-out progress under `cellwise.progress.v1`. Nothing reads it now.
+Runs and drill history belong to whoever is signed in: signing out removes both, and so does
+signing in as an account other than the one the outbox was last claimed for.
+
+An older build kept signed-out progress under `cellwise.progress.v1`. Nothing reads it, and the
+app removes it on startup.
 
 Rules for every key: a value that doesn't parse, or has the wrong shape, is ignored and replaced
 on the next save. A value with a `version` the app doesn't know (written by a newer deploy) is
@@ -768,7 +774,7 @@ storage".
 | APP-PROGRESS-01 | Fresh: open an exercise, close it, reload               | The account lists the exercise as started and it shows in Continue                          |
 | APP-PROGRESS-02 | Finish an exercise, reload                              | Badge kept, with its postmark date; badge count kept                                         |
 | APP-PROGRESS-03 | Finish the same exercise again                          | `finishedAt` stays the first date; no second badge                                           |
-| APP-PROGRESS-04 | Seed `cellwise.progress.v1`, from an older build, with finishes | Nothing reads it: the library and badge count show only the account's progress, and the account gets none of it |
+| APP-PROGRESS-04 | Seed `cellwise.progress.v1`, from an older build, with finishes | Nothing reads it: the library and badge count show only the account's progress, the account gets none of it, and the key is removed |
 | APP-PROGRESS-05 | Seed the account with an unknown exercise id            | Ignored in counts; kept on the account, since it may be a retired exercise                  |
 | APP-PROGRESS-06 | `blockStorage()`, then use the app                      | Everything works; a finish reaches the account; no notice about browser storage             |
 | APP-PROGRESS-07 | Two tabs: finish an exercise in one, then focus the other | The other tab's badge count updates without a reload                                      |
@@ -1223,23 +1229,27 @@ inside the app that isn't another auth page.
 | ACCT-GATE-03  | Sign in from `/sign-in?return=` with `https://elsewhere.example`, `//elsewhere.example`, `/\elsewhere.example`, `/sign-up` and `javascript:alert(1)` | The library every time; never another origin or an auth page |
 | ACCT-GATE-04  | Signed in: open `/sign-in`, `/sign-up` and `/forgot-password`, then `/sign-up?return=/badges` | The library for the first three; badges for the last                        |
 | ACCT-GATE-05  | Signed in: Sign out from the account menu                   | The marketing site's home page; `GET /api/v1/me` is 401; opening the app again goes to sign-in |
-| ACCT-GATE-06  | Pro: open "Lock it with $", expire the session, finish it   | The finish waits in `cellwise.outbox.v1` under the account; the page goes to `/sign-in?return=<the exercise>` with `AUTH.note` saying the session ended; signing in returns to the exercise and the account has the finish at its own time |
+| ACCT-GATE-06  | Pro: open "Lock it with $", expire the session, finish it   | The finish waits in `cellwise.outbox.v1` under the account; the page stays on the exercise with the completion moment showing, under `AUTH.lapse` (`data-reason="expired"`, "Your session ended") with the email filled in; signing in there closes it, the completion moment is still there and the account has the finish at its own time |
 | ACCT-GATE-07  | Hold `GET /api/v1/auth/session`, open the library            | `AUTH.gateWait` shows and no part of the shell does; releasing it shows the library      |
 | ACCT-GATE-08  | Abort `GET /api/v1/auth/session`, open the library, then allow it and press Try again | `ERROR.root` says Cellwise can't be reached, with Try again; afterwards the library opens without a reload |
 | ACCT-GATE-09  | Signed out: open `/dev/formats/guided` and `/u/<handle>`     | Both open without sign-in: the harness and the public profile sit outside the gate       |
+| ACCT-GATE-10  | Signed out: hold `GET /api/v1/auth/session`, open the library | `AUTH.gateWait` shows, with no `SHELL.root` and no `AUTH.root`; releasing it goes to sign-in, still with no shell |
+| ACCT-GATE-11  | Pro: pass step 1 of "Lock it with $", enter D3 on step 2, expire the session, focus the window, sign in on `AUTH.lapse` | Still on step 2 with `=B3*C3` in D3; signed in |
+| ACCT-GATE-12  | Expire the session on badges, focus the window, press `AUTH.otherWays` | `/sign-in?return=/badges` with `AUTH.note` saying the session ended |
 
 ### AUTH-PAGES
 
 Reference: the approved site's green band (`.scratchpad/site/index.html`, `.bgl` with 92 by 28px
-gridlines) and the hero's merged cells and selection. Each auth page is its own full-screen page,
-outside the app shell: on a computer the band fills the left half with the mark, one line about
-the product and a cell selection, and the form sits on paper on the right; at phone width the
-band becomes a short header above the form.
+gridlines), its nav strip and the hero's merged cells. Each auth page is its own full-screen page,
+outside the app shell: on a computer the band fills the left half, with the nav's solid 64px strip
+holding the mark, and below it the hero's headline and sub-line in two merged cells on the
+gridlines; the form sits on paper on the right, pinned to the top so errors and steps only grow it
+downwards. At phone width the band becomes a short header above the form.
 
 | Id            | Steps                                                       | Expected                                                                                 |
 | ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | AUTH-PAGES-01 | Signed out: open `/sign-in`, `/sign-up` and `/forgot-password` | `AUTH.root` with `data-screen` sign-in, sign-up and forgot; titles "Sign in · Cellwise", "Create your account · Cellwise", "Reset your password · Cellwise"; one h1 each; no `SHELL.topbar`, rail, badge count or plan chip |
-| AUTH-PAGES-02 | Read `AUTH.band` on a computer                              | The band fills the left half in `--primary` with the mark and "Cellwise", the line "Excel practice in a real sheet, one short exercise at a time" and the selection tag "B20:D23  Count 12"; the form sits to its right |
+| AUTH-PAGES-02 | Read `AUTH.band` on a computer                              | The band fills the left half in `--primary`; a 64px strip holds the mark and "Cellwise"; below it the line "Excel practice in a real sheet, one short exercise at a time" and the site's sub-line ("N exercises from cell basics to dynamic arrays and PivotTables, all open from the start. Finish one and you keep its badge."); the form sits to its right |
 | AUTH-PAGES-03 | Click `AUTH.brand`, then go back and click `AUTH.backToSite` | Both open the marketing site's home page (`VITE_CELLWISE_SITE_URL`)                      |
 | AUTH-PAGES-04 | Sign in with both fields empty                              | No request is sent; `AUTH.fieldError` under email says "Enter your email address." and under password "Enter your password."; both inputs have `aria-invalid` and the message as their accessible description; focus moves to the email field |
 | AUTH-PAGES-05 | Type `ada@` as the email and submit                         | "Enter an email address like name@example.com." under email; typing in the field clears it |
@@ -1251,8 +1261,9 @@ band becomes a short header above the form.
 | AUTH-PAGES-11 | (phone) Open each auth page                                 | One column: `AUTH.band` is a short header (under 80px) above the form, with the logo and Back to the site; no horizontal scroll; 16px side gutter |
 | AUTH-PAGES-12 | Keyboard only on `/sign-in`: Tab from the top, fill the form, press Enter | Focus goes brand, Back to the site, Continue with Google, email, Forgot your password?, password, Show, Sign in, Create an account, always visible; Enter in the password field signs in |
 | AUTH-PAGES-13 | axe on sign-in, sign-up, its code step, forgot and reset, with and without errors | No WCAG 2.2 AA violations                                            |
-| AUTH-PAGES-14 | `/sign-up?return=/billing?start=trial`, then `?start=checkout&interval=monthly` | `AUTH.note` says the trial starts once signed in; then that checkout for Pro, billed monthly, follows |
+| AUTH-PAGES-14 | `/sign-up?return=/billing?start=trial`, then `?start=checkout&interval=monthly`, then fill the details; then `/sign-in?return=/billing?start=trial` | `AUTH.note` says the trial starts once signed in; then that checkout for Pro, billed monthly, follows, in place of the lead; the code step still says so; sign-in says the trial starts |
 | AUTH-PAGES-15 | Reduced motion: open `/auth/google`                         | The progress line under "Signing you in" doesn't move                                     |
+| AUTH-PAGES-16 | From the site's `/pricing`, follow a link to `/sign-in`     | `AUTH.backToSite` goes back to `/pricing`; `AUTH.brand` still goes to the site's home page |
 
 ### ACCT-SIGNIN
 
@@ -1291,7 +1302,8 @@ band becomes a short header above the form.
 | --------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
 | ACCT-SIGNOUT-01 | Signed in: Sign out from settings        | The marketing site's home page; opening the app again goes to sign-in                  |
 | ACCT-SIGNOUT-02 | After sign-out, call `GET /api/v1/me`    | 401                                                                                    |
-| ACCT-SIGNOUT-03 | Sign out in one tab                      | The other tab notices on its next move and goes to sign-in, with the page as the return path |
+| ACCT-SIGNOUT-03 | Sign out in one tab                      | The other tab notices on its next move and shows `AUTH.lapse` over the page, saying the session ended; `AUTH.otherWays` goes to sign-in with the page as the return path |
+| ACCT-SIGNOUT-04 | With an outbox, a run best and drill history stored, sign out | `cellwise.outbox.v1` belongs to nobody; `cellwise.runs.v1` and `cellwise.drill.v1` are gone |
 
 ### ACCT-SYNC
 
@@ -1310,6 +1322,7 @@ band becomes a short header above the form.
 | ACCT-SESSION-01 | Account A finishes an exercise offline, its session ends, then account B signs in on the same browser | B's account gets none of A's finish and the browser drops it; A's own return after an expiry is ACCT-GATE-06 |
 | ACCT-SESSION-02 | Go offline (`context.setOffline`), finish an exercise       | Badge shows at once; syncs when back online                                    |
 | ACCT-SESSION-03 | API down while signed in, moving between screens            | Badge count, Continue and the plan chip stay as the last answers left them; sync status says it'll retry |
+| ACCT-SESSION-04 | The account has a badge; a finish waits in its outbox; completions answer 500; sign in | The library shows both badges (count 2) and sync status says it'll retry; the account still has only its own badge and the finish keeps waiting |
 
 ### ACCT-PUBLIC
 

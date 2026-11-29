@@ -5,9 +5,11 @@ import { render } from "solid-js/web";
 import { App } from "./app";
 import { canonicalPath } from "./screens";
 import { setPlanGate } from "./state";
+import { dropLegacyProgress } from "./state/storage";
 
 // Free covers the starter course and each unit's first exercise; Pro and the trial open the rest.
 setPlanGate(true);
+dropLegacyProgress();
 
 const canonical = canonicalPath(location.pathname);
 if (canonical !== location.pathname)

@@ -27,6 +27,8 @@ export interface Store<T> {
     load(): T;
     /** Reads the stored value again and saves the update over it. */
     update(change: (current: T) => T): void;
+    /** Removes the stored value. */
+    clear(): void;
 }
 
 export function store<T extends object>(
@@ -47,6 +49,13 @@ export function store<T extends object>(
                 localStorage.setItem(key, JSON.stringify({ ...next, version: VERSION }));
             } catch {
                 // Full or blocked storage: the session carries on without saving.
+            }
+        },
+        clear() {
+            try {
+                localStorage.removeItem(key);
+            } catch {
+                // Blocked storage holds nothing to clear.
             }
         },
     };
@@ -92,3 +101,9 @@ export const runsStore = store<RunsRecord>(
         return { best: out };
     },
 );
+
+/** Clears the drill history and task-run bests, which belong to whoever was signed in. */
+export function clearLocalHistory(): void {
+    drillStore.clear();
+    runsStore.clear();
+}

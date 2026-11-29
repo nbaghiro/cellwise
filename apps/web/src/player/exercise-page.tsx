@@ -116,7 +116,8 @@ function Exercise(props: { id: string }) {
     };
 
     // A Pro exercise the plan doesn't open plays read-only. It's decided once the session is
-    // known and kept for this visit, so a session ending mid-exercise doesn't lose the work.
+    // known and kept for this visit: when the session ends mid-exercise the page stays under the
+    // gate's sign-in prompt, and the body isn't reloaded as read-only underneath it.
     const locked = createMemo<boolean | null>((prev) => {
         if (prev !== null) return prev;
         return sessionKnown() ? !!first && readOnly(first.access) : null;

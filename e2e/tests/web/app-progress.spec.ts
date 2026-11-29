@@ -136,7 +136,7 @@ surface("APP-PROGRESS", () => {
         expect(Object.keys(stored.done)).toEqual([FREE.id]);
     });
 
-    test("APP-PROGRESS-04 progress an older build left in the browser is never read", async ({
+    test("APP-PROGRESS-04 progress an older build left in the browser is never read, and removed", async ({
         page,
     }) => {
         const legacy = JSON.stringify({
@@ -153,7 +153,7 @@ surface("APP-PROGRESS", () => {
         await page.reload();
         await expect(badgeCount(page)).toHaveText(badgeLabel(0));
         expect((await learnerProgress(page)).done).toEqual({});
-        expect(await readRaw(page, LEGACY_PROGRESS)).toBe(legacy);
+        expect(await readRaw(page, LEGACY_PROGRESS)).toBeNull();
     });
 
     test("APP-PROGRESS-05 an unknown exercise id is left out of counts but kept", async ({

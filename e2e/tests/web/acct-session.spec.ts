@@ -14,8 +14,10 @@ import {
     item,
     playLockIt,
     railTab,
+    seedRaw,
     signIn,
     signInInForm,
+    signOutContext,
     STORAGE,
     surface,
     test,
@@ -128,6 +130,44 @@ surface("ACCT-SESSION", () => {
             await expectBadgeCount(page, 1);
             await expect(item(cont, LIBRARY.continueItem, ATTR.exercise, IDS.pro)).toBeVisible();
             await expect(tid(page, SHELL.planChip)).toContainText("Pro");
+        });
+    });
+
+    test.describe("a waiting finish the API can't take yet", () => {
+        // Every completion answers 500 on purpose, so the waiting finish can't be sent.
+        test.use({
+            allowedErrors: [/status of 500 \([^)]*\) \S+\/api\/v1\/progress\/completions/],
+        });
+
+        test("ACCT-SESSION-04 signing in with a finish waiting shows the account's badges too", async ({
+            page,
+        }) => {
+            const user = await signIn(page, test.info(), { plan: "pro", password });
+            expect((await complete(page.request, IDS.firstOfUnit)).status()).toBe(201);
+            await signOutContext(page);
+            await seedRaw(
+                page,
+                STORAGE.outbox,
+                JSON.stringify({
+                    version: 1,
+                    account: user.id,
+                    started: {},
+                    done: { [IDS.pro]: { finishedAt: "2026-11-20T10:00:00.000Z" } },
+                }),
+            );
+            await page.route(`**${API_ROUTES.completions}`, (route) =>
+                route.fulfill({ status: 500, json: { error: "internal" } }),
+            );
+
+            await page.goto(APP_ROUTES.signIn);
+            await signInInForm(page, testEmail(test.info()), password);
+            await expect(tid(page, SHELL.screen)).toHaveAttribute("data-screen", "library");
+            await expectBadgeCount(page, 2);
+            await expect(tid(page, SHELL.syncStatus)).toContainText(/retry/i);
+            expect((await fetchBadges(page.request)).exercises.map((b) => b.id)).toEqual([
+                IDS.firstOfUnit,
+            ]);
+            expect((await outbox(page)).done).toHaveProperty([IDS.pro]);
         });
     });
 });

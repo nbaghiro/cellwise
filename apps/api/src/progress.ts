@@ -1,7 +1,8 @@
 // Progress: opens and finishes. Every write is the same upsert (the later open and the earlier
 // finish win), so retries, two devices finishing at once and an outbox sent twice all end with one
-// row per exercise and the first finish kept. A write the app queued while offline or signed out
-// carries the time it happened, which may be up to 30 days back and never ahead of the server.
+// row per exercise and the first finish kept. A write the app queued in the account's outbox
+// (offline, the API down, or a session that ended) carries the time it happened, which may be up
+// to 30 days back and never ahead of the server.
 import { ExerciseId, planOf } from "@cellwise/contract";
 import { mergeProgress, readProgress } from "@cellwise/db";
 import type { Db } from "@cellwise/db";

@@ -419,6 +419,13 @@ export const AUTH = {
     resend: "auth-resend",
     /** Shown while the gate asks who is signed in. */
     gateWait: "auth-gate-wait",
+    /**
+     * The sign-in prompt over the page when a session ends while the app is open, with
+     * data-reason "expired" | "signed-out". Holds its own AUTH.form, email, password and submit.
+     */
+    lapse: "auth-lapse",
+    /** In the lapse prompt: leaves for the sign-in page, for Google or a password reset. */
+    otherWays: "auth-other-ways",
 } as const;
 
 /** Account pieces outside the auth pages. */

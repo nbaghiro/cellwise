@@ -1,6 +1,6 @@
 // A signed-in account's writes that couldn't reach the API (offline, the API down, an expired
 // session) wait in the outbox (cellwise.outbox.v1) under that account's id. Only that account sends
-// them when it signs in again; another account signing in drops them.
+// them when it signs in again; another account signing in drops them. Signing out empties it.
 import { emptyProgress, mergeProgress, parseProgress } from "../state/progress-model";
 import type { Progress } from "../state/progress-model";
 import { persisted, STORAGE } from "../state/storage";
@@ -39,11 +39,18 @@ export function keepLocally(account: string, change: Progress): void {
     }, emptyOutbox());
 }
 
-/** Drops another account's outbox, so it never reaches this one. */
-export function dropOtherOutbox(account: string): void {
-    const stored = outbox.load().value;
-    if (stored.account !== null && stored.account !== account)
-        outbox.update(emptyOutbox, emptyOutbox());
+/** The account the outbox was last kept for, or null when nobody has claimed it. */
+export const outboxOwner = (): string | null => outbox.load().value.account;
+
+/**
+ * Makes the outbox this account's. Another account's waiting writes are dropped, so they never
+ * reach this one.
+ */
+export function claimOutbox(account: string): void {
+    outbox.update(
+        (stored) => (stored.account === account ? stored : { ...emptyOutbox(), account }),
+        emptyOutbox(),
+    );
 }
 
 /** Empties the outbox, such as when its account is deleted. */
@@ -71,4 +78,18 @@ export function clearDelivered(account: string, sent: Progress): void {
             stored.account === account ? { account, ...without(progressOf(stored), sent) } : stored,
         emptyOutbox(),
     );
+}
+
+/** What became of one queued write. */
+export type Sent = "sent" | "later" | "expired";
+
+/**
+ * What a failed write's status means for the outbox. No answer, a 5xx or 429 waits for a retry,
+ * and a 401 means the session ended. Any other refusal is for good, so the write counts as sent
+ * and doesn't wait forever.
+ */
+export function sendOutcome(status: number | null): Sent {
+    if (status === null || status === 0 || status >= 500 || status === 429) return "later";
+    if (status === 401) return "expired";
+    return "sent";
 }

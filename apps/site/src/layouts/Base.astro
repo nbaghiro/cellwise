@@ -1,7 +1,7 @@
 ---
 import "@cellwise/brand/fonts.css";
 import "@cellwise/brand/tokens.css";
-import { SITE_INDEXABLE } from "astro:env/server";
+import { SITE_INDEXABLE, WEB_URL } from "astro:env/server";
 
 interface Props {
     title: string;
@@ -19,6 +19,7 @@ const { title, description, band = false, noindex = false, image = "/og/home.png
 const path = Astro.url.pathname.replace(/(index)?\.html$/, "").replace(/(.)\/$/, "$1");
 const canonical = new URL(path, Astro.site).href;
 const imageUrl = new URL(image, Astro.site).href;
+const appOrigin = new URL(WEB_URL).origin;
 ---
 
 <!doctype html>
@@ -47,10 +48,18 @@ const imageUrl = new URL(image, Astro.site).href;
         <meta name="twitter:image" content={imageUrl} />
         <slot name="head" />
     </head>
-    <body class:list={{ band }}>
+    <body class:list={{ band }} data-app-origin={appOrigin}>
         <slot />
     </body>
 </html>
+
+<script>
+    // Links into the app send the full page address, so the app's Back to the site returns to this
+    // page rather than the home page. Every other link keeps the browser's default policy.
+    const app = document.body.dataset["appOrigin"];
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]"))
+        if (app && a.origin === app) a.referrerPolicy = "no-referrer-when-downgrade";
+</script>
 
 <style is:global>
     *,

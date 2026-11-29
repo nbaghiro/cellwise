@@ -1,10 +1,11 @@
-/* The auth pages: the site's green band with its 92 by 28 gridlines on the left, the form on paper
-   on the right. Everything on the band sits on those gridlines, as the hero's merged cells and
-   selection do. */
+/* The auth pages: the site's green band on the left, the form on paper on the right. The band
+   opens with the nav's solid 64px strip; below it run the hero's 92 by 28 gridlines, and the line
+   about the product sits in merged cells on them, as the hero's headline and sub-line do. */
 
 .au {
     --cw: 92px;
     --rh: 28px;
+    --bar: 64px;
     --line: rgba(255, 255, 255, 0.06);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -36,26 +37,28 @@
 .au-band::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: var(--bar) 0 0;
     z-index: -1;
     background-image:
         linear-gradient(var(--line) 1px, transparent 1px),
         linear-gradient(90deg, var(--line) 1px, transparent 1px);
     background-size: var(--cw) var(--rh);
-    mask-image: linear-gradient(180deg, #000 55%, transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - var(--rh) * 3), transparent);
 }
 .au-band :focus-visible {
     outline-color: #fff;
 }
 
 .au-bar {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    height: calc(var(--rh) * 2);
-    margin-top: var(--rh);
+    height: var(--bar);
     padding: 0 calc(var(--cw) / 2) 0 calc(var(--cw) + 14px);
+    background: var(--primary);
 }
 .au-brand {
     display: inline-flex;
@@ -93,52 +96,34 @@
     transform: translateX(-2px);
 }
 
-/* The line about the product, in a merged cell that hides the gridlines inside it. Its padding and
-   line height are whole rows, so the block always ends on a gridline. */
-.au-line {
+/* Two merged cells, one under the other, that hide the gridlines inside them. Their padding and
+   line heights are whole rows, so each block ends on a gridline. */
+.au-cells {
     position: absolute;
     left: var(--cw);
-    top: calc(var(--rh) * 9);
-    width: calc(var(--cw) * var(--span, 6));
+    top: calc(var(--bar) + var(--rh) * 6);
+    width: calc(var(--cw) * 5);
     max-width: calc(100% - var(--cw) * 1.5);
+}
+.au-line,
+.au-sub {
     margin: 0;
     padding: calc(var(--rh) / 2) 14px;
     background: var(--primary);
+}
+.au-line {
     box-shadow: inset 0 0 0 1px var(--line);
-    font: 700 42px / calc(var(--rh) * 2) var(--fd);
+    font: 700 36px / calc(var(--rh) * 2) var(--fd);
     letter-spacing: -0.04em;
     text-wrap: balance;
 }
-
-/* A selection like the hero's: white outline, faint fill, the fill handle and the range tag. */
-.au-sel {
-    position: absolute;
-    left: var(--cw);
-    top: calc(var(--rh) * 19);
-    width: calc(var(--cw) * 3);
-    height: calc(var(--rh) * 4);
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
-}
-.au-sel::after {
-    content: "";
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    width: 7px;
-    height: 7px;
-    background: #fff;
-}
-.au-tag {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 2px);
-    height: 18px;
-    padding: 0 7px;
-    background: #fff;
-    color: var(--ink);
-    font: 500 11px/18px var(--fm);
-    white-space: pre;
+.au-sub {
+    box-shadow:
+        inset 1px 0 var(--line),
+        inset -1px 0 var(--line),
+        inset 0 -1px var(--line);
+    color: rgba(255, 255, 255, 0.86);
+    font: 500 16px / var(--rh) var(--fu);
 }
 
 /* The paper side */
@@ -149,21 +134,28 @@
     min-width: 0;
     padding: 0 32px;
 }
+/* Pinned to the top, so errors, notes and the next step only grow the form downwards. */
 .au-panel {
     width: 100%;
     max-width: 400px;
-    margin: auto;
-    padding: 56px 0 32px;
+    margin: 0 auto;
+    padding: calc(var(--rh) * 4) 0 32px;
 }
 .au-panel h1 {
     margin: 0;
-    font: 800 34px/1.1 var(--fd);
-    letter-spacing: -0.035em;
+    font: 700 34px/1.2 var(--fd);
+    letter-spacing: -0.02em;
 }
 .au-lead {
     margin: 10px 0 24px;
     color: var(--ink2);
     font-size: 15px;
+}
+.au-lead-note {
+    margin: 14px 0 24px;
+}
+.au-lead-note .au-note {
+    margin-bottom: 0;
 }
 .au-email {
     color: var(--ink);
@@ -196,6 +188,8 @@
     flex: none;
 }
 .au-submit {
+    position: relative;
+    overflow: hidden;
     margin-top: 6px;
     border-color: var(--primary);
     background: var(--primary);
@@ -206,8 +200,29 @@
     background: var(--primary-2);
 }
 .au-submit[aria-disabled="true"] {
-    opacity: 0.7;
     cursor: progress;
+}
+.au-submit[aria-disabled="true"]:hover {
+    border-color: var(--primary);
+    background: var(--primary);
+}
+.au-btn-wait {
+    position: absolute;
+    inset: auto 0 0;
+    background: rgba(255, 255, 255, 0.22);
+}
+.au-btn-wait span {
+    background: #fff;
+}
+.au-google[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.au-google[aria-disabled="true"]:hover {
+    border-color: var(--rule);
+}
+.au-google-error:has(.au-error) {
+    margin-top: 12px;
 }
 .au-submit svg {
     width: 16px;
@@ -261,14 +276,25 @@
     height: 46px;
     padding: 0 13px;
     border: 1px solid var(--ink3);
-    border-radius: var(--r);
+    border-radius: 0;
     background: var(--panel);
     color: var(--ink);
     font: 500 15px var(--fu);
 }
+/* The code sits in six 40px cells: each 12px digit is centred in its cell by the letter spacing
+   and the left padding, over faint column lines. Still one input, so paste and autofill work. */
+.au-control.is-code {
+    width: fit-content;
+}
 .au-input.mono {
-    font: 500 17px var(--fm);
-    letter-spacing: 0.18em;
+    width: calc(6 * 40px + 30px);
+    padding: 0 0 0 28px;
+    background-image: linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 100%;
+    background-position: 14px 0;
+    background-repeat: repeat-x;
+    font: 500 20px var(--fm);
+    letter-spacing: 28px;
 }
 .has-toggle .au-input {
     padding-right: 68px;
@@ -360,10 +386,16 @@
     align-items: flex-start;
     gap: 8px;
     margin-bottom: 18px;
-    background: var(--good-bg);
+    background: var(--head);
     color: var(--ink);
 }
 .au-note svg {
+    color: var(--ink2);
+}
+.au-note[data-tone="done"] {
+    background: var(--good-bg);
+}
+.au-note[data-tone="done"] svg {
     color: var(--good);
 }
 
@@ -380,6 +412,12 @@
 .au-link:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+.au-link[aria-disabled="true"] {
+    color: var(--ink2);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: default;
 }
 .au-small {
     font-size: 13px;
@@ -477,11 +515,27 @@
     width: auto;
 }
 
-@media (max-width: 1200px) {
-    .au-line {
-        --span: 5;
-        font-size: 36px;
-    }
+/* The sign-in prompt over a page whose session ended. */
+.au-lapse {
+    width: min(440px, calc(100vw - 32px));
+    padding: 28px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 var(--fu);
+}
+.au-lapse::backdrop {
+    background: rgba(20, 28, 24, 0.45);
+}
+.au-lapse h2 {
+    margin: 0;
+    font: 700 24px/1.25 var(--fd);
+    letter-spacing: -0.02em;
+}
+.au-lapse .au-hint {
+    display: block;
+    margin-top: 4px;
 }
 
 @media (max-width: 1000px) {
@@ -490,22 +544,18 @@
         grid-template-rows: auto 1fr;
     }
     .au-band::before {
-        mask-image: none;
+        display: none;
     }
     .au-bar {
-        height: 64px;
-        margin-top: 0;
         padding: 0 16px;
     }
-    .au-line,
-    .au-sel {
+    .au-cells {
         display: none;
     }
     .au-main {
         padding: 0 16px;
     }
     .au-panel {
-        margin: 0 auto;
         padding: 32px 0 24px;
     }
     .au-panel h1 {

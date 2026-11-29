@@ -15,6 +15,7 @@ import {
     FormNote,
     MESSAGES,
     PASSWORD_MIN,
+    ResendButton,
     Submit,
 } from "./form";
 import type { FieldErrors } from "./form";
@@ -81,14 +82,16 @@ export function ForgotPage() {
         }
     };
 
-    const resend = async () => {
+    const resend = async (): Promise<boolean> => {
         setProblem(null);
         setErrors({});
         try {
             await authApi.requestReset(email());
             setNote(`We sent a new code to ${email()}, if it has an account.`);
+            return true;
         } catch (err) {
             fail(err);
+            return false;
         }
     };
 
@@ -134,6 +137,7 @@ export function ForgotPage() {
                             inputMode="email"
                             value={email()}
                             error={errors().email}
+                            busy={busy()}
                             onInput={(v) => {
                                 setEmail(v.trim());
                                 setErrors((e) => ({ ...e, email: undefined }));
@@ -171,6 +175,7 @@ export function ForgotPage() {
                             mono
                             value={code()}
                             error={errors().code}
+                            busy={busy()}
                             onInput={(v) => {
                                 setCode(v.trim());
                                 setErrors((e) => ({ ...e, code: undefined }));
@@ -185,6 +190,7 @@ export function ForgotPage() {
                             hint={`Use at least ${String(PASSWORD_MIN)} characters.`}
                             value={password()}
                             error={errors().password}
+                            busy={busy()}
                             onInput={(v) => {
                                 setPassword(v);
                                 setErrors((e) => ({ ...e, password: undefined }));
@@ -194,16 +200,7 @@ export function ForgotPage() {
                         <Submit label="Save and sign in" busyLabel="Saving…" busy={busy()} />
                     </form>
                     <p class="au-switch au-row">
-                        <button
-                            type="button"
-                            class="au-link"
-                            data-testid={AUTH.resend}
-                            onClick={() => {
-                                resend().catch(() => undefined);
-                            }}
-                        >
-                            Send a new code
-                        </button>
+                        <ResendButton onResend={resend} />
                         {backToSignIn()}
                     </p>
                 </AuthFrame>

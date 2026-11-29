@@ -1,7 +1,7 @@
 // Pieces the auth forms share: a labelled field with its hint and inline error, the Google button,
 // the form-level message, and the rules that turn input and API answers into specific messages.
 import { iconParts } from "@cellwise/brand";
-import { createSignal, createUniqueId, Show } from "solid-js";
+import { createSignal, createUniqueId, onCleanup, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { isApiError } from "../lib/api";
 import { AUTH } from "../testids";
@@ -76,6 +76,8 @@ interface FieldProps {
     /** Sits at the end of the label row, such as the forgotten password link. */
     readonly aside?: JSX.Element;
     readonly mono?: boolean;
+    /** True while the form's request runs, so the value can't change under it. */
+    readonly busy?: boolean;
 }
 
 /** A labelled input. Its hint and its error are tied to it for screen readers. */
@@ -93,7 +95,10 @@ export function Field(props: FieldProps) {
                 <label for={id}>{props.label}</label>
                 {props.aside}
             </div>
-            <div class="au-control" classList={{ "has-toggle": isPassword() }}>
+            <div
+                class="au-control"
+                classList={{ "has-toggle": isPassword(), "is-code": props.mono === true }}
+            >
                 <input
                     id={id}
                     class="au-input"
@@ -104,6 +109,7 @@ export function Field(props: FieldProps) {
                     autocomplete={props.autocomplete}
                     inputMode={props.inputMode}
                     maxLength={props.maxLength}
+                    readOnly={props.busy === true}
                     spellcheck={false}
                     autocapitalize={props.name === "name" ? "words" : "off"}
                     aria-invalid={props.error ? "true" : undefined}
@@ -161,13 +167,17 @@ export function FormError(props: { text: string | null }) {
     );
 }
 
-/** What just happened, such as a code being sent. Read out politely. */
-export function FormNote(props: { text: string | null }) {
+/**
+ * A message that isn't an error. "done" says something just happened, such as a code being sent;
+ * "info" says what will happen or why the page is here. Read out politely.
+ */
+export function FormNote(props: { text: string | null; tone?: "done" | "info" }) {
+    const tone = () => props.tone ?? "info";
     return (
         <div role="status">
             <Show when={props.text}>
-                <p class="au-note" data-testid={AUTH.note}>
-                    <Svg parts={iconParts("check")} />
+                <p class="au-note" data-testid={AUTH.note} data-tone={tone()}>
+                    <Svg parts={iconParts(tone() === "done" ? "check" : "info")} />
                     <span>{props.text}</span>
                 </p>
             </Show>
@@ -199,20 +209,34 @@ function GoogleG() {
     );
 }
 
-export function GoogleButton(props: { onClick: () => void }) {
+/**
+ * Continue with Google, with its own message slot right under it for a Google sign-in that didn't
+ * finish, before the email form starts.
+ */
+export function GoogleButton(props: {
+    onClick: () => void;
+    busy?: boolean;
+    problem?: string | null;
+}) {
     return (
         <>
             <button
                 type="button"
                 class="au-btn au-google"
                 data-testid={AUTH.google}
+                aria-disabled={props.busy ? "true" : undefined}
                 onClick={() => {
-                    props.onClick();
+                    if (!props.busy) props.onClick();
                 }}
             >
                 <GoogleG />
                 Continue with Google
             </button>
+            <Show when={props.problem !== undefined}>
+                <div class="au-google-error">
+                    <FormError text={props.problem ?? null} />
+                </div>
+            </Show>
             <div class="au-or" aria-hidden="true">
                 <span>or with email</span>
             </div>
@@ -220,6 +244,7 @@ export function GoogleButton(props: { onClick: () => void }) {
     );
 }
 
+/** The form's button. While its request runs, a progress line runs along its bottom edge. */
 export function Submit(props: { label: string; busyLabel: string; busy: boolean }) {
     return (
         <button
@@ -229,6 +254,63 @@ export function Submit(props: { label: string; busyLabel: string; busy: boolean 
             aria-disabled={props.busy ? "true" : undefined}
         >
             {props.busy ? props.busyLabel : props.label}
+            <Show when={props.busy}>
+                <span class="au-wait au-btn-wait" aria-hidden="true">
+                    <span />
+                </span>
+            </Show>
+        </button>
+    );
+}
+
+/** How long Send a new code waits after a resend. */
+export const RESEND_WAIT_S = 30;
+
+/**
+ * Send a new code. After a resend it waits RESEND_WAIT_S seconds, counting down in its label, so
+ * it can't be pressed over and over.
+ */
+export function ResendButton(props: { onResend: () => Promise<boolean> }) {
+    const [left, setLeft] = createSignal(0);
+    const [sending, setSending] = createSignal(false);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    onCleanup(() => {
+        clearInterval(timer);
+    });
+    const wait = () => {
+        setLeft(RESEND_WAIT_S);
+        clearInterval(timer);
+        timer = setInterval(() => {
+            setLeft((n) => {
+                if (n <= 1) clearInterval(timer);
+                return Math.max(0, n - 1);
+            });
+        }, 1000);
+    };
+    const blocked = () => sending() || left() > 0;
+    return (
+        <button
+            type="button"
+            class="au-link"
+            data-testid={AUTH.resend}
+            aria-disabled={blocked() ? "true" : undefined}
+            onClick={() => {
+                if (blocked()) return;
+                setSending(true);
+                props
+                    .onResend()
+                    .then((sent) => {
+                        if (sent) wait();
+                    })
+                    .catch(() => undefined)
+                    .finally(() => setSending(false));
+            }}
+        >
+            {sending()
+                ? "Sending a new code…"
+                : left() > 0
+                  ? `Send a new code in ${String(left())}s`
+                  : "Send a new code"}
         </button>
     );
 }

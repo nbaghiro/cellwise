@@ -133,7 +133,9 @@ After launch, for teaching: `classes` (id, owner_id, name, join code, created_at
 - The app needs an account. The site's Log in and Start for free go to the app's full-screen
   auth pages, and every app page sits behind a sign-in gate that sends a signed-out visit to
   `/sign-in?return=<the page>`. After sign-in the learner lands on that page if it's a safe path
-  inside the app, otherwise on the library. Signing out goes back to the site.
+  inside the app, otherwise on the library. A session that ends while the app is open keeps the
+  page where it is under a sign-in prompt, so an exercise in progress isn't lost. Signing out goes
+  back to the site.
 - Progress lives on the account. The app holds it in memory for the session and sends every open
   and finish to the API. A write that can't get there (offline, the API down, a session that
   ended) waits in the account's outbox in browser storage and goes when that account next has a

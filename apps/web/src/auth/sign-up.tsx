@@ -1,7 +1,7 @@
 // /sign-up: name, email and password, then the code from the email. An email that already has an
 // account goes to sign-in, without saying whether it exists.
 import { A, useNavigate } from "@solidjs/router";
-import { createSignal, Match, Switch } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
 import { authApi, googleUrl } from "../account/auth-api";
 import { signedIn } from "../account/session";
 import { SITE_LINKS } from "../lib/site";
@@ -17,6 +17,7 @@ import {
     GoogleButton,
     MESSAGES,
     PASSWORD_MIN,
+    ResendButton,
     Submit,
 } from "./form";
 import type { FieldErrors } from "./form";
@@ -97,14 +98,16 @@ export function SignUpPage() {
         }
     };
 
-    const resend = async () => {
+    const resend = async (): Promise<boolean> => {
         setProblem(null);
         setErrors({});
         try {
             await authApi.signUp({ name: details.name(), email: email(), password: password() });
             setNote(`We sent a new code to ${email()}.`);
+            return true;
         } catch (err) {
             fail(err);
+            return false;
         }
     };
 
@@ -115,12 +118,21 @@ export function SignUpPage() {
             <Match when={step() === "details"}>
                 <AuthFrame screen="sign-up" title="Create your account">
                     <h1>Create your account</h1>
-                    <p class="au-lead">
-                        The Excel starter course and the first exercise of every unit are free. Your
-                        progress and badges are kept on your account.
-                    </p>
-                    <FormNote text={intent()} />
+                    <Show
+                        when={intent()}
+                        fallback={
+                            <p class="au-lead">
+                                Free to start: the Excel starter course and the first exercise of
+                                every unit.
+                            </p>
+                        }
+                    >
+                        <div class="au-lead-note">
+                            <FormNote text={intent()} />
+                        </div>
+                    </Show>
                     <GoogleButton
+                        busy={busy()}
                         onClick={() => {
                             window.location.assign(googleUrl(afterAuth(returnTo())));
                         }}
@@ -144,6 +156,7 @@ export function SignUpPage() {
                             maxLength={80}
                             value={name()}
                             error={errors().name}
+                            busy={busy()}
                             onInput={(v) => {
                                 setName(v);
                                 setErrors((e) => ({ ...e, name: undefined }));
@@ -158,6 +171,7 @@ export function SignUpPage() {
                             inputMode="email"
                             value={email()}
                             error={errors().email}
+                            busy={busy()}
                             onInput={(v) => {
                                 setEmail(v.trim());
                                 setErrors((e) => ({ ...e, email: undefined }));
@@ -172,6 +186,7 @@ export function SignUpPage() {
                             hint={`Use at least ${String(PASSWORD_MIN)} characters.`}
                             value={password()}
                             error={errors().password}
+                            busy={busy()}
                             onInput={(v) => {
                                 setPassword(v);
                                 setErrors((e) => ({ ...e, password: undefined }));
@@ -210,7 +225,8 @@ export function SignUpPage() {
                         We sent a code to <b class="au-email">{email()}</b>. Enter it to finish
                         creating your account.
                     </p>
-                    <FormNote text={note()} />
+                    <FormNote text={intent()} />
+                    <FormNote text={note()} tone="done" />
                     <form
                         ref={(el) => (form = el)}
                         class="au-form"
@@ -232,6 +248,7 @@ export function SignUpPage() {
                             mono
                             value={code()}
                             error={errors().code}
+                            busy={busy()}
                             onInput={(v) => {
                                 setCode(v.trim());
                                 setErrors((e) => ({ ...e, code: undefined }));
@@ -241,16 +258,7 @@ export function SignUpPage() {
                         <Submit label="Verify and continue" busyLabel="Checking…" busy={busy()} />
                     </form>
                     <p class="au-switch au-row">
-                        <button
-                            type="button"
-                            class="au-link"
-                            data-testid={AUTH.resend}
-                            onClick={() => {
-                                resend().catch(() => undefined);
-                            }}
-                        >
-                            Send a new code
-                        </button>
+                        <ResendButton onResend={resend} />
                         <button
                             type="button"
                             class="au-link"

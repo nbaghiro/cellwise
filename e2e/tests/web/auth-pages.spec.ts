@@ -14,6 +14,7 @@ import {
     testEmail,
     tid,
 } from "../../src/support";
+import { URLS } from "../../urls";
 
 // Ids from .docs/e2e-surfaces.md, AUTH-PAGES. The auth pages are full-screen pages outside the app
 // shell, so these journeys run signed out.
@@ -39,7 +40,7 @@ surface("AUTH-PAGES", () => {
         }
     });
 
-    test("AUTH-PAGES-02 the green band holds the mark, the line and a selection", async ({
+    test("AUTH-PAGES-02 the green band holds the mark, the line and the sub-line", async ({
         page,
     }) => {
         test.skip(isPhone(page) || (page.viewportSize()?.width ?? 0) <= 1000, "Computer layout");
@@ -51,7 +52,11 @@ surface("AUTH-PAGES", () => {
         await expect(form.band).toContainText(
             "Excel practice in a real sheet, one short exercise at a time",
         );
-        await expect(form.band.locator(".au-tag")).toHaveText("B20:D23  Count 12");
+        await expect(form.band).toContainText(
+            /\d+ exercises from cell basics to dynamic arrays and PivotTables, all open from the start\. Finish one and you keep its badge\./,
+        );
+        const bar = await form.brand.locator("xpath=..").boundingBox();
+        expect(Math.round(bar?.height ?? 0)).toBe(64);
         const band = await form.band.boundingBox();
         const panel = await form.form.boundingBox();
         const width = page.viewportSize()?.width ?? 0;
@@ -72,6 +77,25 @@ surface("AUTH-PAGES", () => {
         await expect(authForm(page).backToSite).toHaveText(/Back to the site/);
         await authForm(page).backToSite.click();
         await expectOnSite(page);
+    });
+
+    test("AUTH-PAGES-16 Back to the site returns to the site page that led here", async ({
+        page,
+        baseURL,
+    }) => {
+        const pricing = new URL("/pricing", URLS.site).href;
+        const signIn = new URL(APP_ROUTES.signIn, baseURL ?? URLS.web).href;
+        await page.route(pricing, (route) =>
+            route.fulfill({
+                contentType: "text/html",
+                body: `<!doctype html><title>Pricing</title><a referrerpolicy="no-referrer-when-downgrade" href="${signIn}">Log in</a>`,
+            }),
+        );
+        await page.goto(pricing);
+        await page.getByRole("link", { name: "Log in" }).click();
+        await expectAuthPage(page, "sign-in");
+        await expect(authForm(page).backToSite).toHaveAttribute("href", pricing);
+        await expect(authForm(page).brand).toHaveAttribute("href", new URL("/", URLS.site).href);
     });
 
     test("AUTH-PAGES-04 an empty sign-in names each missing field inline", async ({ page }) => {
@@ -299,6 +323,21 @@ surface("AUTH-PAGES", () => {
         await page.goto(`${APP_ROUTES.signUp}?return=${monthly}`);
         await expect(authForm(page).note).toHaveText(
             "Once you're signed in, you'll go to checkout for Pro, billed monthly.",
+        );
+
+        // The code step keeps saying it, and so does sign-in.
+        const form = authForm(page);
+        await form.name.fill("Ada Lovelace");
+        await form.email.fill(testEmail(test.info(), "intent"));
+        await form.password.fill("correct horse 9");
+        await form.submit.click();
+        await expectAuthPage(page, "verify");
+        await expect(form.note).toHaveText(
+            "Once you're signed in, you'll go to checkout for Pro, billed monthly.",
+        );
+        await page.goto(`${APP_ROUTES.signIn}?return=${trial}`);
+        await expect(authForm(page).note).toHaveText(
+            "Your 14-day Pro trial starts as soon as you're signed in.",
         );
     });
 
