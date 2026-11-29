@@ -83,10 +83,12 @@ export function shiftFormula(text: string, dr: number, dc: number): string {
         const [prefix, rest0] = splitPrefix(t.text);
         const spill = rest0.endsWith("#");
         const rest = spill ? rest0.slice(0, -1) : rest0;
-        const parts = rest.split(":").map((p) => shiftPart(p, dr, dc));
+        // Trim references keep their dots: `A1:.A9` splits into "A1", ":.", "A9".
+        const pieces = rest.split(/(\.?:\.?)/);
+        const parts = pieces.map((p, i) => (i % 2 ? p : shiftPart(p, dr, dc)));
         out += parts.some((p) => p === null)
             ? "#REF!"
-            : prefix + parts.join(":") + (spill ? "#" : "");
+            : prefix + parts.join("") + (spill ? "#" : "");
     }
     return "=" + out + body.slice(at);
 }
@@ -150,6 +152,28 @@ export function renameSheetInFormula(text: string, from: string, to: string): st
         const b =
             spec.sheetTo === null ? null : spec.sheetTo.toLowerCase() === key ? to : spec.sheetTo;
         out += `${sheetPrefix(a, b)}!${splitPrefix(t.text)[1]}`;
+    }
+    return "=" + out + body.slice(at);
+}
+
+/** Rewrites structured references such as `Sales[Qty]` to a renamed table. */
+export function renameTableInFormula(text: string, from: string, to: string): string {
+    if (!text.startsWith("=")) return text;
+    const body = text.slice(1);
+    const toks = safeTokens(body);
+    if (!toks) return text;
+    const key = from.toLowerCase();
+    let out = "";
+    let at = 0;
+    for (const t of toks) {
+        out += body.slice(at, t.start);
+        at = t.end;
+        const bracket = t.text.indexOf("[");
+        const named = t.type === "struct" && bracket > 0;
+        out +=
+            named && t.text.slice(0, bracket).toLowerCase() === key
+                ? to + t.text.slice(bracket)
+                : t.text;
     }
     return "=" + out + body.slice(at);
 }
@@ -261,14 +285,17 @@ function refText(t: Token, spec: RefSpec, r1: number, c1: number, r2: number, c2
     const col = (c: number, abs: boolean) => (abs ? "$" : "") + colName(c);
     const row = (r: number, abs: boolean) => (abs ? "$" : "") + String(r + 1);
     const [prefix] = splitPrefix(t.text);
+    const op = `${spec.trim === "start" || spec.trim === "both" ? "." : ""}:${
+        spec.trim === "end" || spec.trim === "both" ? "." : ""
+    }`;
     const ref =
         spec.kind === "cols"
-            ? `${col(c1, ac1)}:${col(c2, ac2)}`
+            ? `${col(c1, ac1)}${op}${col(c2, ac2)}`
             : spec.kind === "rows"
               ? `${row(r1, ar1)}:${row(r2, ar2)}`
               : spec.kind === "cell"
                 ? col(c1, ac1) + row(r1, ar1)
-                : `${col(c1, ac1)}${row(r1, ar1)}:${col(c2, ac2)}${row(r2, ar2)}`;
+                : `${col(c1, ac1)}${row(r1, ar1)}${op}${col(c2, ac2)}${row(r2, ar2)}`;
     return prefix + ref + (t.spill ? "#" : "");
 }
 

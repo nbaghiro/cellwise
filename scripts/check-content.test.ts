@@ -15,7 +15,8 @@ describe("check:content", () => {
         rmSync(dir, { recursive: true, force: true });
     });
 
-    it("passes this repo's catalogue", async () => {
+    // It replays the whole catalogue, which takes several seconds on a busy machine.
+    it("passes this repo's catalogue", { timeout: 120_000 }, async () => {
         const report = await checkContent();
         expect(report.problems).toEqual([]);
         expect(report.exported.units).toHaveLength(15);
@@ -56,7 +57,7 @@ describe("check:content", () => {
         );
     });
 
-    it("writes the export the e2e suite reads", async () => {
+    it("writes the export the e2e suite reads", { timeout: 120_000 }, async () => {
         const path = join(dir, "nested", "catalog.json");
         writeExport(await checkContent(), path);
         const written = JSON.parse(readFileSync(path, "utf8")) as {

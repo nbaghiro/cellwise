@@ -70,7 +70,8 @@ surface("APP-BADGES", () => {
         // The most recent first: the persona's newest completion is a day before the clock.
         await items.first().click();
         await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.exercise(latest)}$`));
-        await expect(tid(page, PLAYER.root)).toBeVisible();
+        // A phone shows a desktop-only exercise's notice in place of the player.
+        await expect(tid(page, PLAYER.root).or(tid(page, PLAYER.desktopOnly))).toBeVisible();
     });
 
     test("APP-BADGES-04 course and unit rows count badges and open their pages", async ({

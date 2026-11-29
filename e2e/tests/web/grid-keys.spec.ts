@@ -146,7 +146,9 @@ surface("GRID-KEYS", () => {
         await grid.press("percent", os);
         await grid.expectValue("D3", /%$/);
         await grid.press("number", os);
-        await grid.expectValue("D3", /^[\d,]+$/);
+        await grid.expectValue("D3", /^[\d,]+\.\d{2}$/);
+        await grid.press("dateFormat", os);
+        await grid.expectValue("D3", /^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
         await grid.press("bold", os);
         const weight = await grid.cell("D2").evaluate((n) => getComputedStyle(n).fontWeight);
         expect(Number(weight)).toBeGreaterThanOrEqual(600);

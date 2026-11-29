@@ -49,6 +49,18 @@ import { GRID } from "./testids";
 
 export type CellMark = "ok" | "wrong" | "target" | "suspect";
 
+/** How a conditional formatting rule draws a cell, worked out by whoever owns the rules. */
+export interface CellDecor {
+    /** The rule's highlight fill. */
+    readonly fill?: boolean;
+    /** A colour scale position, 0 at the range's minimum to 1 at its maximum. */
+    readonly scale?: number;
+    /** A data bar's share of the cell width, 0 to 1. */
+    readonly bar?: number;
+    /** An icon set band: 0 low, 1 middle, 2 high. */
+    readonly icon?: 0 | 1 | 2;
+}
+
 const MARK_WORDS: Record<CellMark, string> = {
     ok: "correct",
     wrong: "needs a fix",
@@ -81,6 +93,8 @@ export interface GridOptions {
     readonly showFormulas?: boolean;
     /** How keys are written in events. Read from the browser when left out. */
     readonly os?: KeyboardOs;
+    /** Conditional formatting by cell, read on every draw. */
+    readonly decorate?: (sheet: string, addr: string) => CellDecor | null;
 }
 
 export type GridEvent =
@@ -177,6 +191,10 @@ export class Grid {
     private readonly locked: Set<string>;
     private readonly headers: Set<string>;
     private readonly marks = new Map<string, CellMark>();
+    /** What each cell last drew, so a redraw only touches cells that changed. */
+    private readonly drawn = new WeakMap<HTMLElement, string>();
+    /** AutoFilter ranges by sheet, turned on and off with Ctrl+Shift+L. */
+    private readonly filters = new Map<string, CellRange>();
     private readonly selections = new Map<string, Selection>();
     private readonly history = new History();
     private readonly listeners = new Set<(event: GridEvent) => void>();
@@ -869,7 +887,7 @@ export class Grid {
     }
 
     private setNumberFormat(number: NumberFormat): void {
-        this.formatSelection((f) => ({ ...f, number }));
+        this.formatSelection(({ code: _code, ...f }) => ({ ...f, number }));
     }
 
     private toggleBold(): void {
@@ -1101,6 +1119,16 @@ export class Grid {
             }
         }
         if (edit) this.commit(0, 0);
+        // Ctrl+click (Cmd+click on a Mac) follows a link to a place in the workbook.
+        const link =
+            at && (e.ctrlKey || e.metaKey)
+                ? this.port.linkAt?.(this.sheet, toA1(at.row, at.col))
+                : null;
+        if (link?.startsWith("#")) {
+            e.preventDefault();
+            this.goTo(link.slice(1));
+            return;
+        }
         const rowHead = target?.closest("th.cw-rh");
         const colHead = target?.closest("th.cw-ch");
         if (target?.closest("th.cw-corner")) {
@@ -1418,7 +1446,8 @@ export class Grid {
         const formats: Record<string, [string, NumberFormat]> = {
             Digit4: ["currency", "currency"],
             Digit5: ["percent", "percent"],
-            Digit1: ["number", "integer"],
+            Digit1: ["number", "number"],
+            Digit3: ["dateFormat", "date"],
         };
         const format = mod && e.shiftKey ? formats[code] : undefined;
         if (format)
@@ -1442,6 +1471,16 @@ export class Grid {
                     this.autoSum();
                 },
             };
+        if (
+            (e.ctrlKey && e.shiftKey && code === "KeyL") ||
+            (e.metaKey && e.shiftKey && code === "KeyF")
+        )
+            return {
+                cmd: "toggleFilter",
+                action: () => {
+                    this.toggleFilter();
+                },
+            };
         if (e.key === "F2" || (e.ctrlKey && code === "KeyU"))
             return {
                 cmd: "edit",
@@ -1450,6 +1489,18 @@ export class Grid {
                 },
             };
         return null;
+    }
+
+    /** Turns an AutoFilter on over the data around the active cell, or off if one is on. */
+    private toggleFilter(): void {
+        if (this.filters.has(this.sheet)) this.filters.delete(this.sheet);
+        else {
+            const region = currentRegion(this.filled, this.bounds, this.sel.anchor);
+            if (!this.filled(region.top, region.left) && isSingleCell(region)) return;
+            this.filters.set(this.sheet, region);
+        }
+        this.announce(this.filters.has(this.sheet) ? "Filters on." : "Filters off.");
+        this.render();
     }
 
     private today(): void {
@@ -1647,7 +1698,13 @@ export class Grid {
         const text = tidyFormula(edit.input.value);
         this.closeEditor(blur);
         if (this.sheet !== edit.sheet) this.showSheet(edit.sheet);
-        this.writeCells([{ sheet: edit.sheet, addr: edit.addr, input: text }]);
+        const skipped = this.writeCells([{ sheet: edit.sheet, addr: edit.addr, input: text }]);
+        // Tables grow under an entry, and a formula fills the rest of its table column.
+        const effects = skipped.length ? [] : (this.port.afterEntry?.(edit.sheet, edit.addr) ?? []);
+        if (effects.length)
+            this.writeCells(
+                effects.map((e) => ({ sheet: edit.sheet, addr: e.addr, input: e.input })),
+            );
         if (dr || dc) this.moveActive(dr, dc);
         else this.render();
     }
@@ -1769,6 +1826,8 @@ export class Grid {
         for (let r = 0; r < this.rows; r++) {
             const line = this.cells[r];
             if (!line) continue;
+            const hidden = this.port.isRowHidden?.(sheet, r + 1) ?? false;
+            line[0]?.parentElement?.classList.toggle("cw-hidden", hidden);
             const shown: string[] = [];
             const values: CellValue[] = [];
             for (let c = 0; c < this.cols; c++) {
@@ -1800,13 +1859,22 @@ export class Grid {
                     c + 1 < this.cols &&
                     (shown[c + 1] ?? "") === "";
                 const spill = this.port.spillSource?.(sheet, addr);
+                const table = this.port.tableLook?.(sheet, addr) ?? null;
+                const filter = this.filters.get(sheet);
+                const filterHead =
+                    !!filter && r === filter.top && c >= filter.left && c <= filter.right;
                 const classes = [
+                    filterHead ? "flt" : "",
+                    table?.header ? "tbl-h" : "",
+                    table?.band ? "tbl-band" : "",
+                    table?.totals ? "tbl-t" : "",
                     isNumber ? "num" : "",
                     isError(value) ? "err" : "",
                     format.bold ? "b" : "",
                     this.headers.has(key) ? "hdr" : "",
                     locked ? "locked" : "",
                     input.startsWith("=") ? "fcell" : "",
+                    input.startsWith("=") && this.port.linkAt?.(sheet, addr) ? "lnk" : "",
                     textNumber ? "txtnum" : "",
                     overflow ? "ovf" : "",
                     spill && spill !== addr ? "spilled" : "",
@@ -1816,16 +1884,56 @@ export class Grid {
                 ]
                     .filter(Boolean)
                     .join(" ");
-                if (td.className !== classes) td.className = classes;
+                const decor = this.opts.decorate?.(sheet, addr) ?? null;
+                const withDecor = decor?.fill ? `${classes} cf` : classes;
+                if (td.className !== withDecor) td.className = withDecor;
+                const scale =
+                    decor?.scale === undefined
+                        ? ""
+                        : `color-mix(in srgb, var(--cf-high) ${String(Math.round(decor.scale * 100))}%, var(--cf-low))`;
+                if (td.style.backgroundColor !== scale) td.style.backgroundColor = scale;
                 // Text running into empty neighbours sits in a span the pointer passes through,
-                // so a click lands on the cell under it.
-                const wrapped = td.firstElementChild !== null;
-                if (td.textContent !== text || wrapped !== overflow) {
+                // so a click lands on the cell under it. Data bars and icons sit under the text.
+                const tableHead = !!table?.header && !this.showFormulas;
+                const content = `${text}|${String(overflow)}|${String(decor?.bar ?? "")}|${String(decor?.icon ?? "")}|${String(tableHead)}`;
+                if (this.drawn.get(td) !== content) {
+                    this.drawn.set(td, content);
+                    const parts: Node[] = [];
+                    if (decor?.bar !== undefined) {
+                        const bar = el("span", "cw-bar", { "aria-hidden": "true" });
+                        bar.style.width = `${String(Math.round(decor.bar * 100))}%`;
+                        parts.push(bar);
+                    }
+                    if (decor?.icon !== undefined)
+                        parts.push(
+                            el("span", "cw-icon", {
+                                "data-icon": String(decor.icon),
+                                "aria-hidden": "true",
+                            }),
+                        );
                     if (overflow) {
                         const span = el("span", "cw-ovf");
                         span.textContent = text;
-                        td.replaceChildren(span);
-                    } else td.textContent = text;
+                        parts.push(span);
+                    } else parts.push(document.createTextNode(text));
+                    if (tableHead) {
+                        const button = el("button", "cw-fbtn", {
+                            type: "button",
+                            tabindex: "-1",
+                            "aria-label": `Filter ${text}`,
+                        });
+                        parts.push(button);
+                    }
+                    td.replaceChildren(...parts);
+                }
+                const ovf = overflow ? td.querySelector<HTMLElement>(".cw-ovf") : null;
+                if (ovf) {
+                    // Like Excel, overflowing text stops at the next cell that holds anything.
+                    let room = (this.widths[c] ?? DEFAULT_WIDTH) - 16;
+                    for (let n = c + 1; n < this.cols && (shown[n] ?? "") === ""; n++)
+                        room += this.widths[n] ?? DEFAULT_WIDTH;
+                    const max = `${String(room)}px`;
+                    if (ovf.style.maxWidth !== max) ovf.style.maxWidth = max;
                 }
                 setAttr(td, "data-state", mark ?? null);
                 setAttr(td, "aria-selected", selected ? "true" : null);

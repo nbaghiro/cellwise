@@ -31,6 +31,38 @@ export function clipArea(a: Area, ctx: Context): Area {
     return r2 === a.r2 && c2 === a.c2 ? a : { ...a, r2, c2 };
 }
 
+/** Which ends of a range TRIMRANGE and trim references drop blank rows or columns from. */
+export type TrimEnds = "none" | "start" | "end" | "both";
+
+/** An area without its blank outer rows and columns, as TRIMRANGE trims it. */
+export function trimArea(area: Area, rows: TrimEnds, cols: TrimEnds, ctx: Context): Area {
+    const a = clipArea(area, ctx);
+    let top = Infinity;
+    let bottom = -1;
+    let left = Infinity;
+    let right = -1;
+    for (let r = a.r1; r <= a.r2; r++) {
+        for (let c = a.c1; c <= a.c2; c++) {
+            const v = ctx.host.cell(a.sheet, r, c);
+            if (v === null) continue;
+            top = Math.min(top, r);
+            bottom = Math.max(bottom, r);
+            left = Math.min(left, c);
+            right = Math.max(right, c);
+        }
+    }
+    if (bottom < 0) throw ERR.REF;
+    const start = (ends: TrimEnds) => ends === "start" || ends === "both";
+    const end = (ends: TrimEnds) => ends === "end" || ends === "both";
+    return {
+        sheet: a.sheet,
+        r1: start(rows) ? top : a.r1,
+        r2: end(rows) ? bottom : a.r2,
+        c1: start(cols) ? left : a.c1,
+        c2: end(cols) ? right : a.c2,
+    };
+}
+
 const CACHE_MIN = 32;
 
 export function areaGrid(area: Area, ctx: Context): Grid2D {

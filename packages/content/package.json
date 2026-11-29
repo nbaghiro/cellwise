@@ -6,7 +6,8 @@
     "exports": {
         ".": "./src/index.ts",
         "./outline": "./src/outline.ts",
-        "./catalog-outline": "./src/catalog-outline.ts"
+        "./catalog-outline": "./src/catalog-outline.ts",
+        "./listing": "./src/listing.ts"
     },
     "scripts": {
         "typecheck": "tsc --noEmit"

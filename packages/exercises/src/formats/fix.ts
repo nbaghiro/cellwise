@@ -3,6 +3,7 @@
 // inputs. The step passes once every problem is fixed.
 import type { Check } from "../checks/types";
 import { defineFormat } from "../core/format";
+import { replayRibbon } from "./exam-task";
 import { runChecks } from "../core/runner";
 import type { ExerciseSheet, SheetSpec } from "../core/sheet";
 import type { Message, RichText } from "../core/text";
@@ -62,10 +63,13 @@ export function fixOutcome(step: FixStep, sheet: ExerciseSheet): FixOutcome {
 
 /** The hint for a level: outline the cells, then name the first open one, then fix it. */
 export function fixHint(step: FixStep, level: number, fixed: readonly boolean[]): Message {
+    const rules = step.issues.some((issue) => issue.checks.some((c) => c.kind === "conditional"));
     if (level <= 1)
         return {
             lead: "The cells with problems are outlined.",
-            detail: "Select one and read its formula in the formula bar.",
+            detail: rules
+                ? "Select one and compare its rule with the problem in the list."
+                : "Select one and read its formula in the formula bar.",
         };
     const issue = step.issues.find((_, i) => !fixed[i]);
     if (!issue) return { lead: "Every problem is fixed.", detail: "Press Check." };
@@ -245,6 +249,8 @@ const fix = defineFormat<FixStep>({
             problems.push("List every issue's checks in the step's checks, so it can be judged.");
         return problems;
     },
+    // The ribbon over the sheet: rule buttons, the rule box and the New rule dialog.
+    replay: replayRibbon,
     sample: { format: "fix", steps: SAMPLE_STEPS },
 });
 

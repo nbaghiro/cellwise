@@ -1,6 +1,7 @@
 // The content package can't import the brand or the database, so the icons it names and the
 // exercises the seed opens are checked here.
 
+import { readFileSync } from "node:fs";
 import { isIconName } from "@cellwise/brand";
 import { catalog, COURSES, findExercise, UNITS } from "../packages/content/src/index";
 import { DEMO_PROGRESS } from "../packages/db/src/seed-data";
@@ -27,5 +28,17 @@ describe("the content outline", () => {
     it("seeds the demo account with exercises the catalogue has", () => {
         for (const { exerciseId } of DEMO_PROGRESS)
             expect(findExercise(exerciseId)?.id, exerciseId).toBe(exerciseId);
+    });
+});
+
+describe("the light listing", () => {
+    it("imports nothing but its own types, so the site never loads exercise bodies", () => {
+        const source = readFileSync(
+            new URL("../packages/content/src/listing.ts", import.meta.url),
+            "utf8",
+        );
+        const imports = [...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
+        expect(new Set(imports)).toEqual(new Set(["./listing-of"]));
+        expect(source).toMatch(/^import type \{ Listing \} from "\.\/listing-of";$/m);
     });
 });

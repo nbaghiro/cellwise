@@ -44,7 +44,10 @@ function isSubtotal(ctx: Context, sheet: number, r: number, c: number): boolean 
 }
 
 interface Gather {
+    /** Leave out rows hidden by hand as well as filtered ones. */
     skipHidden: boolean;
+    /** Leave out filtered rows. */
+    skipFiltered: boolean;
     skipErrors: boolean;
     skipNested: boolean;
 }
@@ -70,6 +73,7 @@ function gather(
             for (const area of a.areas) {
                 const x = clipArea(area, ctx);
                 for (let r = x.r1; r <= x.r2; r++) {
+                    if (g.skipFiltered && ctx.host.rowFiltered(x.sheet, r)) continue;
                     if (g.skipHidden && ctx.host.rowHidden(x.sheet, r)) continue;
                     for (let c = x.c1; c <= x.c2; c++) {
                         if (g.skipNested && isSubtotal(ctx, x.sheet, r, c)) continue;
@@ -344,6 +348,7 @@ export const MATH: FnTable = {
             if (base < 1 || base > 11) throw ERR.VALUE;
             const g = gather(refs, ctx, {
                 skipHidden: code > 100,
+                skipFiltered: true,
                 skipErrors: false,
                 skipNested: true,
             });
@@ -364,6 +369,7 @@ export const MATH: FnTable = {
             const g = gather(data, ctx, {
                 skipNested: opt <= 3,
                 skipHidden: opt % 2 === 1,
+                skipFiltered: opt % 2 === 1,
                 skipErrors: [2, 3, 6, 7].includes(opt),
             });
             return aggregateBy(code, g.nums, g.nonBlank, k);

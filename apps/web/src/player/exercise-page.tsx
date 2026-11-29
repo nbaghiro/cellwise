@@ -9,8 +9,8 @@ import { sessionKnown } from "../account/session";
 import { ReadOnlyNotice, readOnly } from "../billing";
 import { track } from "../lib/analytics";
 import { api, isApiError } from "../lib/api";
-import { BadgeArt, exerciseBadge } from "../lib/badge";
-import { findExerciseView, findUnitView, finishExercise, openExercise } from "../state";
+import { BadgeArt, exerciseBadge, RetiredBadge } from "../lib/badge";
+import { findExerciseView, findUnitView, finishExercise, library, openExercise } from "../state";
 import type { ExerciseView } from "../state";
 import { NotFound } from "../screens/not-found";
 import { PLAYER } from "../testids";
@@ -36,6 +36,39 @@ export default function ExercisePage() {
 }
 
 function ExerciseNotFound(props: { unit: string; exercise: string }) {
+    const unit = () => findUnitView(props.unit);
+    const retired = () =>
+        library().retired.find((r) => r.id === `${props.unit}/${props.exercise}`) ?? null;
+    return (
+        <Show
+            when={unit() && retired() ? { u: unit(), r: retired() } : null}
+            keyed
+            fallback={<NotFoundExercise unit={props.unit} exercise={props.exercise} />}
+        >
+            {(found) => (
+                <Show when={found.u && found.r ? { u: found.u, r: found.r } : null} keyed>
+                    {(hit) => (
+                        <NotFound
+                            heading="This exercise was retired"
+                            detail={`It left ${hit.u.title} when the catalogue changed. The badge you earned stays yours.`}
+                            parent={{ href: `/unit/${props.unit}`, label: hit.u.title }}
+                        >
+                            <p>
+                                <RetiredBadge
+                                    unit={hit.u}
+                                    finishedAt={hit.r.finishedAt}
+                                    size={72}
+                                />
+                            </p>
+                        </NotFound>
+                    )}
+                </Show>
+            )}
+        </Show>
+    );
+}
+
+function NotFoundExercise(props: { unit: string; exercise: string }) {
     const unit = () => findUnitView(props.unit);
     return (
         <NotFound

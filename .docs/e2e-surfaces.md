@@ -79,7 +79,7 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `APP-ROUTES`, `APP-NOTFOUND`, `APP-PHONE`, `GRID-RENDER`, `GRID-SELECT`, `GRID-POINT`, `GRID-FIT`, `GRID-EDIT`,
 `GRID-KEYS`, `GRID-FILL`, `GRID-FBAR`, `GRID-SHEETS`, `GRID-SPILL`, `FMT-CONCEPT`, `FMT-GUIDED`,
 `FMT-PREDICT`, `FMT-EXPLORE`, `FMT-FIX`, `FMT-CHALLENGE`, `FMT-ASSEMBLE`, `FMT-CHOICE`,
-`FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `A11Y-SHELL`,
+`FMT-FORMAT`, `FMT-CLEAN`, `FMT-CHART`, `FMT-PIVOT`, `FMT-DRILL`, `FMT-RUN`, `FMT-CASE`, `FMT-EXAMTASK`, `CONTENT-FORMULAS`, `CONTENT-CATALOG`, `CONTENT-PLAYTHROUGH`, `A11Y-SHELL`,
 `X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB`, `X-REACHABLE`, `APP-EXERCISE`,
 `APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `APP-UNIT`, `APP-BADGES`,
 `APP-POSTMARK`, `APP-PROFILE`, `APP-LOADING`, `ACCT-GATE`, `AUTH-PAGES`, `ACCT-SIGNIN`, `ACCT-SIGNOUT`, `ACCT-GOOGLE`,
@@ -108,8 +108,8 @@ the site and build output don't sign in. App journeys need the stand-ins, so wit
 
 The app journeys play "Lock it with $" (`formulas/lock-it-with-dollar`), which is a Pro exercise.
 Spec files about the player (APP-DONE, APP-EXERCISE, APP-HINTS, APP-STEPSTRIP, APP-POSTMARK,
-APP-UNIT, APP-KEYBOARD, CONTENT-FORMULAS) set `test.use({ pro: true })`, and single journeys
-elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11) call `proWhenGated(page)`, which moves the
+APP-UNIT, APP-KEYBOARD, APP-SEARCH, CONTENT-FORMULAS, CONTENT-PLAYTHROUGH) set `test.use({ pro: true })`, and single journeys
+elsewhere (APP-SHELL-11, APP-PHONE-03, -07, -08 and -11, APP-LIBRARY-03) call `proWhenGated(page)`, which moves the
 journey's account to Pro. APP-PROGRESS stays on Free and plays the free
 `formulas/order-of-operations` from its scripted solution instead; only APP-PROGRESS-13 opens Lock
 it, read-only, for the step strip.
@@ -769,6 +769,8 @@ Reference: `simple/app.js` (`isMac`, `K`, `keyStr`, `MOD`), `body[data-os]`.
 | APP-KEYBOARD-06 | Key with no Mac equivalent                                   | Shows "Not on Mac"                                                                      |
 | APP-KEYBOARD-07 | (mac) In a grid, press Meta+D and Control+D                  | Both fill down; the grid accepts either modifier, labels follow the setting             |
 
+APP-KEYBOARD-04 and -06 open drills, which need a physical keyboard, so they skip at phone width. The drill queue lists names as the reference does, so 04 reads the Cmd combo from the drill's copy and cards. On a phone, a desktop-only exercise opens on its notice in place of the player, and journeys that open any exercise accept either.
+
 ### APP-PROGRESS
 
 Reference: `app/demo.js` (`DEMO.save`, the `SP.complete` wrapper, `SP.opened`). Progress is the
@@ -1102,7 +1104,7 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 | GRID-KEYS-06 | PageDown, PageUp, Alt+PageDown                                | Moves by a screen down, up, right                                              |
 | GRID-KEYS-07 | Shift+Space, Control+Space                                    | Row, then column selected                                                      |
 | GRID-KEYS-08 | `selectRegion` inside a table                                 | The current region selected                                                    |
-| GRID-KEYS-09 | `bold`, `currency`, `percent`, `number` on a selection        | Formats applied                                                                |
+| GRID-KEYS-09 | `bold`, `currency`, `percent`, `number`, `dateFormat` on a selection | Formats applied; `number` shows two decimals as Excel's #,##0.00 does |
 | GRID-KEYS-10 | `today`                                                       | Today's date written as a date                                                 |
 | GRID-KEYS-11 | `autoSum` under a column of numbers                           | Editor opens with `=SUM(<range above>)`                                        |
 | GRID-KEYS-12 | `undo` after an edit, a fill and a clear                      | Each is undone in turn, up to 50 steps                                         |
@@ -1181,7 +1183,8 @@ Use `SheetGrid` from `e2e/src/support/grid.ts`.
 
 ### GRID-TABLES
 
-Tables unit. The grid draws a table's banding and header, and the engine resolves structured
+Tables unit, on the `tables` harness fixture: the orders data on an exercise sheet under the small
+ribbon. The grid draws a table's banding and header, and the engine resolves structured
 references.
 
 | Id             | Steps                                                  | Expected                                                              |
@@ -1193,7 +1196,8 @@ references.
 
 ### GRID-CONDFMT
 
-Conditional formatting unit.
+Conditional formatting unit, on the `rules` harness fixture: a blank exercise sheet under the
+small ribbon.
 
 | Id              | Steps                                                 | Expected                                                              |
 | --------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
@@ -1768,6 +1772,14 @@ formats exist, through the format harness, and through the exercise page once M4
 | CONTENT-PLAYTHROUGH-03 | For each step with hints                                    | Every hint level shows                                                    |
 | CONTENT-PLAYTHROUGH-04 | (mac) and (win) for exercises that mention keys             | Copy shows the right labels                                               |
 | CONTENT-PLAYTHROUGH-05 | Against staging (M8)                                        | Same as 01, through `X-SMOKE` settings                                    |
+
+The journeys run on the desktop projects only: drills, runs, format, chart and PivotTable steps
+need a keyboard and a wide screen. A drill is answered card by card from the cards the catalogue
+export lists, so the learner's drill history can order them any way. On a live step, which shows
+no Check button until it passes, and on a task run, whose button restarts the run, 02 expects the
+step not to pass instead of pressing Check. 04 sets the account's keyboard for each pass and reads
+the task with its How to do it panel. One account plays the whole catalogue faster than the API's
+progress limit, so the 429s the outbox retries are allowed in these journeys.
 
 ## Journeys: accessibility
 

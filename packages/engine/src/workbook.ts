@@ -19,6 +19,7 @@ import {
     normalizeFormula,
     removeSheetFromFormula,
     renameSheetInFormula,
+    renameTableInFormula,
     type StructuralEdit,
 } from "./formula-text";
 import { FUNCTIONS, functionNames } from "./functions";
@@ -119,6 +120,7 @@ interface Sheet {
     cells: Map<number, Cell>;
     spillOwner: Map<number, number>;
     hidden: Set<number>;
+    filtered: Set<number>;
     rows: number;
     cols: number;
 }
@@ -273,6 +275,7 @@ export class Workbook {
             cells: new Map(),
             spillOwner: new Map(),
             hidden: new Set(),
+            filtered: new Set(),
             rows: 0,
             cols: 0,
         };
@@ -429,6 +432,29 @@ export class Workbook {
         return this.readCell(s, a.row, a.col);
     }
 
+    /**
+     * Evaluates a formula as if it sat in a cell, without writing it: what a conditional formatting
+     * rule's formula gives for that cell. An array result gives its top-left value.
+     */
+    evaluateAt(sheet: string, address: string, formula: string): Scalar {
+        const s = this.sheet(sheet);
+        const a = this.address(address);
+        if (!this.manual && this.stale) this.calculate();
+        const { ast } = this.parseFormula(formula.startsWith("=") ? formula : `=${formula}`);
+        if (!ast) return ERR.NAME;
+        try {
+            const out = this.finish(
+                evaluate(ast, new EvalContext(this.host, s.id, a.row, a.col)),
+                s.id,
+            );
+            return out instanceof ArrayValue ? (out.get(0, 0) ?? 0) : out;
+        } catch (e) {
+            if (e instanceof CellError) return e;
+            if (e instanceof RangeError) return ERR.NUM;
+            throw e;
+        }
+    }
+
     /** Values of a range, row by row. */
     getRange(sheet: string, range: string): Scalar[][] {
         const s = this.sheet(sheet);
@@ -488,6 +514,14 @@ export class Workbook {
         const s = this.sheet(sheet);
         if (hidden) s.hidden.add(row - 1);
         else s.hidden.delete(row - 1);
+        this.recalcWhere((f) => /\b(SUBTOTAL|AGGREGATE)\s*\(/i.test(f.src));
+    }
+
+    /** Hides a row, numbered from 1, as a filter does rather than by hand. */
+    setRowFiltered(sheet: string, row: number, filtered: boolean): void {
+        const s = this.sheet(sheet);
+        if (filtered) s.filtered.add(row - 1);
+        else s.filtered.delete(row - 1);
         this.recalcWhere((f) => /\b(SUBTOTAL|AGGREGATE)\s*\(/i.test(f.src));
     }
 
@@ -553,6 +587,34 @@ export class Workbook {
         const r = parseRange(range);
         if (!t || !r) throw new Error(`Unknown table or range: ${name} ${range}`);
         Object.assign(t, r);
+        this.rebuild();
+    }
+
+    /** Renames a table and the structured references that use it, as Excel does. */
+    renameTable(from: string, to: string): void {
+        const t = this.tableDefs.get(from.toUpperCase());
+        if (!t) throw new Error(`Unknown table: ${from}`);
+        if (!NAME_RE.test(to) || parseAddress(to)) throw new Error(`Invalid table name: ${to}`);
+        const clash = this.tableDefs.get(to.toUpperCase());
+        if (clash && clash !== t) throw new Error(`A table named ${to} already exists`);
+        if (this.names.has(this.nameKey(to, null))) throw new Error(`${to} is already a name`);
+        const old = t.name;
+        this.tableDefs.delete(old.toUpperCase());
+        t.name = to;
+        this.tableDefs.set(to.toUpperCase(), t);
+        for (const sh of this.sheetList) {
+            for (const cell of sh.cells.values()) {
+                const f = cell.formula;
+                if (!f) continue;
+                f.src = renameTableInFormula(f.src, old, to);
+                cell.input = f.src;
+                f.ast = this.parseFormula(f.src).ast;
+            }
+        }
+        for (const n of this.names.values()) {
+            n.refersTo = renameTableInFormula(`=${n.refersTo}`, old, to).slice(1);
+            n.ast = this.parseFormula(`=${n.refersTo}`).ast;
+        }
         this.rebuild();
     }
 
@@ -1021,6 +1083,7 @@ export class Workbook {
         s.cols = cols;
         if (axis === "rows") {
             s.hidden = new Set([...s.hidden].map(move).filter((r) => r !== null));
+            s.filtered = new Set([...s.filtered].map(move).filter((r) => r !== null));
         }
 
         for (const n of this.names.values()) {
@@ -1463,6 +1526,7 @@ export class Workbook {
             formula: (sheet, row, col) =>
                 this.byId.get(sheet)?.cells.get(key(sheet, row, col))?.formula?.src ?? null,
             rowHidden: (sheet, row) => this.byId.get(sheet)?.hidden.has(row) ?? false,
+            rowFiltered: (sheet, row) => this.byId.get(sheet)?.filtered.has(row) ?? false,
             sheetNames: () => this.sheets(),
             now: () => this.nowSerial,
             random: () => {

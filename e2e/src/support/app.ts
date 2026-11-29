@@ -298,7 +298,8 @@ export const badgeLabel = (n: number): RegExp => new RegExp(`^${String(n)} badge
 
 export async function openExercise(page: Page, id: string): Promise<void> {
     await page.goto(APP_ROUTES.exercise(id));
-    await expect(player(page)).toBeVisible();
+    // On a phone a desktop-only format opens on its notice instead of the player.
+    await expect(player(page).or(tid(page, PLAYER.desktopOnly))).toBeVisible();
 }
 
 /** Plays one step of "Lock it with $" to a pass, without pressing Continue. */

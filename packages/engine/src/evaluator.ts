@@ -3,7 +3,7 @@ import type { Context, EvalHost } from "./context";
 import { FUNCTIONS } from "./functions";
 import { power } from "./functions/math";
 import type { FnSpec } from "./functions/registry";
-import { type Arg, clipArea, intersect, materialize, areaGrid } from "./helpers";
+import { type Arg, clipArea, intersect, materialize, areaGrid, trimArea } from "./helpers";
 import type { Ast, BinOp, RefSpec } from "./parser";
 import {
     type Area,
@@ -99,9 +99,18 @@ function refValue(spec: RefSpec, ctx: EvalContext): RefValue {
         sheets = id === undefined ? [] : [id];
     }
     if (!sheets.length) throw ERR.REF;
-    return new RefValue(
-        sheets.map((sheet) => ({ sheet, r1: spec.r1, c1: spec.c1, r2: spec.r2, c2: spec.c2 })),
-    );
+    const areas = sheets.map((sheet) => ({
+        sheet,
+        r1: spec.r1,
+        c1: spec.c1,
+        r2: spec.r2,
+        c2: spec.c2,
+    }));
+    const trim = spec.trim;
+    if (!trim) return new RefValue(areas);
+    // What a trim reference covers changes with the data, so it can't be read ahead.
+    ctx.host.markVolatile();
+    return new RefValue(areas.map((a) => trimArea(a, trim, trim, ctx)));
 }
 
 /** A value ready for an operator: a single value or an array. */

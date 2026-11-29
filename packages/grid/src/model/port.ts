@@ -22,11 +22,33 @@ export interface CellError {
 
 export type CellValue = number | string | boolean | null | CellError;
 
-export type NumberFormat = "general" | "currency" | "percent" | "integer" | "date";
+/**
+ * Named number formats. "number" is #,##0.00, "integer" #,##0, "time" h:mm and "duration" [h]:mm,
+ * which keeps counting past 24 hours.
+ */
+export type NumberFormat =
+    "general" | "currency" | "percent" | "number" | "integer" | "date" | "time" | "duration";
 
 export interface CellFormat {
     readonly number?: NumberFormat;
+    /** A custom number format code such as "0.0%" or "[h]:mm"; it wins over `number`. */
+    readonly code?: string;
     readonly bold?: boolean;
+}
+
+/** Where a cell sits in an Excel table, for drawing the header, banded rows and totals. */
+export interface TableLook {
+    readonly name: string;
+    readonly header: boolean;
+    readonly totals: boolean;
+    /** Every other data row, starting with the first, is shaded. */
+    readonly band: boolean;
+}
+
+/** A cell the workbook fills in after an entry, such as the rest of a calculated column. */
+export interface EntryEffect {
+    readonly addr: string;
+    readonly input: string;
 }
 
 /** One cell in a workbook. `addr` is an A1 address without a sheet prefix. */
@@ -74,6 +96,17 @@ export interface WorkbookPort {
     defineName?(name: string, sheet: string, range: string): boolean;
     /** For a cell filled by a spilling formula, the address of the formula's cell. */
     spillSource?(sheet: string, addr: string): string | null;
+    /** Whether a row, numbered from 1, is hidden, as a filter hides it. */
+    isRowHidden?(sheet: string, row: number): boolean;
+    /** The table a cell is in and where it sits in it, or null outside every table. */
+    tableLook?(sheet: string, addr: string): TableLook | null;
+    /**
+     * Called after the learner enters something in a cell: grows a table the entry touches and
+     * returns the cells a calculated column fills, which the grid writes as part of the same edit.
+     */
+    afterEntry?(sheet: string, addr: string): readonly EntryEffect[];
+    /** Where a HYPERLINK cell points, such as "#Q1!A1", or null when it isn't a link. */
+    linkAt?(sheet: string, addr: string): string | null;
     /** Cells caught in a circular reference, empty when there are none. */
     circularCells?(): readonly CellRef[];
     /** Moves a block as Cut and Paste do, repointing formulas that referred to it. */

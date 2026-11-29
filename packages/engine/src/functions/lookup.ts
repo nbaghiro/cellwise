@@ -2,7 +2,18 @@ import { formatAddress, MAX_COLS, MAX_ROWS, parseAddress, quoteSheet } from "../
 import { compareScalars, toBool, toText } from "../coerce";
 import type { Context } from "../context";
 import { hasWildcards, wildcardRegex } from "../criteria";
-import { type Arg, asGrid, clipArea, type Grid2D, int, num, scalarOf, text } from "../helpers";
+import {
+    type Arg,
+    asGrid,
+    clipArea,
+    type Grid2D,
+    int,
+    num,
+    scalarOf,
+    text,
+    type TrimEnds,
+    trimArea,
+} from "../helpers";
 import { tokenize } from "../parser";
 import {
     type Area,
@@ -14,9 +25,51 @@ import {
     type Scalar,
     type Value,
 } from "../values";
-import { def, type FnTable } from "./registry";
+import { def, type FnTable, MANY } from "./registry";
 
 type Vec = (i: number) => Scalar;
+
+const same = (v: Scalar, want: string) =>
+    v !== null &&
+    !(v instanceof CellError) &&
+    toText(v).trim().toLowerCase() === want.toLowerCase();
+
+/**
+ * GETPIVOTDATA over a PivotTable report laid out in the sheet: a header row with the row fields'
+ * names and "Sum of <field>" over the values, a row per item and a Grand Total row. With no
+ * field and item pairs it gives the grand total.
+ */
+function getPivotData(field: string, at: Area, pairs: readonly string[], ctx: Context): Scalar {
+    // Reading the formula's own cell would count as a circular reference.
+    const self = (r: number, c: number) => at.sheet === ctx.sheet && r === ctx.row && c === ctx.col;
+    const cell = (r: number, c: number) => (self(r, c) ? null : ctx.host.cell(at.sheet, r, c));
+    const span = 12;
+    // The report's own "Sum of" header wins over a cell that only names the field.
+    for (const label of [`Sum of ${field}`, field])
+        for (let r = Math.max(0, at.r1 - span); r <= at.r1 + span; r++) {
+            for (let c = Math.max(0, at.c1 - span); c <= at.c1 + span; c++) {
+                if (!same(cell(r, c), label)) continue;
+                let left = c;
+                while (left > 0 && cell(r, left - 1) !== null) left--;
+                const rows: number[] = [];
+                for (let n = r + 1; n < MAX_ROWS && cell(n, left) !== null; n++) rows.push(n);
+                if (!pairs.length) {
+                    const total = rows.find((n) => same(cell(n, left), "Grand Total"));
+                    return total === undefined ? ERR.REF : cell(total, c);
+                }
+                const match = rows.find((n) => {
+                    for (let i = 0; i < pairs.length; i += 2) {
+                        let fc = -1;
+                        for (let x = left; x < c; x++) if (same(cell(r, x), pairs[i] ?? "")) fc = x;
+                        if (fc < 0 || !same(cell(n, fc), pairs[i + 1] ?? "")) return false;
+                    }
+                    return true;
+                });
+                return match === undefined ? ERR.REF : cell(match, c);
+            }
+        }
+    return ERR.REF;
+}
 
 function equals(key: Scalar, wild: boolean): (v: Scalar) => boolean {
     if (wild && typeof key === "string" && hasWildcards(key)) {
@@ -232,6 +285,28 @@ function indirectR1C1(ref: string, ctx: Context): Value {
 }
 
 export const LOOKUP_FNS: FnTable = {
+    // The cell shows the friendly name, or the address when there is none; the grid follows it.
+    TRIMRANGE: def(
+        1,
+        3,
+        ([range, rows, cols], ctx) => {
+            if (!(range instanceof RefValue)) throw ERR.VALUE;
+            const a = range.single;
+            if (!a) throw ERR.VALUE;
+            const ends = (v: Arg | undefined): TrimEnds => {
+                const n = int(v, ctx, 3);
+                const out = (["none", "start", "end", "both"] as const)[n];
+                if (!out) throw ERR.VALUE;
+                return out;
+            };
+            ctx.host.markVolatile();
+            return new RefValue([trimArea(a, ends(rows), ends(cols), ctx)]);
+        },
+        "rss",
+    ),
+    HYPERLINK: def(1, 2, ([link, name], ctx) =>
+        name === undefined ? text(link, ctx) : (scalarOf(name, ctx) ?? 0),
+    ),
     VLOOKUP: tableLookup(false),
     HLOOKUP: tableLookup(true),
     MATCH: def(
@@ -408,6 +483,19 @@ export const LOOKUP_FNS: FnTable = {
             ]);
         },
         "rssss",
+    ),
+    GETPIVOTDATA: def(
+        2,
+        MANY,
+        ([field, table, ...pairs], ctx) => {
+            // It reads the report's cells by position, so it can't track them as precedents.
+            ctx.host.markVolatile();
+            if (!(table instanceof RefValue) || !table.single) throw ERR.REF;
+            if (pairs.length % 2) throw ERR.REF;
+            const wanted = pairs.map((p) => toText(scalarOf(p, ctx)));
+            return getPivotData(text(field, ctx), table.single, wanted, ctx);
+        },
+        "srs",
     ),
     INDIRECT: def(1, 2, ([ref, a1], ctx) => {
         ctx.host.markVolatile();

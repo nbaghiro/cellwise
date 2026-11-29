@@ -1,7 +1,8 @@
 import { Grid } from "@cellwise/grid";
 import type { CellMark, GridEvent, GridOptions } from "@cellwise/grid";
 import "@cellwise/grid/grid.css";
-import type { ExerciseSheet, Os } from "@cellwise/exercises";
+import type { ExerciseSheet, Os, RuleLook } from "@cellwise/exercises";
+import { ruleLooks } from "@cellwise/exercises";
 import { columnName, parseRange } from "@cellwise/grid/model";
 import { createEffect, onCleanup, onMount } from "solid-js";
 
@@ -31,6 +32,27 @@ function wholeSheet(sheet: ExerciseSheet, name: string): string {
     return `${name}!A1:${columnName(cols - 1)}${String(rows)}`;
 }
 
+/**
+ * Conditional formatting looks by "Sheet!A1", worked out again on every change to the sheet so
+ * the grid's next draw reads the rules as they are.
+ */
+function watchLooks(sheet: ExerciseSheet): {
+    look: (name: string, addr: string) => RuleLook | null;
+    stop: () => void;
+} {
+    let looks = new Map<string, RuleLook>();
+    const update = () => {
+        const next = new Map<string, RuleLook>();
+        const names = new Set(sheet.features().conditional.map((r) => r.sheet));
+        for (const name of names)
+            for (const [addr, look] of ruleLooks(sheet, name)) next.set(`${name}!${addr}`, look);
+        looks = next;
+    };
+    update();
+    const stop = sheet.onChange(update);
+    return { look: (name, addr) => looks.get(`${name}!${addr}`) ?? null, stop };
+}
+
 /** The grid on an exercise sheet, with the spec's view settings and the session's marks. */
 export function SheetView(props: SheetViewProps) {
     let host: HTMLDivElement | undefined;
@@ -41,7 +63,10 @@ export function SheetView(props: SheetViewProps) {
         const { sheet } = props;
         const spec = sheet.spec;
         const start = props.start ?? spec.start;
+        const looks = watchLooks(sheet);
+        onCleanup(looks.stop);
         const options: GridOptions = {
+            decorate: looks.look,
             workbook: sheet,
             os: props.os,
             pad: props.pad ?? false,

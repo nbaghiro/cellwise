@@ -1,6 +1,6 @@
 // The workbook port over our formula engine. Number formats are kept here, since the engine only
 // knows the format a typed value implies (a $ or a %), which shows when no format is set.
-import { CellError as EngineError, quoteSheet, Workbook } from "@cellwise/engine";
+import { CellError as EngineError, quoteSheet, tokenize, Workbook } from "@cellwise/engine";
 import type { AutoFormat, RawInput, Scalar } from "@cellwise/engine";
 import { addressesIn, parseRange, rangeLabel } from "./address";
 import { formatValue } from "./format";
@@ -29,7 +29,7 @@ const AUTO: Record<NonNullable<AutoFormat>, NumberFormat> = {
     percent: "percent",
     currency: "currency",
     date: "date",
-    time: "general",
+    time: "time",
 };
 
 function toValue(value: Scalar): CellValue {
@@ -138,7 +138,7 @@ export class EngineWorkbook implements WorkbookPort {
 
     getFormat(sheet: string, addr: string): CellFormat {
         const set = this.formats.get(sheet)?.get(addr);
-        if (set?.number) return set;
+        if (set?.number || set?.code) return set;
         const auto = this.wb.getCell(sheet, addr).autoFormat;
         return auto ? { ...set, number: AUTO[auto] } : (set ?? {});
     }
@@ -203,6 +203,35 @@ export class EngineWorkbook implements WorkbookPort {
         }
         this.emit({ kind: "all" });
         return true;
+    }
+
+    linkAt(sheet: string, addr: string): string | null {
+        const formula = this.wb.getFormula(sheet, addr);
+        if (!formula || !/^=\s*HYPERLINK\s*\(/i.test(formula)) return null;
+        const body = formula.slice(1);
+        let tokens;
+        try {
+            tokens = tokenize(body);
+        } catch {
+            return null;
+        }
+        const open = tokens.find((t) => t.type === "paren" && t.text === "(");
+        if (!open) return null;
+        let depth = 0;
+        let end = body.length;
+        for (const t of tokens) {
+            if (t.start <= open.start) continue;
+            const opens = (t.type === "paren" || t.type === "brace") && /[({]/.test(t.text);
+            const closes = (t.type === "paren" || t.type === "brace") && /[)}]/.test(t.text);
+            if (opens) depth++;
+            else if (closes && depth > 0) depth--;
+            else if (depth === 0 && (closes || t.type === "comma")) {
+                end = t.start;
+                break;
+            }
+        }
+        const link = this.wb.evaluateAt(sheet, addr, `=${body.slice(open.end, end)}`);
+        return typeof link === "string" ? link : null;
     }
 
     spillSource(sheet: string, addr: string): string | null {

@@ -1,5 +1,6 @@
 // Display rules for values and number formats, and how a typed constant becomes a value. Engine
 // adapters may use these so every engine shows a value the same way.
+import { formatValue as formatCode, ymdFromSerial } from "@cellwise/engine";
 import type { CellFormat, CellValue } from "./port";
 import { asErrorCode, cellError, isError } from "./port";
 
@@ -14,10 +15,18 @@ export function dateSerial(date: Date): number {
     );
 }
 
-/** "20 Nov 2026" for a serial number. */
+/** "20 Nov 2026" for a serial number, with Excel's 29 Feb 1900 as serial 60. */
 export function formatDate(serial: number): string {
-    const d = new Date(EPOCH + Math.floor(serial) * DAY);
-    return `${String(d.getUTCDate())} ${MONTHS[d.getUTCMonth()] ?? ""} ${String(d.getUTCFullYear())}`;
+    const { y, m, d } = ymdFromSerial(Math.floor(serial));
+    return `${String(d)} ${MONTHS[m - 1] ?? ""} ${String(y)}`;
+}
+
+/** "9:30" for the time part of a serial number, or "38:15" across days when `total` is set. */
+export function formatTime(serial: number, total = false): string {
+    const minutes = Math.round(Math.abs(serial) * 1440);
+    const hours = total ? Math.floor(minutes / 60) : Math.floor(minutes / 60) % 24;
+    const sign = serial < 0 && total ? "-" : "";
+    return `${sign}${String(hours)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 const grouped = (n: number, digits: number) =>
@@ -33,16 +42,29 @@ export function formatValue(value: CellValue, format: CellFormat = {}): string {
     if (value === null) return "";
     if (isError(value)) return value.code;
     if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+    if (format.code) {
+        try {
+            return formatCode(value, format.code);
+        } catch {
+            return typeof value === "string" ? value : formatGeneral(value);
+        }
+    }
     if (typeof value === "string") return value;
     switch (format.number ?? "general") {
         case "currency":
             return `${value < 0 ? "-" : ""}$${grouped(Math.abs(value), 2)}`;
         case "percent":
             return `${(value * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+        case "number":
+            return `${value < 0 ? "-" : ""}${grouped(Math.abs(value), 2)}`;
         case "integer":
             return grouped(Math.round(value), 0);
         case "date":
             return formatDate(value);
+        case "time":
+            return formatTime(value);
+        case "duration":
+            return formatTime(value, true);
         case "general":
             return formatGeneral(value);
     }

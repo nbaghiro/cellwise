@@ -2,11 +2,11 @@ import type { Page } from "@playwright/test";
 import { ATTR, RIBBON } from "../../src/contract/testids";
 import { APP_ROUTES, expect, item, SheetGrid, surface, test, tid } from "../../src/support";
 
-// Ids from .docs/e2e-surfaces.md, GRID-CONDFMT, on the `blank` harness fixture with the small
-// ribbon above the grid. Each journey types its own data.
+// Ids from .docs/e2e-surfaces.md, GRID-CONDFMT, on the `rules` harness fixture: a blank exercise
+// sheet with the small ribbon above it. Each journey types its own data.
 
 async function openGrid(page: Page, cells: Record<string, string>): Promise<SheetGrid> {
-    await page.goto(APP_ROUTES.harnessGrid("blank"));
+    await page.goto(APP_ROUTES.harnessGrid("rules"));
     const grid = new SheetGrid(page);
     await grid.ready();
     for (const [addr, text] of Object.entries(cells)) await grid.enter(addr, text);

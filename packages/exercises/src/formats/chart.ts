@@ -5,9 +5,11 @@
 import type { CellValue } from "@cellwise/grid/model";
 import { columnName, parseRange, rangeLabel } from "@cellwise/grid/model";
 import { defineFormat } from "../core/format";
+import type { ReplayAt } from "../core/format";
+import type { StepSession } from "../core/session";
 import type { ExerciseSheet } from "../core/sheet";
 import type { Message, RichText } from "../core/text";
-import type { StepBase } from "../core/types";
+import type { SolutionAction, StepBase } from "../core/types";
 import { valueText } from "../core/values";
 
 export type PickChart = "column" | "line" | "pie" | "scatter" | "bar";
@@ -250,6 +252,70 @@ const SAMPLE_STEPS: readonly ChartStep[] = [
     },
 ];
 
+export const isPickChart = (v: string | undefined): v is PickChart =>
+    PICK_CHARTS.some((c) => c.type === v);
+
+/** A chart step being replayed: the pick so far, or the type the build stage is on. */
+const replays = new WeakMap<
+    StepSession,
+    { step: ChartStep; pick: PickChart | null; type: PickChart; built: string | null }
+>();
+
+function replayChart(
+    step: ChartStep,
+    action: SolutionAction,
+    session: StepSession,
+    at: ReplayAt,
+): boolean {
+    const sheet = session.state.sheet;
+    let state = replays.get(session);
+    if (state?.step !== step) {
+        state = { step, pick: null, type: step.chartType ?? "column", built: null };
+        replays.set(session, state);
+        const tracked = state;
+        session.bind({
+            check: () => {
+                const verdict =
+                    step.mode === "pick"
+                        ? tracked.pick
+                            ? judgePick(step, tracked.pick)
+                            : { ok: false, message: { lead: "Pick a chart." } }
+                        : tracked.built && sheet
+                          ? judgeChart(step, sheet, tracked.type, tracked.built)
+                          : { ok: false, message: { lead: "Insert a chart." } };
+                if (verdict.ok) session.pass(verdict.message);
+                else session.fail(verdict.message);
+            },
+        });
+    }
+    if (step.mode === "pick") {
+        let picked: PickChart | undefined;
+        if (action.do === "press" && /^[1-5]$/.test(action.key))
+            picked = PICK_CHARTS[Number(action.key) - 1]?.type;
+        else if (
+            action.do === "click" &&
+            action.testid === "fmt-chart-pick" &&
+            isPickChart(action.value)
+        )
+            picked = action.value;
+        if (!picked) return false;
+        state.pick = picked;
+        return true;
+    }
+    if (action.do === "click" && action.testid === "fmt-chart-type" && isPickChart(action.value)) {
+        state.type = action.value;
+        return true;
+    }
+    if (action.do === "keys" && action.shortcut === "insertChart" && sheet) {
+        const range = rangeText(at.selection);
+        state.built = range;
+        const type = state.type;
+        sheet.updateFeatures((f) => ({ ...f, charts: [{ sheet: at.sheet, type, range }] }));
+        return true;
+    }
+    return false;
+}
+
 const chart = defineFormat<ChartStep>({
     id: "chart",
     label: "Chart it",
@@ -272,6 +338,7 @@ const chart = defineFormat<ChartStep>({
             ? []
             : ["A build step needs the chart type and the ranges that pass."];
     },
+    replay: replayChart,
     sample: { format: "chart", steps: SAMPLE_STEPS },
 });
 

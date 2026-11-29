@@ -643,6 +643,11 @@ function Run(props: PlayerProps & { loaded: Loaded; restart: () => void }) {
                     class="btn"
                     data-testid={PLAYER.hint}
                     hidden={locked || !state().hintAvailable || state().done}
+                    onMouseDown={(e) => {
+                        // A click keeps focus where the learner was working: in the sheet or the
+                        // answer box. Keyboard users still reach the button with Tab.
+                        e.preventDefault();
+                    }}
                     onClick={() => {
                         session.hint();
                     }}

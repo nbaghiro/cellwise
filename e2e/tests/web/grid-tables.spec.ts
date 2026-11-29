@@ -2,12 +2,12 @@ import type { Page } from "@playwright/test";
 import { ATTR, RIBBON } from "../../src/contract/testids";
 import { APP_ROUTES, expect, item, SheetGrid, surface, test, tid } from "../../src/support";
 
-// Ids from .docs/e2e-surfaces.md, GRID-TABLES, on the `orders` harness fixture (headers Region, Rep,
+// Ids from .docs/e2e-surfaces.md, GRID-TABLES, on the `tables` harness fixture (headers Region, Rep,
 // Units, Price and Revenue in A1:E1, nine rows below). The harness shows the small ribbon above
 // the grid.
 
 async function openTable(page: Page): Promise<SheetGrid> {
-    await page.goto(APP_ROUTES.harnessGrid("orders"));
+    await page.goto(APP_ROUTES.harnessGrid("tables"));
     const grid = new SheetGrid(page);
     await grid.ready();
     await grid.selectRange("A1", "E10");

@@ -191,3 +191,46 @@ describe("the format registry", () => {
         expect(demo.checked && demo.live && !demo.desktopOnly).toBe(true);
     });
 });
+
+describe("tables on an exercise sheet", () => {
+    const orders = () =>
+        createSheet({
+            cells: { A1: "Qty", B1: "Price", A2: 2, B2: 5, A3: 3, B3: 4, A4: 1, B4: 10 },
+            tables: [{ name: "Orders", range: "A1:B4" }],
+        });
+
+    it("says where a cell sits in its table", () => {
+        const sheet = orders();
+        expect(sheet.tableLook("Sheet1", "A1")).toMatchObject({ name: "Orders", header: true });
+        expect(sheet.tableLook("Sheet1", "A2")).toMatchObject({ band: true, header: false });
+        expect(sheet.tableLook("Sheet1", "A3")).toMatchObject({ band: false });
+        expect(sheet.tableLook("Sheet1", "A5")).toBeNull();
+    });
+
+    it("fills a formula down a new column and grows the table to take it", () => {
+        const sheet = orders();
+        sheet.setInput("Sheet1", "C1", "Total");
+        expect(sheet.afterEntry("Sheet1", "C1")).toEqual([]);
+        expect(sheet.engine.tables()[0]?.range).toBe("A1:C4");
+        sheet.setInput("Sheet1", "C2", "=[@Qty]*[@Price]");
+        expect(sheet.afterEntry("Sheet1", "C2")).toEqual([
+            { addr: "C3", input: "=[@Qty]*[@Price]" },
+            { addr: "C4", input: "=[@Qty]*[@Price]" },
+        ]);
+    });
+
+    it("takes in a row typed underneath, with its calculated columns", () => {
+        const sheet = orders();
+        for (const [addr, input] of [
+            ["C1", "Total"],
+            ["C2", "=A2*B2"],
+            ["C3", "=A3*B3"],
+            ["C4", "=A4*B4"],
+        ] as const)
+            sheet.setInput("Sheet1", addr, input);
+        sheet.engine.resizeTable("Orders", "A1:C4");
+        sheet.setInput("Sheet1", "A5", "6");
+        expect(sheet.afterEntry("Sheet1", "A5")).toEqual([{ addr: "C5", input: "=A5*B5" }]);
+        expect(sheet.engine.tables()[0]?.range).toBe("A1:C5");
+    });
+});

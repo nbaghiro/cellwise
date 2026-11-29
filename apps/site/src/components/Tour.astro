@@ -2,7 +2,7 @@
 import "@cellwise/grid/grid.css";
 import { icon, isIconName, mark } from "@cellwise/brand";
 import type { IconName } from "@cellwise/brand";
-import { COURSES as OUTLINE_COURSES } from "@cellwise/content/outline";
+import { LISTING } from "@cellwise/content/listing";
 import { postmark, unitStamp } from "./home/badge";
 import { EXERCISE_COUNT, getUnit, UNITS } from "../content";
 import { EARNED } from "./home/earned";
@@ -32,7 +32,7 @@ const complete = (slug: string) => doneIn(slug) === getUnit(slug).exercises.leng
 const exerciseBadges = UNITS.reduce((sum, u) => sum + doneIn(u.slug), 0);
 const unitBadges = UNITS.filter((u) => complete(u.slug)).length;
 const asIcon = (name: string): IconName => (isIconName(name) ? name : "award");
-const courses = OUTLINE_COURSES.map((c) => {
+const courses = LISTING.courses.map((c) => {
     const total = c.units.reduce((sum, slug) => sum + getUnit(slug).exercises.length, 0);
     const done = c.units.reduce((sum, slug) => sum + doneIn(slug), 0);
     return { ...c, icon: asIcon(c.icon), total, done, earned: c.units.every(complete) };

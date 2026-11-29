@@ -222,3 +222,8 @@
         grid-template-columns: 1fr;
     }
 }
+.drill-os {
+    margin: -4px 0 10px;
+    color: var(--ink2);
+    font-size: 12px;
+}

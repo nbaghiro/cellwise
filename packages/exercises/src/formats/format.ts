@@ -4,6 +4,7 @@
 import { highlighted } from "../checks/conditional";
 import type { ConditionalRule } from "../core/features";
 import { defineFormat } from "../core/format";
+import { replayRibbon } from "./exam-task";
 import { createSheet } from "../core/sheet";
 import type { ExerciseSheet, SheetSpec } from "../core/sheet";
 import type { Message, RichText } from "../core/text";
@@ -14,6 +15,8 @@ import type { NumberFormat } from "@cellwise/grid/model";
 /** What a cell can carry beyond its value. Border and fill live beside the workbook for now. */
 export interface CellStyle {
     readonly number?: NumberFormat;
+    /** A custom number format code, such as "0.0%". */
+    readonly code?: string;
     readonly bold?: boolean;
     readonly border?: boolean;
     readonly fill?: boolean;
@@ -46,8 +49,11 @@ const PROPS: readonly StyleProp[] = ["number", "bold", "border", "fill", "highli
 const NUMBER_NAMES: Readonly<Record<string, string>> = {
     currency: "Currency",
     percent: "Percentage",
-    integer: "Number",
+    number: "Number",
+    integer: "Number with no decimals",
     date: "Date",
+    time: "Time",
+    duration: "Duration",
     general: "General",
 };
 
@@ -87,7 +93,7 @@ function lookOf(
 ): CellLook {
     const f = sheet.getFormat(sheet.firstSheet, addr);
     return {
-        number: NUMBER_NAMES[f.number ?? "general"] ?? "General",
+        number: f.code ?? NUMBER_NAMES[f.number ?? "general"] ?? "General",
         bold: f.bold ?? false,
         border: decorations[addr]?.border ?? false,
         fill: decorations[addr]?.fill ?? false,
@@ -100,7 +106,11 @@ export function targetSheet(step: FormatStep, spec: SheetSpec): ExerciseSheet {
     const formats = Object.fromEntries(
         Object.entries(step.target).map(([addr, s]) => [
             addr,
-            { ...(s.number ? { number: s.number } : {}), ...(s.bold ? { bold: true } : {}) },
+            {
+                ...(s.number ? { number: s.number } : {}),
+                ...(s.code ? { code: s.code } : {}),
+                ...(s.bold ? { bold: true } : {}),
+            },
         ]),
     );
     const { formats: _start, features: _features, ...rest } = spec;
@@ -168,6 +178,42 @@ export function diffMessage(diffs: readonly StyleDiff[]): Message {
     };
 }
 
+/** A rule's name as the Format tab's buttons say it. */
+function ruleName(rule: ConditionalRule | undefined): string {
+    switch (rule?.type) {
+        case "cellIs":
+            return rule.operator === "less"
+                ? "Less than"
+                : rule.operator === "equal"
+                  ? "Equal to"
+                  : "Greater than";
+        case "text":
+            return "Text contains";
+        case "top":
+            return "Top items";
+        case "bottom":
+            return "Bottom items";
+        case "aboveAverage":
+            return "Above average";
+        case "belowAverage":
+            return "Below average";
+        case "duplicate":
+        case "unique":
+            return "Duplicate values";
+        case "date":
+            return "A date occurring";
+        case "dataBar":
+            return "Data bars";
+        case "colorScale":
+            return "Colour scale";
+        case "iconSet":
+            return "Icon set";
+        case "formula":
+        case undefined:
+            return "Greater than";
+    }
+}
+
 /** The hint for a level: where to start, then how to fix the first difference. */
 export function formatHint(step: FormatStep, diffs: readonly StyleDiff[], level: number): Message {
     const d = diffs[0];
@@ -188,7 +234,10 @@ export function formatHint(step: FormatStep, diffs: readonly StyleDiff[], level:
         bold: "Press [[bold]].",
         border: "Use Bottom border on the Home tab.",
         fill: "Use Fill colour on the Home tab.",
-        highlight: `Select the ${column} values and add a Highlight cells greater than rule on the Format tab.`,
+        highlight:
+            step.targetRules?.[0]?.type === "formula"
+                ? "Select the range, then use New rule on the Format tab and enter the formula."
+                : `Select the ${column} values and add a ${ruleName(step.targetRules?.[0])} rule on the Format tab.`,
     };
     return { lead: `${code(d.cell)}:`, detail: how[d.prop] };
 }
@@ -312,6 +361,8 @@ const format = defineFormat<FormatStep>({
     live: false,
     idle: () => "Make your sheet match the target. Any method counts.",
     validate: (step) => (step.compare ? [] : ["A format step needs a range to compare."]),
+    // The ribbon over the sheet: rule buttons, the rule box and the New rule dialog.
+    replay: replayRibbon,
     sample: { format: "format", steps: SAMPLE_STEPS },
 });
 

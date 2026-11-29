@@ -26,15 +26,16 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 
 ## Commands
 
-| Command            | What it does                                                   |
-| ------------------ | -------------------------------------------------------------- |
-| `pnpm services:up` | Starts Postgres in Docker                                      |
-| `pnpm db:migrate`  | Applies migrations                                             |
-| `pnpm db:seed`     | Adds the demo account (handle `demo`); safe to run again       |
-| `pnpm dev`         | Runs the web app, the API and the site                         |
-| `pnpm scratchpad`  | Serves the design references in `.scratchpad`                  |
-| `pnpm e2e`         | Runs the Playwright suite, starting the servers it needs       |
-| `pnpm check`       | Runs every check. The pre-commit hook and CI run the same ones |
+| Command                | What it does                                                   |
+| ---------------------- | -------------------------------------------------------------- |
+| `pnpm services:up`     | Starts Postgres in Docker                                      |
+| `pnpm db:migrate`      | Applies migrations                                             |
+| `pnpm db:seed`         | Adds the demo account (handle `demo`); safe to run again       |
+| `pnpm dev`             | Runs the web app, the API and the site                         |
+| `pnpm scratchpad`      | Serves the design references in `.scratchpad`                  |
+| `pnpm e2e`             | Runs the Playwright suite, starting the servers it needs       |
+| `pnpm content:listing` | Rewrites the light catalogue listing the site reads            |
+| `pnpm check`           | Runs every check. The pre-commit hook and CI run the same ones |
 
 `pnpm e2e --project=site` runs one project (without `--`: pnpm passes a `--` through, and Playwright then ignores the flags after it). The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. Journeys that need the API's stand-ins and test routes (accounts, billing, the database) skip unless `CELLWISE_STAND_INS=1` is set, as CI sets it; with it set the suite needs Postgres (`pnpm services:up`, then `pnpm db:migrate`) and says so up front if it can't reach it. Runs from one checkout can share it: the web app's servers start with `--bypass-lock`. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
 
@@ -82,7 +83,7 @@ Accounts live in Neon Auth. `apps/api/src/auth.ts` defines an `AuthProvider` int
 | `db`        | contract                                         |
 | `web`       | every package except db                          |
 | `api`       | contract, db, content, exercises, engine, badges |
-| `site`      | brand, badges, content, grid, engine             |
+| `site`      | brand, badges, content's listing, grid, engine   |
 | `e2e`       | contract (to check responses); Playwright, Node  |
 
 `exercises` also runs on the server, so it may import only `@cellwise/grid/model` from the grid, never its DOM code. A subpath entry in `boundaries.json`, such as `"@cellwise/grid/model"`, allows that subpath and nothing else from the package.

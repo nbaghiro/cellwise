@@ -1,16 +1,18 @@
 import { iconParts } from "@cellwise/brand";
-import { shortcutChord } from "@cellwise/exercises";
 import drill, {
-    chordKeys,
     chordLabel,
     drillOrder,
     drillQueue,
     drillStats,
     isReservedItem,
+    itemKeys,
+    itemLabel,
     masteryOf,
     matchesShortcut,
     nextHistory,
+    otherKeyboardOnly,
     pressedChord,
+    sequenceStep,
 } from "@cellwise/exercises/formats/drill";
 import type { DrillItem, DrillTally } from "@cellwise/exercises/formats/drill";
 import { createSignal, For, Index, onCleanup, onMount, Show, untrack } from "solid-js";
@@ -26,13 +28,13 @@ interface Tally {
     seen: number;
 }
 
-function Combo(props: { keys: readonly string[] }) {
+function Combo(props: { keys: readonly string[]; sequence?: boolean }) {
     return (
         <span class="combo">
             <Index each={props.keys}>
                 {(key, i) => (
                     <>
-                        {i > 0 ? "+" : ""}
+                        {i > 0 ? (props.sequence ? " " : "+") : ""}
                         <kbd>{key()}</kbd>
                     </>
                 )}
@@ -40,6 +42,9 @@ function Combo(props: { keys: readonly string[] }) {
         </span>
     );
 }
+
+/** Keys that answer a card even without a modifier, such as PageDown. */
+const NAMED_KEYS = /^(F\d+|PageUp|PageDown|Home|End)$/;
 
 const seconds = (s: number) => `${s.toFixed(2)}s`;
 
@@ -82,8 +87,10 @@ export default function DrillView(props: FormatViewProps) {
         version();
         return showKeys(x);
     };
-    const comboOf = (x: DrillItem) => chordKeys(shortcutChord(x.shortcut, os), os);
-    const labelOf = (x: DrillItem) => chordLabel(shortcutChord(x.shortcut, os), os);
+    const comboOf = (x: DrillItem) => itemKeys(x, os);
+    const labelOf = (x: DrillItem) => itemLabel(x, os);
+    /** Keys of the current KeyTips sequence pressed so far. */
+    let sequenceAt = 0;
 
     const advance = (next: DrillItem[]) => {
         setQueue(next);
@@ -115,32 +122,23 @@ export default function DrillView(props: FormatViewProps) {
         }));
     };
 
-    const onKey = (e: KeyboardEvent) => {
-        if (finished || !current()) return;
-        const chord = pressedChord(e);
-        if (!chord) return;
-        const modified = e.ctrlKey || e.metaKey || e.altKey;
-        if (!modified && !/^F\d+$/.test(e.code) && !e.shiftKey) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const item = current();
-        if (!item) return;
+    const right = (item: DrillItem) => {
         const t = tallyOf(item.id);
-        setLast(chord);
-        if (matchesShortcut(chord, item.shortcut, os)) {
-            t.times.push((performance.now() - shownAt) / 1000);
-            t.seen++;
-            record(item, false);
-            setWrongHere(0);
-            setDone((d) => d + 1);
-            setFlash(true);
-            setTimeout(() => setFlash(false), 250);
-            const rest = queue().slice(1);
-            advance(rest);
-            props.session.note(null);
-            if (!rest.length) finish();
-            return;
-        }
+        t.times.push((performance.now() - shownAt) / 1000);
+        t.seen++;
+        record(item, false);
+        setWrongHere(0);
+        setDone((d) => d + 1);
+        setFlash(true);
+        setTimeout(() => setFlash(false), 250);
+        const rest = queue().slice(1);
+        advance(rest);
+        props.session.note(null);
+        if (!rest.length) finish();
+    };
+
+    const wrong = (item: DrillItem, pressed: string) => {
+        const t = tallyOf(item.id);
         t.misses++;
         t.seen++;
         record(item, true);
@@ -154,13 +152,67 @@ export default function DrillView(props: FormatViewProps) {
         }
         setVersion((v) => v + 1);
         props.session.note({
-            lead: `You pressed ${chordLabel(chord, os)}.`,
+            lead: `You pressed ${pressed}.`,
             detail: `${item.name} is ${labelOf(item)}. Try it now.`,
         });
     };
 
+    /** A KeyTips card: Alt, then each letter in turn, with no key held down. */
+    const onSequenceKey = (e: KeyboardEvent, item: DrillItem & { sequence: readonly string[] }) => {
+        if (e.repeat || (e.key !== "Alt" && (e.ctrlKey || e.metaKey))) return;
+        const key = e.key === "Alt" ? "Alt" : e.key;
+        if (key.length !== 1 && key !== "Alt") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const result = sequenceStep(item.sequence, sequenceAt, key);
+        const pressed = [...item.sequence.slice(0, sequenceAt), key]
+            .map((k) => (k.length === 1 ? k.toUpperCase() : k))
+            .join(", ");
+        setLast(pressed);
+        if (result === "next") {
+            sequenceAt++;
+            return;
+        }
+        sequenceAt = 0;
+        if (result === "done") right(item);
+        else wrong(item, pressed);
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+        if (finished || !current()) return;
+        const item = current();
+        if (!item) return;
+        if (item.sequence !== undefined) {
+            onSequenceKey(e, item);
+            return;
+        }
+        const chord = pressedChord(e);
+        if (!chord) return;
+        const modified = e.ctrlKey || e.metaKey || e.altKey;
+        if (!modified && !e.shiftKey && !NAMED_KEYS.test(e.code)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setLast(chordLabel(chord, os));
+        if (matchesShortcut(chord, item.shortcut, os)) right(item);
+        else wrong(item, chordLabel(chord, os));
+    };
+
+    // Alt on its own lets the browser open its menu on release, which a KeyTips card must stop.
+    const onKeyUp = (e: KeyboardEvent) => {
+        if (e.key === "Alt" && current()?.sequence !== undefined) e.preventDefault();
+    };
+
     onMount(() => {
+        if (!start.length && otherKeyboardOnly(step, os)) {
+            finished = true;
+            props.session.pass({
+                lead: "These are Windows keys.",
+                detail: "There's nothing to press on a Mac. Try them in Excel for Windows.",
+            });
+            return;
+        }
         document.addEventListener("keydown", onKey, true);
+        document.addEventListener("keyup", onKeyUp, true);
         props.session.setPrimary("Skip");
         const unbind = props.session.bind({
             check: () => {
@@ -173,6 +225,7 @@ export default function DrillView(props: FormatViewProps) {
         });
         onCleanup(() => {
             document.removeEventListener("keydown", onKey, true);
+            document.removeEventListener("keyup", onKeyUp, true);
             unbind();
         });
     });
@@ -221,7 +274,7 @@ export default function DrillView(props: FormatViewProps) {
                             <div class="drill-name">{item.name}</div>
                             <div class="drill-keys" data-testid={FMT.drill.keys}>
                                 {keysShown(item) ? (
-                                    <Combo keys={comboOf(item)} />
+                                    <Combo keys={comboOf(item)} sequence={!!item.sequence} />
                                 ) : (
                                     <span class="drill-memory">Press the shortcut from memory</span>
                                 )}
@@ -237,9 +290,17 @@ export default function DrillView(props: FormatViewProps) {
                 </Show>
                 <div class="drill-last" classList={{ ok: flash() }} data-testid={FMT.drill.last}>
                     <Show when={last()} keyed fallback="Keys you press appear here.">
-                        {(chord) => (
+                        {(pressed) => (
                             <>
-                                <span>You pressed</span> <Combo keys={chordKeys(chord, os)} />
+                                <span>You pressed</span>{" "}
+                                <Combo
+                                    keys={
+                                        pressed.includes(", ")
+                                            ? pressed.split(", ")
+                                            : pressed.split("+")
+                                    }
+                                    sequence={pressed.includes(", ")}
+                                />
                             </>
                         )}
                     </Show>
@@ -323,6 +384,9 @@ export default function DrillView(props: FormatViewProps) {
             </div>
             <aside class="drill-queue" aria-label="Queue">
                 <div class="drill-cap">Queue, weakest first</div>
+                <p class="drill-os">
+                    {os === "mac" ? "Mac" : "Windows"} keys are shown. Change this in Settings.
+                </p>
                 <For each={items}>
                     {(x) => (
                         <div
@@ -346,7 +410,13 @@ export default function DrillView(props: FormatViewProps) {
                             <span class="drill-left">
                                 <Show
                                     when={!reserved(x)}
-                                    fallback={<span title={labelOf(x)}>In Excel</span>}
+                                    fallback={
+                                        <span title={labelOf(x)}>
+                                            {x.sequence !== undefined && os === "mac"
+                                                ? "Not on Mac"
+                                                : "In Excel"}
+                                        </span>
+                                    }
                                 >
                                     <Show
                                         when={left(x)}
@@ -359,7 +429,7 @@ export default function DrillView(props: FormatViewProps) {
                         </div>
                     )}
                 </For>
-                <For each={items.filter(reserved)}>
+                <For each={items.filter((x) => reserved(x) && x.sequence === undefined)}>
                     {(x) => (
                         <p class="drill-reserved">
                             The browser keeps {labelOf(x)} for itself, so {x.name} isn't drilled
@@ -367,6 +437,11 @@ export default function DrillView(props: FormatViewProps) {
                         </p>
                     )}
                 </For>
+                <Show when={items.some((x) => reserved(x) && x.sequence !== undefined)}>
+                    <p class="drill-reserved">
+                        KeyTips are a Windows feature, so these sequences are shown for reference.
+                    </p>
+                </Show>
             </aside>
         </div>
     );

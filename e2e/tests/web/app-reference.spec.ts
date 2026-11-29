@@ -7,9 +7,7 @@ import {
     item,
     readPractise,
     screenHeading,
-    settings,
     SheetGrid,
-    STORAGE,
     surface,
     test,
     tid,
@@ -79,12 +77,7 @@ surface("APP-REFERENCE", () => {
         await expect(g.editor).toBeVisible();
         await expect(g.editor).toHaveValue("=SUM(B1:B3)");
         await g.cancel();
-        await page.evaluate(
-            ([key, value]) => {
-                localStorage.setItem(key, value);
-            },
-            [STORAGE.settings, JSON.stringify(settings("mac"))] as const,
-        );
+        await setKeyboard("mac");
         await page.reload();
         await expect(tid(page, REFERENCE.detail)).toContainText(
             "press Ctrl+U to change the formula",

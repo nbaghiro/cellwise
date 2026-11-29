@@ -3,8 +3,9 @@
 // answer it shows. The table must hold the value and the groups the question needs, so a lucky
 // guess with the wrong table fails.
 import { defineFormat } from "../core/format";
+import type { StepSession } from "../core/session";
 import type { Message, RichText } from "../core/text";
-import type { StepBase } from "../core/types";
+import type { SolutionAction, StepBase } from "../core/types";
 
 export type PivotZone = "filter" | "cols" | "rows" | "vals";
 
@@ -281,6 +282,82 @@ const SAMPLE_STEPS: readonly PivotStep[] = [
     },
 ];
 
+const ZONE_KEYS: Readonly<Record<string, PivotZone>> = {
+    r: "rows",
+    c: "cols",
+    v: "vals",
+    f: "filter",
+};
+
+interface PivotReplay {
+    readonly step: PivotStep;
+    layout: PivotLayout;
+    filters: Record<string, string>;
+    /** The focused field chip, which R, C, V and F move. */
+    focus: string | null;
+    /** The filter dropdown that's open, which typing chooses a value in. */
+    open: string | null;
+    answer: string | null;
+}
+
+const replays = new WeakMap<StepSession, PivotReplay>();
+
+/** Plays the field list, the zone keys, the filter dropdown and the answer as the renderer does. */
+function replayPivot(step: PivotStep, action: SolutionAction, session: StepSession): boolean {
+    let state = replays.get(session);
+    if (state?.step !== step) {
+        state = { step, layout: EMPTY_LAYOUT, filters: {}, focus: null, open: null, answer: null };
+        replays.set(session, state);
+        const tracked = state;
+        session.bind({
+            check: () => {
+                const v = judgePivot(step, tracked.layout, tracked.filters, tracked.answer);
+                if (v.ok) session.pass(v.message);
+                else session.fail(v.message);
+            },
+        });
+    }
+    if (action.do === "click") {
+        const value = action.value ?? "";
+        switch (action.testid) {
+            case "fmt-pivot-field-check": {
+                const zone = zoneOf(state.layout, value)
+                    ? null
+                    : tickZone(step, state.layout, value);
+                state.layout = place(state.layout, value, zone);
+                return true;
+            }
+            case "fmt-pivot-field":
+                state.focus = value;
+                return true;
+            case "fmt-pivot-quarter-filter":
+                state.open = value;
+                return true;
+            case "fmt-pivot-answer":
+                state.answer = value;
+                return true;
+            default:
+                return false;
+        }
+    }
+    if (action.do === "type" && state.open) {
+        state.filters = { ...state.filters, [state.open]: action.text };
+        return true;
+    }
+    if (action.do === "press") {
+        if (action.key === "Enter" && state.open) {
+            state.open = null;
+            return true;
+        }
+        const zone = ZONE_KEYS[action.key.toLowerCase()];
+        if (zone && state.focus) {
+            state.layout = place(state.layout, state.focus, zone);
+            return true;
+        }
+    }
+    return false;
+}
+
 const pivot = defineFormat<PivotStep>({
     id: "pivot",
     label: "Pivot it",
@@ -300,6 +377,7 @@ const pivot = defineFormat<PivotStep>({
             if (!step.fields.includes(f)) problems.push(`${f} isn't a field of the source.`);
         return problems;
     },
+    replay: replayPivot,
     sample: { format: "pivot", steps: SAMPLE_STEPS },
 });
 

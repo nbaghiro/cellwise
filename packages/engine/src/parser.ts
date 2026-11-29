@@ -20,7 +20,19 @@ export interface RefSpec {
     c2: number;
     /** `$` flags for the start and end: [col1, row1, col2, row2]. */
     abs: [boolean, boolean, boolean, boolean];
+    /** A trim reference, `A2.:A9`, `A2:.A9` or `A2.:.A9`, drops blank rows or columns at that end. */
+    trim?: "start" | "end" | "both";
 }
+
+/** The trim a range operator such as `.:` asks for, or undefined for a plain `:`. */
+function trimOf(op: string): RefSpec["trim"] {
+    const start = op.startsWith(".");
+    const end = op.endsWith(".");
+    return start && end ? "both" : start ? "start" : end ? "end" : undefined;
+}
+
+/** A range operator at the start of `s`: `:`, `.:`, `:.` or `.:.`. */
+const RANGE_OP = /^\.?:\.?/;
 
 export type TokenType =
     | "num"
@@ -50,7 +62,7 @@ export interface Token {
 
 const SHEET_PREFIX = /^(?:'((?:[^']|'')+)'|([A-Za-z_À-￿][\w.À-￿]*)(?::([A-Za-z_À-￿][\w.À-￿]*))?)!/;
 const CELL = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})/;
-const COLS = /^(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![\w(])/;
+const COLS = /^(\$?)([A-Za-z]{1,3})(\.?:\.?)(\$?)([A-Za-z]{1,3})(?![\w(])/;
 const ROWS = /^(\$?)(\d{1,7}):(\$?)(\d{1,7})(?![\w.(])/;
 const NUM = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
 const IDENT = /^[A-Za-z_\\À-￿][\w.\\À-￿]*/;
@@ -83,7 +95,8 @@ function readRef(s: string): { len: number; ref: RefSpec } | null {
     const cols = COLS.exec(rest);
     if (cols) {
         const c1 = colIndex(cols[2] ?? "");
-        const c2 = colIndex(cols[4] ?? "");
+        const c2 = colIndex(cols[5] ?? "");
+        const trim = trimOf(cols[3] ?? ":");
         if (c1 < MAX_COLS && c2 < MAX_COLS) {
             return {
                 len: i + cols[0].length,
@@ -95,7 +108,8 @@ function readRef(s: string): { len: number; ref: RefSpec } | null {
                     c1: Math.min(c1, c2),
                     r2: MAX_ROWS - 1,
                     c2: Math.max(c1, c2),
-                    abs: [cols[1] === "$", true, cols[3] === "$", true],
+                    abs: [cols[1] === "$", true, cols[4] === "$", true],
+                    ...(trim ? { trim } : {}),
                 },
             };
         }
@@ -125,15 +139,17 @@ function readRef(s: string): { len: number; ref: RefSpec } | null {
     const p = cellAt(a);
     if (!p) return null;
     let len = a[0].length;
+    const op = RANGE_OP.exec(rest.slice(len))?.[0];
     if (/^[\w(.]/.test(rest.slice(len))) {
         // Followed by more name characters or "(" it's a name or a function, unless a range follows.
-        if (rest[len] !== ":") return null;
+        if (!op) return null;
     }
-    if (rest[len] === ":") {
-        const b = CELL.exec(rest.slice(len + 1));
+    if (op) {
+        const b = CELL.exec(rest.slice(len + op.length));
         const q = b ? cellAt(b) : null;
-        if (b && q && !/^[\w(.]/.test(rest.slice(len + 1 + b[0].length))) {
-            len += 1 + b[0].length;
+        if (b && q && !/^[\w(.]/.test(rest.slice(len + op.length + b[0].length))) {
+            len += op.length + b[0].length;
+            const trim = trimOf(op);
             return {
                 len: i + len,
                 ref: {
@@ -145,6 +161,7 @@ function readRef(s: string): { len: number; ref: RefSpec } | null {
                     r2: Math.max(p.r, q.r),
                     c2: Math.max(p.c, q.c),
                     abs: [p.ac, p.ar, q.ac, q.ar],
+                    ...(trim ? { trim } : {}),
                 },
             };
         }

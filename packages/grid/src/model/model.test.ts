@@ -82,7 +82,20 @@ describe("display rules", () => {
 
     it("counts dates the way Excel does", () => {
         expect(dateSerial(new Date(2026, 10, 20, 10))).toBe(46346);
-        expect(formatDate(1)).toBe("31 Dec 1899");
+        expect(formatDate(1)).toBe("1 Jan 1900");
+        expect(formatDate(60)).toBe("29 Feb 1900");
+        expect(formatDate(61)).toBe("1 Mar 1900");
+    });
+});
+
+describe("time and custom formats", () => {
+    it("shows times, durations past a day and custom codes", () => {
+        expect(formatValue(0.39583333, { number: "time" })).toBe("9:30");
+        expect(formatValue(1.59375, { number: "time" })).toBe("14:15");
+        expect(formatValue(1.59375, { number: "duration" })).toBe("38:15");
+        expect(formatValue(1234.5, { number: "number" })).toBe("1,234.50");
+        expect(formatValue(0.125, { code: "0.0%" })).toBe("12.5%");
+        expect(formatValue(1.59375, { code: "[h]:mm" })).toBe("38:15");
     });
 });
 
