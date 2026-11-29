@@ -64,7 +64,8 @@ const index: PredictStep = {
     solution: [{ do: "press", key: "1" }],
 };
 
-const TOKENS = ["INDEX(", "A2:A6", ", ", "MATCH(", "E2", ", ", "C2:C6", ", ", "0", ")", ")"];
+// Each argument carries its comma, so every token in the bank is different.
+const TOKENS = ["INDEX(", "A2:A6", ", MATCH(", "E2", ", C2:C6", ", 0)", ")"];
 
 const build: AssembleStep = {
     format: "assemble",
@@ -76,7 +77,7 @@ const build: AssembleStep = {
     start: "F2",
     target: "F2",
     tokens: TOKENS,
-    extra: ["VLOOKUP(", "B2:B6", "1"],
+    extra: ["VLOOKUP(", ", B2:B6", ", 1)"],
     expect: { formula: "=INDEX(A2:A6,MATCH(E2,C2:C6,0))" },
     changes: [
         {

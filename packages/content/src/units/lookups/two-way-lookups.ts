@@ -61,7 +61,7 @@ const SALES: SheetSpec = {
         I6: cur,
         I7: cur,
     },
-    widths: { G: 80, H: 90, I: 90 },
+    widths: { G: 64, H: 92, I: 92 },
     headers: ["A1:E1", "A2:A6", "G1:G3", "H5:I5", "G6:G7"],
     locked: ["A1:E6", "G1:G3", "H5:I5", "G6:G7"],
     start: "H3",

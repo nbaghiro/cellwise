@@ -177,7 +177,8 @@ const choice: ChoiceStep = {
     solution: [{ do: "press", key: "2" }],
 };
 
-const TOKENS = ["XLOOKUP(", "E2", ", ", "A2:A6", ", ", "C2:C6", ", ", '"Not found"', ")"];
+// Each argument carries its comma, so every token in the bank is different.
+const TOKENS = ["XLOOKUP(", "E2", ", A2:A6", ", C2:C6", ', "Not found"', ")"];
 
 const assemble: AssembleStep = {
     format: "assemble",
@@ -196,7 +197,7 @@ const assemble: AssembleStep = {
     start: "F2",
     target: "F2",
     tokens: TOKENS,
-    extra: ["B2:B6", "VLOOKUP(", "FALSE"],
+    extra: [", B2:B6", "VLOOKUP(", ", FALSE"],
     expect: { formula: '=XLOOKUP(E2,A2:A6,C2:C6,"Not found")' },
     changes: [
         {
