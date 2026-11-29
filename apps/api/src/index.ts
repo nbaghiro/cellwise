@@ -35,6 +35,7 @@ const app = createApp({
     config,
     db,
     report: reporter.report,
+    sentryEvents: reporter.events ?? null,
     log: writeLog,
     auth,
     recheck: recheckFromEnv(process.env),
@@ -47,7 +48,7 @@ const server = serve({ fetch: app.fetch, hostname: host, port }, () => {
         level: "info",
         msg: `API on http://${host}:${String(port)}`,
         db: db ? "configured" : "skipped",
-        sentry: config.sentry ? "on" : "off",
+        sentry: config.standIns ? "stand-in" : config.sentry ? "on" : "off",
     });
 });
 

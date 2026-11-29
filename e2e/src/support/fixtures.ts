@@ -1,6 +1,7 @@
 import { test as base } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 import type { Os } from "./keys";
+import { quietObservability } from "./observability";
 import { FIXED_NOW, personaProgress, settings, STORAGE } from "./progress";
 import type { CatalogOutline, LocalProgress, Persona } from "./progress";
 import { API_ROUTES } from "./routes";
@@ -145,6 +146,7 @@ export const test = base.extend<Fixtures & Options>({
     ) => {
         const allowedErrors = browserName === "webkit" ? [...listed, WEBKIT_CUT_SHORT] : listed;
         if (clockAt) await page.clock.install({ time: clockAt });
+        await quietObservability(page);
         const plan = resolveAccount(account, pro, info);
         if (plan) await signInPage(page, info, plan);
         const errors: string[] = [];

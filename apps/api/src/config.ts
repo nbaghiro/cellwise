@@ -20,6 +20,9 @@ const EnvSchema = z.object({
     ),
     SENTRY_DSN: optional(z.url()),
     SENTRY_ENVIRONMENT: optional(z.string().min(1)),
+    /** The release errors are filed under. Render sets RENDER_GIT_COMMIT to the deployed sha. */
+    SENTRY_RELEASE: optional(z.string().min(1)),
+    RENDER_GIT_COMMIT: optional(z.string().min(1)),
     /** "1" serves the test routes and reads the test headers. Never in production. */
     CELLWISE_STAND_INS: optional(z.enum(["0", "1"])),
 });
@@ -34,6 +37,8 @@ export interface Config {
     /** Without it, outside production, sign-in says it isn't set up. */
     neonAuth: { baseUrl: string; cookieSecret: string } | null;
     sentry: { dsn: string; environment: string } | null;
+    /** The git sha this build came from, or "dev" outside a deploy. */
+    release: string;
     /** Test routes and headers for the e2e suite, in place of the third parties. */
     standIns: boolean;
 }
@@ -81,6 +86,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         sentry: e.SENTRY_DSN
             ? { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT ?? nodeEnv }
             : null,
+        release: e.SENTRY_RELEASE ?? e.RENDER_GIT_COMMIT ?? "dev",
         standIns: e.CELLWISE_STAND_INS === "1",
     };
 }

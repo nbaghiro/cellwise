@@ -252,6 +252,32 @@
 .muted {
     color: var(--ink2);
 }
+.screen-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+.screen-error-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border: var(--bw) solid var(--primary);
+    border-radius: var(--r);
+    background: var(--primary);
+    color: var(--on-primary);
+    font: 600 14px var(--fu);
+    cursor: pointer;
+}
+.screen-error-retry:hover {
+    background: var(--primary-2);
+}
+.screen-error-retry svg {
+    width: 16px;
+    height: 16px;
+}
 
 @media (max-width: 1000px) {
     .loc .tx,

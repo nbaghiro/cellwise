@@ -14,6 +14,7 @@ describe("loadConfig", () => {
             webOrigin: "http://localhost:8142",
             neonAuth: null,
             sentry: null,
+            release: "dev",
             standIns: false,
         });
     });
@@ -28,6 +29,7 @@ describe("loadConfig", () => {
             NEON_AUTH_BASE_URL: "https://ep-x.neonauth.test/neondb/auth/",
             NEON_AUTH_COOKIE_SECRET: SECRET,
             SENTRY_DSN: "https://key@o1.ingest.sentry.io/1",
+            RENDER_GIT_COMMIT: "3f2a9c1",
         });
         expect(config).toEqual({
             env: "production",
@@ -37,6 +39,7 @@ describe("loadConfig", () => {
             webOrigin: "https://app.cellwise.test",
             neonAuth: { baseUrl: "https://ep-x.neonauth.test/neondb/auth", cookieSecret: SECRET },
             sentry: { dsn: "https://key@o1.ingest.sentry.io/1", environment: "production" },
+            release: "3f2a9c1",
             standIns: false,
         });
     });

@@ -7,12 +7,13 @@ import { APP } from "../links";
 import { SITE } from "../testids";
 
 // The try-it exercise: a real sheet on our grid and engine, checked here in the page. It saves
-// nothing, so a reload starts it fresh. It's the first step of "Lock it with $", which Keep going
-// opens in the app.
+// nothing, so a reload starts it fresh. Keep going opens Order of operations, the first Formulas
+// exercise, which a new Free account can finish.
 
 const formulas = getUnit("formulas");
-const lesson = formulas.exercises.find((e) => e.id === "formulas/lock-it-with-dollar");
-if (!lesson) throw new Error("The try-it's exercise, formulas/lock-it-with-dollar, is missing");
+const lesson = formulas.exercises.find((e) => e.id === "formulas/order-of-operations");
+if (!lesson?.free)
+    throw new Error("Keep going needs formulas/order-of-operations, and it must be free");
 const next = APP.keepGoing(lesson.id);
 const color = formulas.color;
 ---
@@ -178,7 +179,7 @@ const color = formulas.color;
                     size: 54,
                 });
                 const lead = msg.split(". ")[0] ?? msg;
-                status.innerHTML = `<span class="stampin">${badge}</span><span><b>${lead}.</b> In the app, this badge would be yours. <a href="${next}" data-testid="${SITE.tryContinue}">Keep going</a></span>`;
+                status.innerHTML = `<span class="stampin">${badge}</span><span><b>${lead}.</b> In the app, every exercise you finish earns a badge like this. <a href="${next}" data-testid="${SITE.tryContinue}">Keep going</a></span>`;
                 const art = status.querySelector(".stampin");
                 if (art && !still)
                     setTimeout(() => {
