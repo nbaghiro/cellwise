@@ -186,12 +186,14 @@ async function main(): Promise<number> {
 
     const scope = scopeOf(files);
     const reach = affected(scope.workspaces);
-    const names = reach.map((w) => w.name.replace("@cellwise/", ""));
+    const names = [
+        ...reach.map((w) => w.name.replace("@cellwise/", "")),
+        ...(scope.root ? ["scripts"] : []),
+    ];
     process.stdout.write(
-        `Checking ${String(files.length)} staged ${files.length === 1 ? "file" : "files"}` +
-            (names.length ? `; typecheck and tests for ${names.join(", ")}` : "") +
-            (scope.root ? `${names.length ? "," : ";"} and the root scripts` : "") +
-            ".\n",
+        `Checking ${String(files.length)} staged ${files.length === 1 ? "file" : "files"}.` +
+            (names.length ? ` Typecheck and unit tests for ${names.join(", ")}.` : "") +
+            "\n",
     );
     const started = Date.now();
     const results = await Promise.all(
