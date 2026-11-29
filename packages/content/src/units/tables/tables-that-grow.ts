@@ -48,7 +48,7 @@ const SALES: SheetSpec = {
         F3: cur,
     },
     tables: [{ name: "Sales", range: "A1:C8" }],
-    widths: { A: 86, C: 96, E: 96, F: 100 },
+    widths: { A: 80, B: 64, C: 90, D: 24, E: 118, F: 96 },
     locked: ["A1:C8", "E1:F2", "E3"],
     headers: ["A1:C1", "E1"],
     start: "C8",

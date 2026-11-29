@@ -153,13 +153,14 @@ const filtered: PredictStep = {
     task: "The table is now filtered to show North only, so rows 3, 4 and 6 are hidden.",
     sheet: {
         ...SALES,
-        cells: { ...ORDERS, C8: "=SUBTOTAL(101,[Qty])", D8: "=SUBTOTAL(109,[Amount])" },
+        cells: { ...ORDERS, C8: "=SUBTOTAL(101,[Qty])" },
         hidden: { Sheet1: [3, 4, 6] },
         features: { filter: { Sheet1: { range: "A1:D7", columns: { B: { values: ["North"] } } } } },
     },
     question: "What does the total in `D8` show now?",
     answer: 1275,
     answerFormat: cur,
+    reveal: [["D8", "=SUBTOTAL(109,[Amount])"]],
     explain:
         "SUBTOTAL leaves out the hidden rows, so the total is 420 + 760 + 95 = $1,275.00. A SUM over the column would still show $5,010.00.",
     solution: [{ do: "type", text: "1275" }],

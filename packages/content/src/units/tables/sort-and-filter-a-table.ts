@@ -43,7 +43,6 @@ const FILTERED: SheetSpec = {
         A8: "Total",
         D8: "=SUBTOTAL(109,[Amount])",
         F2: "All orders",
-        G2: "=SUM(Sales[Amount])",
         F3: "Shown",
     },
     formats: {
@@ -75,6 +74,7 @@ const hiddenSum: PredictStep = {
     question: "`G2` holds `=SUM(Sales[Amount])`. What does it show?",
     answer: 5010,
     answerFormat: cur,
+    reveal: [["G2", "=SUM(Sales[Amount])"]],
     explain:
         "SUM adds every row in the column, hidden or not, so it shows $5,010.00. The total row uses SUBTOTAL and counts only what the filter shows.",
     solution: [{ do: "type", text: "5010" }],

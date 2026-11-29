@@ -203,13 +203,20 @@ const saturday: PredictStep = {
     task: "The coordinator filters the rota to Saturday, so the Sunday rows are hidden.",
     sheet: {
         ...ROTA,
-        sheets: [{ name: "Rota", cells: { ...SHIFTS, ...DONE }, formats: { A10: { bold: true } } }],
+        sheets: [
+            {
+                name: "Rota",
+                cells: { ...SHIFTS, ...DONE, E10: "" },
+                formats: { A10: { bold: true } },
+            },
+        ],
         hidden: { Rota: [5, 6, 7, 8] },
         features: { filter: { Rota: { range: "A1:E9", columns: { B: { values: ["Sat"] } } } } },
         start: "E10",
     },
     question: "What does the total row in `E10` show now?",
     answer: 13,
+    reveal: [["E10", "=SUBTOTAL(109,[Hours])"]],
     explain:
         "SUBTOTAL leaves out the hidden rows: 4 + 4 + 3 + 2 is 13 hours on Saturday. The totals in `H2:H5` use SUMIFS, which still count Sunday.",
     solution: [{ do: "type", text: "13" }],

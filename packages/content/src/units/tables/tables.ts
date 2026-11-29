@@ -40,7 +40,7 @@ const ORDER: SheetSpec = {
         ...Object.fromEntries(["B", "D"].flatMap((c) => rows.map((r) => [c + R(r), cur]))),
         G2: cur,
     },
-    widths: { A: 100, F: 100, G: 96 },
+    widths: { A: 100, F: 116, G: 96 },
     locked: ["A1:D1", "A2:C7", "F2"],
     headers: ["A1:D1"],
     start: "A1",
