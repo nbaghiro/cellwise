@@ -90,17 +90,18 @@ const total: GuidedStep = {
     sheet: "keep",
     start: "D2",
     cells: ["D2", "D3", "D4", "D5", "D6", "D7"],
-    task: "In `D2`, multiply the price by the quantity with column names: `=[@Price]*[@Qty]`. Then fill it down to `D7`.",
+    task: "In `D2`, multiply the price by the quantity with column names: `=[@Price]*[@Qty]`. The table fills the rest of the column for you.",
     concept:
         "Inside a table, `[@Price]` means the Price cell in this row. The formula reads the same in every row, so it's easy to check at a glance.",
     keys: [
         ["Start a formula", "="],
+        ["Confirm", "Enter"],
         ["Fill down", "[[fillDown]]"],
     ],
     hints: [
         "Type the column name in square brackets, with @ in front for this row.",
-        "Type `=[@Price]*[@Qty]` in `D2`, then fill it down.",
-        "`=[@Price]*[@Qty]` in `D2`, then select `D2:D7` and press [[fillDown]].",
+        "Type `=[@Price]*[@Qty]` in `D2`.",
+        "`=[@Price]*[@Qty]` in `D2`, then Enter. If the column already holds numbers, select `D2:D7` and press [[fillDown]] as well.",
     ],
     checks: [
         {
@@ -133,7 +134,7 @@ const total: GuidedStep = {
     ],
     pass: {
         lead: "Six totals, one formula.",
-        detail: "Every row reads `=[@Price]*[@Qty]`, so a mistake in one row would stand out.",
+        detail: "A formula typed into an empty table column fills the whole column, and every row reads `=[@Price]*[@Qty]`.",
     },
     solution: [
         { do: "enter", cell: "D2", text: "=[@Price]*[@Qty]" },

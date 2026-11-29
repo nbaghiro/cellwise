@@ -239,22 +239,21 @@ export function replayRibbon(
         };
         ribbonReplays.set(session, state);
     }
-    if (action.do === "type" && state.typing) {
-        state[state.typing] += action.text;
-        return true;
-    }
     const { sheet: on, range } = splitRef(at.selection);
     const sheetName = on ?? at.sheet;
-    if (action.do === "press" && action.key === "Enter" && state.typing === "table") {
-        state.typing = null;
-        const from = sheet.tableLook(sheetName, range.split(":")[0] ?? range)?.name;
-        if (!from) return false;
-        try {
-            sheet.engine.renameTable(from, state.table.trim());
-        } catch {
-            return false;
+    if (action.do === "type" && state.typing) {
+        state[state.typing] += action.text;
+        // The sheet driver takes the Enter that confirms the Table name box, so rename as it's typed.
+        if (state.typing === "table") {
+            const from = sheet.tableLook(sheetName, range.split(":")[0] ?? range)?.name;
+            if (!from) return false;
+            try {
+                sheet.engine.renameTable(from, state.table.trim());
+                sheet.updateFeatures((f) => f);
+            } catch {
+                return true;
+            }
         }
-        sheet.updateFeatures((f) => f);
         return true;
     }
     if (action.do !== "click") return false;

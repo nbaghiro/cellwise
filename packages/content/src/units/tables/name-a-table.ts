@@ -1,4 +1,5 @@
 import type { ChoiceStep } from "@cellwise/exercises/formats/choice";
+import type { ExamTaskStep } from "@cellwise/exercises/formats/exam-task";
 import type { GuidedStep } from "@cellwise/exercises/formats/guided";
 import type { PredictStep } from "@cellwise/exercises/formats/predict";
 import type { CellInput, SheetSpec } from "@cellwise/exercises";
@@ -58,7 +59,7 @@ const valid: ChoiceStep = {
             label: "2026Sales",
             why: "A table name has to start with a letter, an underscore or a backslash.",
         },
-        { label: "Sales2026", why: "Right. It starts with a letter and has no spaces." },
+        { label: "Sales2026", why: "It starts with a letter and has no spaces." },
         {
             label: "Q1",
             why: "`Q1` is already a cell address, so Excel won't take it as a name.",
@@ -87,6 +88,47 @@ const follow: PredictStep = {
     explain:
         "Excel updates every formula that uses the table, so nothing breaks and `F2` now says which table it reads.",
     solution: [{ do: "press", key: "2" }],
+};
+
+const rename: ExamTaskStep = {
+    format: "exam-task",
+    title: "Rename it",
+    objective: "Create and format tables",
+    task: "The orders table is still called Table1. Rename it `Orders`.",
+    concept:
+        "Click in the table and the Table name box appears on the ribbon. Type the new name and press Enter.",
+    sheet: {
+        ...sheet({}, "B3"),
+        tables: [{ name: "Table1", range: "A1:C6" }],
+    },
+    tabs: ["Format", "Home"],
+    start: "B3",
+    checks: [
+        {
+            kind: "table",
+            name: "Orders",
+            messages: {
+                missing: {
+                    lead: "There's no table called Orders yet.",
+                    detail: "Click in the table, type Orders in the Table name box and press Enter.",
+                },
+            },
+        },
+    ],
+    hints: [
+        "Select any cell in the table. The Table name box shows Table1.",
+        "Type `Orders` in the Table name box, then press Enter.",
+    ],
+    pass: {
+        lead: "The table is called Orders.",
+        detail: "Formulas that used Table1 now read Orders.",
+    },
+    solution: [
+        { do: "select", range: "B3" },
+        { do: "click", testid: "ribbon-table-name" },
+        { do: "type", text: "Orders" },
+        { do: "press", key: "Enter" },
+    ],
 };
 
 const use: GuidedStep = {
@@ -167,5 +209,5 @@ export default defineExercise({
     icon: "sticky-note",
     access: "pro",
     format: "guided",
-    steps: [valid, follow, use],
+    steps: [valid, rename, follow, use],
 });
