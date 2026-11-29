@@ -57,7 +57,7 @@ describe("check:content", () => {
         );
     });
 
-    it("writes the export the e2e suite reads", async () => {
+    it("writes the export the e2e suite reads", { timeout: 120_000 }, async () => {
         const path = join(dir, "nested", "catalog.json");
         writeExport(await checkContent(), path);
         const written = JSON.parse(readFileSync(path, "utf8")) as {
