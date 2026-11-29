@@ -83,10 +83,12 @@ export function shiftFormula(text: string, dr: number, dc: number): string {
         const [prefix, rest0] = splitPrefix(t.text);
         const spill = rest0.endsWith("#");
         const rest = spill ? rest0.slice(0, -1) : rest0;
-        const parts = rest.split(":").map((p) => shiftPart(p, dr, dc));
+        // Trim references keep their dots: `A1:.A9` splits into "A1", ":.", "A9".
+        const pieces = rest.split(/(\.?:\.?)/);
+        const parts = pieces.map((p, i) => (i % 2 ? p : shiftPart(p, dr, dc)));
         out += parts.some((p) => p === null)
             ? "#REF!"
-            : prefix + parts.join(":") + (spill ? "#" : "");
+            : prefix + parts.join("") + (spill ? "#" : "");
     }
     return "=" + out + body.slice(at);
 }
@@ -261,14 +263,17 @@ function refText(t: Token, spec: RefSpec, r1: number, c1: number, r2: number, c2
     const col = (c: number, abs: boolean) => (abs ? "$" : "") + colName(c);
     const row = (r: number, abs: boolean) => (abs ? "$" : "") + String(r + 1);
     const [prefix] = splitPrefix(t.text);
+    const op = `${spec.trim === "start" || spec.trim === "both" ? "." : ""}:${
+        spec.trim === "end" || spec.trim === "both" ? "." : ""
+    }`;
     const ref =
         spec.kind === "cols"
-            ? `${col(c1, ac1)}:${col(c2, ac2)}`
+            ? `${col(c1, ac1)}${op}${col(c2, ac2)}`
             : spec.kind === "rows"
               ? `${row(r1, ar1)}:${row(r2, ar2)}`
               : spec.kind === "cell"
                 ? col(c1, ac1) + row(r1, ar1)
-                : `${col(c1, ac1)}${row(r1, ar1)}:${col(c2, ac2)}${row(r2, ar2)}`;
+                : `${col(c1, ac1)}${row(r1, ar1)}${op}${col(c2, ac2)}${row(r2, ar2)}`;
     return prefix + ref + (t.spill ? "#" : "");
 }
 

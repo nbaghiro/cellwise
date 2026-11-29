@@ -1,4 +1,5 @@
 // GROUPBY: groups rows by one or more key columns and aggregates value columns per group.
+// PIVOTBY: the same, with a second set of keys across the columns.
 
 import { toBool, toNumber } from "../coerce";
 import type { Context } from "../context";
@@ -121,6 +122,105 @@ function aggregator(fn: LambdaValue, values: ArrayValue, rows: number[], ctx: Co
         });
 }
 
+/** Distinct keys of `keys` over `rows`, each with its rows, sorted by key in `order`. */
+function distinct(rows: number[], keys: ArrayValue, order: 1 | -1): Group[] {
+    const groups = groupFlat(rows, keys);
+    return groups.sort((a, b) => {
+        for (let i = 0; i < keys.width; i++) {
+            const cmp = sortCompare(a.keys[i] ?? null, b.keys[i] ?? null);
+            if (cmp !== 0) return cmp * order;
+        }
+        return 0;
+    });
+}
+
+const orderOf = (arg: Arg, ctx: Context): 1 | -1 =>
+    arg === undefined ? 1 : int(arg, ctx) < 0 ? -1 : 1;
+
+const totalsOf = (arg: Arg, ctx: Context): boolean => {
+    if (arg === undefined) return true;
+    const n = int(arg, ctx);
+    if (Math.abs(n) > 2) throw ERR.VALUE;
+    return n !== 0;
+};
+
+/**
+ * PIVOTBY with one value column: row keys down the side, column keys across the top, a Total row
+ * and column unless the depths turn them off. Cells with no rows stay empty.
+ */
+function pivotBy(args: Arg[], ctx: Context): ArrayValue {
+    const [rf, cf, vals, f, hdr, rowDepth, rowSort, colDepth, colSort, filterArg, relArg] = args;
+    const rowKeys = toArray(rf, ctx);
+    const colKeys = toArray(cf, ctx);
+    const values = toArray(vals, ctx);
+    if (rowKeys.height !== values.height || colKeys.height !== values.height) throw ERR.VALUE;
+    if (values.width !== 1) throw ERR.VALUE;
+    const fn = lambdaArg(f);
+    const headers = headerMode(hdr, values, ctx, false);
+    const first = headers.has ? 1 : 0;
+    let rows = Array.from({ length: values.height - first }, (_x, i) => i + first);
+    if (filterArg !== undefined) {
+        const list = toArray(filterArg, ctx).rows.flat();
+        const offset = list.length === values.height ? 0 : -first;
+        if (list.length !== values.height && list.length !== rows.length) throw ERR.VALUE;
+        rows = rows.filter((r) => {
+            const v = list[r + offset] ?? null;
+            if (v instanceof CellError) throw v;
+            return toBool(v);
+        });
+    }
+    if (!rows.length) throw ERR.CALC;
+    const relative = relArg === undefined ? 0 : int(relArg, ctx);
+    if (relative < 0 || relative > 4) throw ERR.VALUE;
+
+    const down = distinct(rows, rowKeys, orderOf(rowSort, ctx));
+    const across = distinct(rows, colKeys, orderOf(colSort, ctx));
+    const rowTotals = totalsOf(rowDepth, ctx);
+    const colTotals = totalsOf(colDepth, ctx);
+    const pairs = fn.required >= 2;
+    const column = (subset: number[]) => new ArrayValue(subset.map((r) => [values.get(r, 0)]));
+    const inSet = (set: number[]) => {
+        const has = new Set(set);
+        return (r: number) => has.has(r);
+    };
+    const cell = (subset: number[], down_: number[], across_: number[]): Scalar => {
+        if (!subset.length) return "";
+        // relative_to: 0 and 3 the column's total, 1 and 4 the row's, 2 the grand total.
+        const whole = relative === 2 ? rows : relative === 1 || relative === 4 ? down_ : across_;
+        try {
+            return single(
+                ctx.apply(fn, pairs ? [column(subset), column(whole)] : [column(subset)]),
+                ctx,
+            );
+        } catch (e) {
+            if (e instanceof CellError) return e;
+            throw e;
+        }
+    };
+    const lines = [...down.map((g) => ({ keys: g.keys, rows: g.rows }))];
+    if (rowTotals) lines.push({ keys: ["Total"], rows });
+    const cols = [...across.map((g) => ({ keys: g.keys, rows: g.rows }))];
+    if (colTotals) cols.push({ keys: ["Total"], rows });
+
+    const pad = (ks: Scalar[], width: number) =>
+        Array.from({ length: width }, (_x, i): Scalar => (i < ks.length ? (ks[i] ?? "") : ""));
+    const out: Scalar[][] = [];
+    for (let level = 0; level < colKeys.width; level++) {
+        out.push([
+            ...pad([], rowKeys.width),
+            ...cols.map((c): Scalar => (c.keys.length > level ? (c.keys[level] ?? "") : "")),
+        ]);
+    }
+    for (const line of lines) {
+        const inLine = inSet(line.rows);
+        out.push([
+            ...pad(line.keys, rowKeys.width),
+            ...cols.map((c) => cell(c.rows.filter(inLine), line.rows, c.rows)),
+        ]);
+    }
+    return new ArrayValue(out);
+}
+
 export const GROUPBY_FNS: FnTable = {
     GROUPBY: takingLambda(
         def(
@@ -207,6 +307,7 @@ export const GROUPBY_FNS: FnTable = {
             "r",
         ),
     ),
+    PIVOTBY: takingLambda(def(4, 11, pivotBy, "r")),
     PERCENTOF: def(
         2,
         2,

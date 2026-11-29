@@ -1119,6 +1119,16 @@ export class Grid {
             }
         }
         if (edit) this.commit(0, 0);
+        // Ctrl+click (Cmd+click on a Mac) follows a link to a place in the workbook.
+        const link =
+            at && (e.ctrlKey || e.metaKey)
+                ? this.port.linkAt?.(this.sheet, toA1(at.row, at.col))
+                : null;
+        if (link?.startsWith("#")) {
+            e.preventDefault();
+            this.goTo(link.slice(1));
+            return;
+        }
         const rowHead = target?.closest("th.cw-rh");
         const colHead = target?.closest("th.cw-ch");
         if (target?.closest("th.cw-corner")) {
@@ -1853,6 +1863,7 @@ export class Grid {
                     this.headers.has(key) ? "hdr" : "",
                     locked ? "locked" : "",
                     input.startsWith("=") ? "fcell" : "",
+                    input.startsWith("=") && this.port.linkAt?.(sheet, addr) ? "lnk" : "",
                     textNumber ? "txtnum" : "",
                     overflow ? "ovf" : "",
                     spill && spill !== addr ? "spilled" : "",

@@ -1,5 +1,6 @@
 // Expected values come from Excel's own function reference examples where one exists.
 import { describe, expect, it } from "vitest";
+import { shiftFormula } from "./formula-text";
 import { ERR, type Scalar } from "./values";
 import { type RawInput, Workbook } from "./workbook";
 
@@ -106,6 +107,24 @@ describe("math", () => {
         wb.setRowHidden("Sheet1", 2, true);
         expect(wb.getValue("Sheet1", "A4")).toBe(6);
         expect(wb.getValue("Sheet1", "A6")).toBe(4);
+    });
+
+    it("leaves filtered rows out of SUBTOTAL 9 and 109, and of AGGREGATE only when asked", () => {
+        const wb = new Workbook();
+        wb.setInputs("Sheet1", {
+            A1: 1,
+            A2: 2,
+            A3: 3,
+            B1: "=SUBTOTAL(9,A1:A3)",
+            B2: "=SUBTOTAL(109,A1:A3)",
+            B3: "=AGGREGATE(9,0,A1:A3)",
+            B4: "=AGGREGATE(9,5,A1:A3)",
+        });
+        wb.setRowFiltered("Sheet1", 2, true);
+        expect(wb.getValue("Sheet1", "B1")).toBe(4);
+        expect(wb.getValue("Sheet1", "B2")).toBe(4);
+        expect(wb.getValue("Sheet1", "B3")).toBe(6);
+        expect(wb.getValue("Sheet1", "B4")).toBe(4);
     });
 
     it("ignores errors in AGGREGATE when asked", () => {
@@ -937,5 +956,58 @@ describe("operators and errors", () => {
         const wb = new Workbook();
         wb.setInputs("Sheet1", { A1: 1, A2: 2, A3: 3, B2: "=@A1:A3*10" });
         expect(wb.getValue("Sheet1", "B2")).toBe(20);
+    });
+});
+
+describe("HYPERLINK, TRIMRANGE, trim references and PIVOTBY", () => {
+    it("shows a link's friendly name, or its address without one", () => {
+        expect(calc('=HYPERLINK("#Q1!A1","Go to Q1")')).toBe("Go to Q1");
+        expect(calc('=HYPERLINK("https://example.com")')).toBe("https://example.com");
+    });
+
+    it("trims blank rows from the ends of a range", () => {
+        const cells = { A2: "Maya", A3: "Olu", A4: "Petra" };
+        expect(calc("=ROWS(TRIMRANGE(A1:A100))", cells)).toBe(3);
+        expect(calc("=ROWS(TRIMRANGE(A1:A100,2))", cells)).toBe(4);
+        expect(calc("=ROWS(A1:.A100)", cells)).toBe(4);
+        expect(calc("=ROWS(A1.:A100)", cells)).toBe(99);
+        expect(calc("=ROWS(A1.:.A100)", cells)).toBe(3);
+        expect(calc("=COUNTA(A:.A)", cells)).toBe(3);
+        expect(calc("=ROWS(TRIMRANGE(B1:B9))")).toBe(ERR.REF);
+    });
+
+    it("keeps the dots of a trim reference when a formula is filled", () => {
+        expect(shiftFormula("=SUM(A1:.A9)", 0, 1)).toBe("=SUM(B1:.B9)");
+        expect(shiftFormula("=ROWS(A2.:.A9)+SUM(A:.A)", 1, 1)).toBe("=ROWS(B3.:.B10)+SUM(B:.B)");
+    });
+
+    it("counts each item of an array criterion with COUNTIF", () => {
+        const cells = { A1: "a", A2: "b", A3: "a", A4: "c", D1: "=UNIQUE(A1:A4)" };
+        expect(calc("=SUM(COUNTIF(A1:A4,D1#))", cells)).toBe(4);
+    });
+
+    it("pivots values by row and column keys, with totals", () => {
+        const cells = {
+            A1: "North",
+            B1: "Online",
+            C1: 10,
+            A2: "South",
+            B2: "Store",
+            C2: 20,
+            A3: "North",
+            B3: "Store",
+            C3: 5,
+        };
+        expect(spill("=PIVOTBY(A1:A3,B1:B3,C1:C3,SUM)", "AA1:AD4", cells)).toEqual([
+            ["", "Online", "Store", "Total"],
+            ["North", 10, 5, 15],
+            ["South", "", 20, 20],
+            ["Total", 10, 25, 35],
+        ]);
+        expect(spill("=PIVOTBY(A1:A3,B1:B3,C1:C3,SUM,,0,,0)", "AA1:AC3", cells)).toEqual([
+            ["", "Online", "Store"],
+            ["North", 10, 5],
+            ["South", "", 20],
+        ]);
     });
 });

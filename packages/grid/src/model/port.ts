@@ -76,6 +76,8 @@ export interface WorkbookPort {
     spillSource?(sheet: string, addr: string): string | null;
     /** Whether a row, numbered from 1, is hidden, as a filter hides it. */
     isRowHidden?(sheet: string, row: number): boolean;
+    /** Where a HYPERLINK cell points, such as "#Q1!A1", or null when it isn't a link. */
+    linkAt?(sheet: string, addr: string): string | null;
     /** Cells caught in a circular reference, empty when there are none. */
     circularCells?(): readonly CellRef[];
     /** Moves a block as Cut and Paste do, repointing formulas that referred to it. */

@@ -135,6 +135,17 @@ describe("the value check", () => {
         );
     });
 
+    it("fails a formula where the check wants a pasted value", () => {
+        const sheet = order();
+        sheet.setInput("Sheet1", "G2", "=D2");
+        const check: Check = { kind: "value", cells: "G2", expect: 3, constant: true };
+        expect(text(evaluateCheck(check, { sheet }))).toBe(
+            "G2 still holds a formula. Paste it as a value, so it stays put when its source changes.",
+        );
+        sheet.setInput("Sheet1", "G2", "3");
+        expect(evaluateCheck(check, { sheet }).ok).toBe(true);
+    });
+
     it("uses an author's message for a reason, with placeholders", () => {
         const sheet = order();
         sheet.setInput("Sheet1", "D2", "54");

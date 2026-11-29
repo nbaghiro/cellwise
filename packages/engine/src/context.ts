@@ -29,6 +29,8 @@ export interface EvalHost {
     structured(table: string | null, spec: string, sheet: number, row: number, col: number): Value;
     formula(sheet: number, row: number, col: number): string | null;
     rowHidden(sheet: number, row: number): boolean;
+    /** Whether a filter hides the row, which SUBTOTAL leaves out whatever its code. */
+    rowFiltered(sheet: number, row: number): boolean;
     sheetNames(): string[];
     now(): number;
     random(): number;

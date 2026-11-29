@@ -116,6 +116,18 @@ export function checkValue(check: ValueCheck, ctx: CheckContext): CheckResult {
                 [cell],
             );
         }
+        if (check.constant && !typed) {
+            return fail(
+                check,
+                "live",
+                {
+                    lead: "{cell} still holds a formula.",
+                    detail: "Paste it as a value, so it stays put when its source changes.",
+                },
+                vars,
+                [cell],
+            );
+        }
         if (sameValue(value, want, options)) continue;
         if (isError(value)) {
             return fail(

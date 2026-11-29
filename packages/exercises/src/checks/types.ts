@@ -44,7 +44,8 @@ export type FailureReason =
     | "order"
     | "rows"
     | "hidden"
-    | "unused";
+    | "unused"
+    | "live";
 
 /**
  * Messages by reason. Placeholders: {cell}, {value}, {expected}, {first}, {label}, {tip},
@@ -65,6 +66,8 @@ export interface ValueCheck extends CheckBase {
     readonly expect: Expected | readonly Expected[];
     /** Typed constants fail: the cells must hold formulas. */
     readonly formula?: boolean;
+    /** Formulas fail: the cells must hold values, as Paste Values leaves them. */
+    readonly constant?: boolean;
     readonly tolerance?: number;
     readonly ignoreCase?: boolean;
     /** Re-run with these inputs; the expectation must be a formula for these to mean anything. */

@@ -150,9 +150,54 @@ const shape: PredictStep = {
         "The revenue of the first region only",
     ],
     answer: 1,
+    reveal: [["E2", "=PIVOTBY(A2:A9,B2:B9,C2:C9,SUM)"]],
     explain:
         "Regions become the rows and channels the columns. Each cell holds that region's revenue in that channel, with a total row and a total column.",
     solution: [{ do: "press", key: "2" }],
+};
+
+const PIVOT: SheetSpec = {
+    rows: 10,
+    cols: 8,
+    cells: { ...SALES },
+    formats: {
+        ...formatCells(["C"], rowsFrom(2, 9), cur),
+        ...formatCells(["F", "G", "H"], rowsFrom(3, 7), cur),
+    },
+    widths: { C: 100, E: 80, F: 90, G: 90, H: 90 },
+    headers: ["A1:C1"],
+    locked: ["A1:C9"],
+    start: "E2",
+};
+
+const pivot: ChallengeStep = {
+    format: "challenge",
+    title: "Region by channel",
+    task: "In `E2`, write one formula that shows each region's revenue by channel, with totals.",
+    sheet: PIVOT,
+    cells: ["E2"],
+    hints: [
+        "PIVOTBY takes the row groups, the column groups, the values and a function.",
+        "Regions are in `A2:A9`, channels in `B2:B9` and revenue in `C2:C9`.",
+        "`=PIVOTBY(A2:A9,B2:B9,C2:C9,SUM)` in `E2`.",
+    ],
+    checks: [
+        { kind: "formula", cells: "E2", functions: ["PIVOTBY"] },
+        {
+            kind: "value",
+            cells: "E2:H7",
+            expect: spilled("=PIVOTBY($A$2:$A$9,$B$2:$B$9,$C$2:$C$9,SUM)", 6, 4),
+            formula: true,
+            changes: [{ set: { C3: 9000 }, label: "the North's store revenue rose to $9,000.00" }],
+            messages: spillMessages(
+                "E2",
+                "It should be {expected}. Regions down the side, channels across, summed.",
+            ),
+        },
+    ],
+    pass: SOLVED,
+    solutions: ["=PIVOTBY(A2:A9,B2:B9,C2:C9,SUM)"],
+    solution: [{ do: "enter", cell: "E2", text: "=PIVOTBY(A2:A9,B2:B9,C2:C9,SUM)" }],
 };
 
 export default defineExercise({
@@ -164,5 +209,5 @@ export default defineExercise({
     icon: "sheet",
     access: "pro",
     format: "challenge",
-    steps: [online, byRegion, shape],
+    steps: [online, byRegion, shape, pivot],
 });

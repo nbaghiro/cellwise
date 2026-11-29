@@ -119,6 +119,7 @@ interface Sheet {
     cells: Map<number, Cell>;
     spillOwner: Map<number, number>;
     hidden: Set<number>;
+    filtered: Set<number>;
     rows: number;
     cols: number;
 }
@@ -273,6 +274,7 @@ export class Workbook {
             cells: new Map(),
             spillOwner: new Map(),
             hidden: new Set(),
+            filtered: new Set(),
             rows: 0,
             cols: 0,
         };
@@ -511,6 +513,14 @@ export class Workbook {
         const s = this.sheet(sheet);
         if (hidden) s.hidden.add(row - 1);
         else s.hidden.delete(row - 1);
+        this.recalcWhere((f) => /\b(SUBTOTAL|AGGREGATE)\s*\(/i.test(f.src));
+    }
+
+    /** Hides a row, numbered from 1, as a filter does rather than by hand. */
+    setRowFiltered(sheet: string, row: number, filtered: boolean): void {
+        const s = this.sheet(sheet);
+        if (filtered) s.filtered.add(row - 1);
+        else s.filtered.delete(row - 1);
         this.recalcWhere((f) => /\b(SUBTOTAL|AGGREGATE)\s*\(/i.test(f.src));
     }
 
@@ -1044,6 +1054,7 @@ export class Workbook {
         s.cols = cols;
         if (axis === "rows") {
             s.hidden = new Set([...s.hidden].map(move).filter((r) => r !== null));
+            s.filtered = new Set([...s.filtered].map(move).filter((r) => r !== null));
         }
 
         for (const n of this.names.values()) {
@@ -1486,6 +1497,7 @@ export class Workbook {
             formula: (sheet, row, col) =>
                 this.byId.get(sheet)?.cells.get(key(sheet, row, col))?.formula?.src ?? null,
             rowHidden: (sheet, row) => this.byId.get(sheet)?.hidden.has(row) ?? false,
+            rowFiltered: (sheet, row) => this.byId.get(sheet)?.filtered.has(row) ?? false,
             sheetNames: () => this.sheets(),
             now: () => this.nowSerial,
             random: () => {

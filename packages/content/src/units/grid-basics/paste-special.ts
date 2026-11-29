@@ -67,6 +67,7 @@ const values: GuidedStep = {
             kind: "value",
             cells: "G2:G5",
             expect: REVENUE,
+            constant: true,
             messages: {
                 empty: {
                     lead: "{cell} is empty.",

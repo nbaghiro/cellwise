@@ -2,7 +2,18 @@ import { formatAddress, MAX_COLS, MAX_ROWS, parseAddress, quoteSheet } from "../
 import { compareScalars, toBool, toText } from "../coerce";
 import type { Context } from "../context";
 import { hasWildcards, wildcardRegex } from "../criteria";
-import { type Arg, asGrid, clipArea, type Grid2D, int, num, scalarOf, text } from "../helpers";
+import {
+    type Arg,
+    asGrid,
+    clipArea,
+    type Grid2D,
+    int,
+    num,
+    scalarOf,
+    text,
+    type TrimEnds,
+    trimArea,
+} from "../helpers";
 import { tokenize } from "../parser";
 import {
     type Area,
@@ -274,6 +285,28 @@ function indirectR1C1(ref: string, ctx: Context): Value {
 }
 
 export const LOOKUP_FNS: FnTable = {
+    // The cell shows the friendly name, or the address when there is none; the grid follows it.
+    TRIMRANGE: def(
+        1,
+        3,
+        ([range, rows, cols], ctx) => {
+            if (!(range instanceof RefValue)) throw ERR.VALUE;
+            const a = range.single;
+            if (!a) throw ERR.VALUE;
+            const ends = (v: Arg | undefined): TrimEnds => {
+                const n = int(v, ctx, 3);
+                const out = (["none", "start", "end", "both"] as const)[n];
+                if (!out) throw ERR.VALUE;
+                return out;
+            };
+            ctx.host.markVolatile();
+            return new RefValue([trimArea(a, ends(rows), ends(cols), ctx)]);
+        },
+        "rss",
+    ),
+    HYPERLINK: def(1, 2, ([link, name], ctx) =>
+        name === undefined ? text(link, ctx) : (scalarOf(name, ctx) ?? 0),
+    ),
     VLOOKUP: tableLookup(false),
     HLOOKUP: tableLookup(true),
     MATCH: def(

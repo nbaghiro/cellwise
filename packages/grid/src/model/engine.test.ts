@@ -23,6 +23,26 @@ describe("EngineWorkbook", () => {
         expect(wb.display(S, "A3")).toBe("$60.00");
     });
 
+    it("reads where a HYPERLINK cell points", () => {
+        const wb = new EngineWorkbook({
+            sheets: [
+                {
+                    name: S,
+                    cells: {
+                        A1: "Q2",
+                        B1: '=HYPERLINK("#Q1!A1","Go to Q1")',
+                        B2: '=HYPERLINK("#"&A1&"!A1",UPPER("go"))',
+                        B3: "=A1",
+                    },
+                },
+            ],
+        });
+        expect(wb.getValue(S, "B1")).toBe("Go to Q1");
+        expect(wb.linkAt(S, "B1")).toBe("#Q1!A1");
+        expect(wb.linkAt(S, "B2")).toBe("#Q2!A1");
+        expect(wb.linkAt(S, "B3")).toBeNull();
+    });
+
     it("turns engine errors into port errors and keeps typed text", () => {
         const wb = new EngineWorkbook({ sheets: [{ name: S }] });
         wb.setInput(S, "A1", "=1/0");

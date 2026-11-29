@@ -226,6 +226,11 @@
 .cw-table td.locked {
     color: var(--ink2);
 }
+.cw-table td.lnk {
+    color: var(--ref1);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 .cw-table td.txtnum {
     background-image: linear-gradient(135deg, var(--good) 5px, transparent 5px);
 }
