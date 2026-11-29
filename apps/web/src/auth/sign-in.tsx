@@ -23,6 +23,7 @@ import { afterAuth, AUTH_PATHS, authHref } from "./return";
 const GOOGLE_ERRORS: Readonly<Record<string, string>> = {
     cancelled: "Google sign-in was cancelled. You can try again or use your email.",
     failed: "Google sign-in didn't finish. Try again.",
+    "not-set-up": "Sign-in isn't set up yet.",
 };
 
 export function SignInPage() {

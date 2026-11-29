@@ -1,7 +1,7 @@
 import { createDb } from "@cellwise/db";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
-import { AuthConfigError, authFromEnv } from "./auth";
+import { authFromConfig } from "./auth";
 import { recheckFromEnv } from "./recheck";
 import { ConfigError, loadConfig } from "./config";
 import { writeLog } from "./log";
@@ -22,12 +22,9 @@ try {
         webOrigin: config.webOrigin,
     });
     db = config.databaseUrl ? createDb(config.databaseUrl, { connectTimeout: 2 }) : null;
-    auth = authFromEnv(config, process.env, db?.db ?? null);
+    auth = authFromConfig(config, db?.db ?? null, writeLog);
 } catch (err) {
-    const known =
-        err instanceof ConfigError ||
-        err instanceof StripeConfigError ||
-        err instanceof AuthConfigError;
+    const known = err instanceof ConfigError || err instanceof StripeConfigError;
     if (!known) throw err;
     process.stderr.write(`${err.message}\n`);
     process.exit(1);

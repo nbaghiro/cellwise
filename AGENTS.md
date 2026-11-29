@@ -57,6 +57,15 @@ Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_
 
 `local.yaml` gives the apps local hostnames (`cellwise.localhost`, `app.cellwise.localhost`, `api.cellwise.localhost`) through `~/Documents/code/dev-proxy`.
 
+## Sign-in
+
+Accounts live in Neon Auth. `apps/api/src/auth.ts` defines an `AuthProvider` interface with two implementations: `NeonAuth`, which calls Neon through the official `@neon/auth` SDK (pinned to an exact version) and keeps Neon's session token in the API's own `cellwise_session` cookie, and `StandInAuth`, an in-memory stand-in that accepts the code `000000` and serves its own Google page. The browser only talks to the API, never to Neon.
+
+- `CELLWISE_STAND_INS=1` uses the stand-in. Local work, the unit tests and CI all run this way.
+- `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` switch on Neon Auth. Production refuses to start without them, and anywhere else, without them or the stand-in, sign-in says it isn't set up.
+- Public profile names are read from the `neon_auth."user"` table, so `DATABASE_URL` must point at the same Neon branch as the Auth URL.
+- `.docs/neon-auth.md` has the Neon console, Google and email setup, and `scripts/neon-smoke.ts` runs one throwaway account through a real Neon project. It isn't part of CI.
+
 ## Who may import what
 
 `boundaries.json` is the authority and `pnpm check:boundaries` enforces it, including npm packages and Node builtins. Changing it is a design decision, so explain why in the commit.
