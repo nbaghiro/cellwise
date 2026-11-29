@@ -33,7 +33,7 @@ const ORDERS: SheetSpec = {
         ),
     },
     formats: Object.fromEntries(Array.from({ length: ROWS }, (_, i) => [`D${String(i + 2)}`, cur])),
-    widths: { A: 90, D: 100, F: 190 },
+    widths: { A: 90, D: 100, F: 220 },
     headers: ["A1:D1", "F1"],
     start: "A1",
 };

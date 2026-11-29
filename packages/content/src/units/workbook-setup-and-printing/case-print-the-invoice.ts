@@ -51,7 +51,7 @@ const INVOICE: SheetSpec = {
     ],
     rows: 11,
     cols: 6,
-    widths: { A: 160, D: 100, F: 200 },
+    widths: { A: 160, D: 100, F: 230 },
     locked: ["Invoice!A1", "Invoice!A3:D3", "Invoice!A4:C8", "Invoice!A10", "Invoice!F1:F3"],
     headers: ["Invoice!A3:D3", "Invoice!F1"],
     start: "D4",
