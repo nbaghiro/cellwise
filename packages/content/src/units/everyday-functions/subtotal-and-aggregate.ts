@@ -36,7 +36,7 @@ const hiddenRows: PredictStep = {
         },
         formats: money([2, 3, 4, 5, 6, 7, 9, 10]),
         hidden: { Sheet1: [4, 6] },
-        widths: { A: 110, B: 100 },
+        widths: { A: 130, B: 100 },
         headers: ["A1:B1"],
         start: "B10",
     },

@@ -11,21 +11,7 @@ const tap = (tokens: readonly string[]) =>
         value,
     }));
 
-const GRADE_TOKENS = [
-    "IFS(",
-    "B2>=80",
-    ", ",
-    '"A"',
-    ", ",
-    "B2>=70",
-    ", ",
-    '"B"',
-    ", ",
-    "TRUE",
-    ", ",
-    '"C"',
-    ")",
-];
+const GRADE_TOKENS = ["IFS(", "B2>=80, ", '"A", ', "B2>=70, ", '"B", ', "TRUE, ", '"C"', ")"];
 
 const grades: AssembleStep = {
     format: "assemble",
@@ -43,7 +29,7 @@ const grades: AssembleStep = {
     },
     target: "C2",
     tokens: GRADE_TOKENS,
-    extra: ["B2>=90", '"D"', "IF("],
+    extra: ["B2>=90, ", '"D", ', "IF("],
     expect: { formula: '=IFS(B2>=80,"A",B2>=70,"B",TRUE,"C")' },
     changes: [
         {
@@ -63,16 +49,11 @@ const grades: AssembleStep = {
 
 const REGION_TOKENS = [
     "SWITCH(",
-    "B2",
-    ", ",
-    '"N"',
-    ", ",
-    '"North"',
-    ", ",
-    '"S"',
-    ", ",
-    '"South"',
-    ", ",
+    "B2, ",
+    '"N", ',
+    '"North", ',
+    '"S", ',
+    '"South", ',
     '"Other"',
     ")",
 ];
@@ -94,7 +75,7 @@ const regions: AssembleStep = {
     },
     target: "C2",
     tokens: REGION_TOKENS,
-    extra: ['"E"', "IFS(", "B2="],
+    extra: ['"E", ', "IFS(", "B2=", '"West", '],
     expect: { formula: '=SWITCH(B2,"N","North","S","South","Other")' },
     changes: [
         { set: { B2: "N" }, label: "the code changed to N" },
