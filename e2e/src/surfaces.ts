@@ -183,9 +183,14 @@ export const SURFACES = {
     "API-ERRORS": s("api", "M6", "Error shapes: validation, not found, unauthorised", true),
     "API-SECURITY": s("api", "M6", "CORS, cookies and origin checks", true),
 
-    "CONTENT-CATALOG": s("content", "M5", "Launch catalogue: 15 units and the launch courses"),
+    "CONTENT-CATALOG": s(
+        "content",
+        "M5",
+        "Launch catalogue: 15 units and the launch courses",
+        true,
+    ),
     "CONTENT-FORMULAS": s("content", "M3", "The Formulas model unit played through", true),
-    "CONTENT-PLAYTHROUGH": s("content", "M5", "Every exercise played through in the browser"),
+    "CONTENT-PLAYTHROUGH": s("content", "M5", "Every exercise played through in the browser", true),
 
     "A11Y-SHELL": s("a11y", "M1", "axe on the shell and the not-found screen", true),
     "A11Y-AXE": s("a11y", "M8", "axe on every page and state"),

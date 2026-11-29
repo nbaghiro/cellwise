@@ -465,3 +465,57 @@
         animation: none;
     }
 }
+
+/* Conditional formatting, from the rules the grid's owner draws through the decorate option. */
+.cw-grid {
+    --cf-hit: color-mix(in srgb, var(--ref5) 28%, var(--panel));
+    --cf-low: color-mix(in srgb, var(--bad) 30%, var(--panel));
+    --cf-high: color-mix(in srgb, var(--good) 34%, var(--panel));
+}
+.cw-table td.cf {
+    background-color: var(--cf-hit);
+    color: color-mix(in srgb, var(--ref5) 60%, var(--ink));
+}
+/* Its own stacking context, so the bar sits over the cell's background and under the text. */
+.cw-table td:has(> .cw-bar),
+.cw-table td:has(> .cw-icon) {
+    position: relative;
+    z-index: 0;
+}
+.cw-bar {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 0 3px 3px 0;
+    z-index: -1;
+    background-color: color-mix(in srgb, var(--primary) 30%, var(--panel));
+    pointer-events: none;
+}
+.cw-table td:has(> .cw-icon) {
+    padding-left: 24px;
+}
+.cw-icon {
+    position: absolute;
+    left: 7px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border: 5px solid transparent;
+    pointer-events: none;
+}
+.cw-icon[data-icon="2"] {
+    margin-top: -8px;
+    border-bottom: 7px solid var(--good);
+}
+.cw-icon[data-icon="1"] {
+    margin-top: -5px;
+    border-left: 7px solid var(--ref5);
+}
+.cw-icon[data-icon="0"] {
+    margin-top: -2px;
+    border-top: 7px solid var(--bad);
+}
+.cw-table tr.cw-hidden {
+    display: none;
+}

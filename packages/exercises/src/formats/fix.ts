@@ -63,10 +63,13 @@ export function fixOutcome(step: FixStep, sheet: ExerciseSheet): FixOutcome {
 
 /** The hint for a level: outline the cells, then name the first open one, then fix it. */
 export function fixHint(step: FixStep, level: number, fixed: readonly boolean[]): Message {
+    const rules = step.issues.some((issue) => issue.checks.some((c) => c.kind === "conditional"));
     if (level <= 1)
         return {
             lead: "The cells with problems are outlined.",
-            detail: "Select one and read its formula in the formula bar.",
+            detail: rules
+                ? "Select one and compare its rule with the problem in the list."
+                : "Select one and read its formula in the formula bar.",
         };
     const issue = step.issues.find((_, i) => !fixed[i]);
     if (!issue) return { lead: "Every problem is fixed.", detail: "Press Check." };

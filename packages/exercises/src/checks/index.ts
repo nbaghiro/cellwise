@@ -49,7 +49,8 @@ export function formulaCells(checks: readonly Check[]): string[] {
     );
 }
 
-export { highlighted } from "./conditional";
+export { DATE_PERIODS, datePeriod, highlighted, ruleLooks } from "./conditional";
+export type { DatePeriod, RuleLook } from "./conditional";
 export { normalizeRef } from "./names";
 export { compareCells, passesFilter } from "./order";
 export { isCellLocked, isProtected } from "./sheet-state";

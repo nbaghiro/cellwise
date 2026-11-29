@@ -169,6 +169,42 @@ export function diffMessage(diffs: readonly StyleDiff[]): Message {
     };
 }
 
+/** A rule's name as the Format tab's buttons say it. */
+function ruleName(rule: ConditionalRule | undefined): string {
+    switch (rule?.type) {
+        case "cellIs":
+            return rule.operator === "less"
+                ? "Less than"
+                : rule.operator === "equal"
+                  ? "Equal to"
+                  : "Greater than";
+        case "text":
+            return "Text contains";
+        case "top":
+            return "Top items";
+        case "bottom":
+            return "Bottom items";
+        case "aboveAverage":
+            return "Above average";
+        case "belowAverage":
+            return "Below average";
+        case "duplicate":
+        case "unique":
+            return "Duplicate values";
+        case "date":
+            return "A date occurring";
+        case "dataBar":
+            return "Data bars";
+        case "colorScale":
+            return "Colour scale";
+        case "iconSet":
+            return "Icon set";
+        case "formula":
+        case undefined:
+            return "Greater than";
+    }
+}
+
 /** The hint for a level: where to start, then how to fix the first difference. */
 export function formatHint(step: FormatStep, diffs: readonly StyleDiff[], level: number): Message {
     const d = diffs[0];
@@ -189,7 +225,10 @@ export function formatHint(step: FormatStep, diffs: readonly StyleDiff[], level:
         bold: "Press [[bold]].",
         border: "Use Bottom border on the Home tab.",
         fill: "Use Fill colour on the Home tab.",
-        highlight: `Select the ${column} values and add a Highlight cells greater than rule on the Format tab.`,
+        highlight:
+            step.targetRules?.[0]?.type === "formula"
+                ? "Select the range, then use New rule on the Format tab and enter the formula."
+                : `Select the ${column} values and add a ${ruleName(step.targetRules?.[0])} rule on the Format tab.`,
     };
     return { lead: `${code(d.cell)}:`, detail: how[d.prop] };
 }

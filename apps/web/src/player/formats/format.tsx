@@ -2,6 +2,7 @@
 // part of the setup, so only formatting changes; differences are counted live and can be marked.
 import { iconParts } from "@cellwise/brand";
 import type { CellMark, ExerciseSheet } from "@cellwise/exercises";
+import { runChecks } from "@cellwise/exercises";
 import format, {
     decorationsOf,
     describeDiff,
@@ -9,11 +10,11 @@ import format, {
     differingCells,
     formatDiffs,
     formatHint,
-    highlightedCells,
     targetSheet,
 } from "@cellwise/exercises/formats/format";
 import type { Decorations, FormatStep } from "@cellwise/exercises/formats/format";
 import type { Grid } from "@cellwise/grid";
+import { GRID } from "@cellwise/grid";
 import { createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { FMT } from "../../testids";
 import { Svg } from "../../ui/svg";
@@ -25,20 +26,17 @@ import { Rich } from "../rich";
 import { SheetView } from "../sheet-view";
 import "./hands.css";
 
-/** Paints borders, fills and highlights onto a grid's cells. */
-function paintLook(grid: Grid, sheet: ExerciseSheet, decorations: Decorations): void {
+/** Paints borders and fills onto a grid's cells. Rules are drawn by the grid itself. */
+function paintLook(grid: Grid, decorations: Decorations): void {
     const entries = Object.entries(decorations);
     paintCells(grid.root, "data-bb", onCells(entries.filter(([, d]) => d.border).map(([a]) => a)));
     paintCells(grid.root, "data-fill", onCells(entries.filter(([, d]) => d.fill).map(([a]) => a)));
-    paintCells(
-        grid.root,
-        "data-cf",
-        onCells(highlightedCells(sheet, sheet.features().conditional)),
-    );
 }
 
-/** Keys that would change a value rather than a format. */
+/** Keys that would change a value rather than a format. The Name Box only selects. */
 function editsValue(e: KeyboardEvent): boolean {
+    if (e.target instanceof HTMLElement && e.target.dataset["testid"] === GRID.nameBox)
+        return false;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === "F2" || e.key === "Delete" || e.key === "Backspace") return !mod;
     if (e.altKey && e.code === "Equal") return true;
@@ -68,11 +66,14 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
         );
     });
 
+    /** The first of the step's own checks that fails, such as a rule of the wrong type. */
+    const failing = () => (step.checks?.length ? runChecks(step.checks, sheet) : null);
+    const done = () => step.done ?? { lead: "Your sheet matches the target." };
     const refresh = () => {
         setVersion(version() + 1);
         const g = grid();
-        if (g) paintLook(g, sheet, decorations());
-        if (!diffs().length) session.pass(step.done ?? { lead: "Your sheet matches the target." });
+        if (g) paintLook(g, decorations());
+        if (!diffs().length && (failing()?.ok ?? true)) session.pass(done());
     };
     let queued = false;
     const off = sheet.onChange(() => {
@@ -97,8 +98,13 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
     const unbind = session.bind({
         check: () => {
             const left = diffs();
-            if (!left.length) {
-                session.pass(step.done ?? { lead: "Your sheet matches the target." });
+            const checked = failing();
+            if (!left.length && (checked?.ok ?? true)) {
+                session.pass(done());
+                return;
+            }
+            if (!left.length && checked?.first) {
+                session.fail(checked.first.message);
                 return;
             }
             setShowDiff(true);
@@ -138,7 +144,7 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
                             formulaBar={false}
                             statusBar={false}
                             onReady={(g) => {
-                                paintLook(g, target, targetLook);
+                                paintLook(g, targetLook);
                             }}
                         />
                     </div>
@@ -196,7 +202,7 @@ function FormatStage(props: FormatViewProps & { step: FormatStep; sheet: Exercis
                             {...(step.start ? { start: step.start } : {})}
                             onReady={(g) => {
                                 setGrid(g);
-                                paintLook(g, sheet, decorations());
+                                paintLook(g, decorations());
                             }}
                         />
                     </div>

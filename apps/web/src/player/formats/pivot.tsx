@@ -61,6 +61,13 @@ function PivotStage(props: FormatViewProps & { step: PivotStep }) {
             data-testid={FMT.pivot.field}
             data-field={chip.field}
             onDragStart={(e) => e.dataTransfer?.setData("text/plain", chip.field)}
+            onClick={(e) => {
+                // A chip in the field list sits inside its checkbox's label: a click focuses it
+                // for R, C, V or F rather than ticking the field.
+                if (chip.zone) return;
+                e.preventDefault();
+                e.currentTarget.focus();
+            }}
             onKeyDown={(e) => {
                 const zone = KEYS[e.key.toLowerCase()];
                 if (!zone || e.metaKey || e.ctrlKey || e.altKey) return;

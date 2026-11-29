@@ -49,6 +49,18 @@ import { GRID } from "./testids";
 
 export type CellMark = "ok" | "wrong" | "target" | "suspect";
 
+/** How a conditional formatting rule draws a cell, worked out by whoever owns the rules. */
+export interface CellDecor {
+    /** The rule's highlight fill. */
+    readonly fill?: boolean;
+    /** A colour scale position, 0 at the range's minimum to 1 at its maximum. */
+    readonly scale?: number;
+    /** A data bar's share of the cell width, 0 to 1. */
+    readonly bar?: number;
+    /** An icon set band: 0 low, 1 middle, 2 high. */
+    readonly icon?: 0 | 1 | 2;
+}
+
 const MARK_WORDS: Record<CellMark, string> = {
     ok: "correct",
     wrong: "needs a fix",
@@ -81,6 +93,8 @@ export interface GridOptions {
     readonly showFormulas?: boolean;
     /** How keys are written in events. Read from the browser when left out. */
     readonly os?: KeyboardOs;
+    /** Conditional formatting by cell, read on every draw. */
+    readonly decorate?: (sheet: string, addr: string) => CellDecor | null;
 }
 
 export type GridEvent =
@@ -177,6 +191,8 @@ export class Grid {
     private readonly locked: Set<string>;
     private readonly headers: Set<string>;
     private readonly marks = new Map<string, CellMark>();
+    /** What each cell last drew, so a redraw only touches cells that changed. */
+    private readonly drawn = new WeakMap<HTMLElement, string>();
     /** AutoFilter ranges by sheet, turned on and off with Ctrl+Shift+L. */
     private readonly filters = new Map<string, CellRange>();
     private readonly selections = new Map<string, Selection>();
@@ -1793,6 +1809,8 @@ export class Grid {
         for (let r = 0; r < this.rows; r++) {
             const line = this.cells[r];
             if (!line) continue;
+            const hidden = this.port.isRowHidden?.(sheet, r + 1) ?? false;
+            line[0]?.parentElement?.classList.toggle("cw-hidden", hidden);
             const shown: string[] = [];
             const values: CellValue[] = [];
             for (let c = 0; c < this.cols; c++) {
@@ -1844,25 +1862,47 @@ export class Grid {
                 ]
                     .filter(Boolean)
                     .join(" ");
-                if (td.className !== classes) td.className = classes;
+                const decor = this.opts.decorate?.(sheet, addr) ?? null;
+                const withDecor = decor?.fill ? `${classes} cf` : classes;
+                if (td.className !== withDecor) td.className = withDecor;
+                const scale =
+                    decor?.scale === undefined
+                        ? ""
+                        : `color-mix(in srgb, var(--cf-high) ${String(Math.round(decor.scale * 100))}%, var(--cf-low))`;
+                if (td.style.backgroundColor !== scale) td.style.backgroundColor = scale;
                 // Text running into empty neighbours sits in a span the pointer passes through,
-                // so a click lands on the cell under it.
-                const wrapped = td.firstElementChild !== null;
-                if (td.textContent !== text || wrapped !== overflow) {
+                // so a click lands on the cell under it. Data bars and icons sit under the text.
+                const content = `${text}|${String(overflow)}|${String(decor?.bar ?? "")}|${String(decor?.icon ?? "")}`;
+                if (this.drawn.get(td) !== content) {
+                    this.drawn.set(td, content);
+                    const parts: Node[] = [];
+                    if (decor?.bar !== undefined) {
+                        const bar = el("span", "cw-bar", { "aria-hidden": "true" });
+                        bar.style.width = `${String(Math.round(decor.bar * 100))}%`;
+                        parts.push(bar);
+                    }
+                    if (decor?.icon !== undefined)
+                        parts.push(
+                            el("span", "cw-icon", {
+                                "data-icon": String(decor.icon),
+                                "aria-hidden": "true",
+                            }),
+                        );
                     if (overflow) {
                         const span = el("span", "cw-ovf");
                         span.textContent = text;
-                        td.replaceChildren(span);
-                    } else td.textContent = text;
+                        parts.push(span);
+                    } else parts.push(document.createTextNode(text));
+                    td.replaceChildren(...parts);
                 }
-                if (overflow && td.firstElementChild instanceof HTMLElement) {
+                const ovf = overflow ? td.querySelector<HTMLElement>(".cw-ovf") : null;
+                if (ovf) {
                     // Like Excel, overflowing text stops at the next cell that holds anything.
                     let room = (this.widths[c] ?? DEFAULT_WIDTH) - 16;
                     for (let n = c + 1; n < this.cols && (shown[n] ?? "") === ""; n++)
                         room += this.widths[n] ?? DEFAULT_WIDTH;
                     const max = `${String(room)}px`;
-                    if (td.firstElementChild.style.maxWidth !== max)
-                        td.firstElementChild.style.maxWidth = max;
+                    if (ovf.style.maxWidth !== max) ovf.style.maxWidth = max;
                 }
                 setAttr(td, "data-state", mark ?? null);
                 setAttr(td, "aria-selected", selected ? "true" : null);

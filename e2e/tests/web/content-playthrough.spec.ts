@@ -10,9 +10,8 @@ import {
     osOf,
     pending,
     playExercise,
-    settings,
+    settle,
     solveStep,
-    STORAGE,
     surface,
     test,
     tid,
@@ -21,6 +20,13 @@ import type { ExportedExercise, Os } from "../../src/support";
 
 // Ids from .docs/e2e-surfaces.md, CONTENT-PLAYTHROUGH. Every launch exercise, played through the
 // exercise page from its reference solution in the exported catalogue (see src/support/content.ts).
+
+// Most exercises are Pro: see proWhenGated. One account plays the whole catalogue in minutes,
+// faster than the API's progress limit allows, and the outbox sends those again later.
+test.use({
+    pro: true,
+    allowedErrors: [/status of 429 \(Too Many Requests\) \S+\/api\/v1\/progress\//],
+});
 
 const exercises = (): ExportedExercise[] => loadCatalog().units.flatMap((u) => u.exercises);
 
@@ -40,7 +46,9 @@ async function playAll(page: Page, os: Os): Promise<void> {
 }
 
 surface("CONTENT-PLAYTHROUGH", () => {
-    test.describe.configure({ timeout: 1_800_000 });
+    test.describe.configure({ timeout: 3_600_000 });
+    // Formats, charts, PivotTables, drills and runs need a keyboard and a wide screen.
+    test.skip(({ isMobile }) => isMobile, "Playing every exercise needs a desktop");
 
     test("CONTENT-PLAYTHROUGH-01 every exercise passes with its reference solution", async ({
         page,
@@ -62,8 +70,23 @@ surface("CONTENT-PLAYTHROUGH", () => {
                     await atStep(page, i);
                     if (step.checksFormulas) {
                         for (const action of step.typedValues ?? []) await act(page, action, os);
-                        await tid(page, PLAYER.primary).click();
-                        await expect(tid(page, PLAYER.feedback)).toHaveAttribute(ATTR.state, "bad");
+                        await settle(page);
+                        // A step that checks as you type shows no Check button until it passes,
+                        // and a task run's button restarts the run.
+                        const primary = tid(page, PLAYER.primary);
+                        const check =
+                            (await primary.isVisible()) && /check/i.test(await primary.innerText());
+                        if (check) {
+                            await primary.click();
+                            await expect(tid(page, PLAYER.feedback)).toHaveAttribute(
+                                ATTR.state,
+                                "bad",
+                            );
+                        } else
+                            await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(
+                                ATTR.state,
+                                "ok",
+                            );
                     }
                     await solveStep(page, step, os);
                     await tid(page, PLAYER.primary).click();
@@ -100,25 +123,27 @@ surface("CONTENT-PLAYTHROUGH", () => {
 
     test("CONTENT-PLAYTHROUGH-04 copy that names keys shows the Mac and Windows labels", async ({
         page,
+        setKeyboard,
     }) => {
         pending("APP-EXERCISE", "APP-KEYBOARD");
         const withKeys = exercises().filter((e) => e.steps[0]?.keys.length);
         expect(withKeys.length).toBeGreaterThan(0);
         for (const os of ["mac", "win"] as Os[]) {
-            await page.goto(APP_ROUTES.library);
-            await page.evaluate(
-                ([key, value]) => {
-                    localStorage.setItem(key, value);
-                },
-                [STORAGE.settings, JSON.stringify(settings(os))] as const,
-            );
+            // Signed in, the account's keyboard is the one the app uses.
+            await setKeyboard(os);
             for (const exercise of withKeys) {
                 await test.step(`${os} ${exercise.id}`, async () => {
                     await open(page, exercise);
-                    const copy = tid(page, PLAYER.taskHead);
+                    // The task and its How to do it panel, where a first step's keys are listed.
+                    const head = tid(page, PLAYER.taskHead);
+                    await expect(head).toBeVisible();
+                    const howTo = tid(page, PLAYER.howTo);
+                    const copy =
+                        (await head.innerText()) +
+                        ((await howTo.count()) > 0 ? await howTo.innerText() : "");
                     for (const id of exercise.steps[0]?.keys ?? [])
-                        await expect(copy).toContainText(label(id, os));
-                    await expect(copy).not.toContainText(os === "mac" ? "Win+" : "Cmd+");
+                        expect(copy, id).toContain(label(id, os));
+                    expect(copy).not.toContain(os === "mac" ? "Win+" : "Cmd+");
                 });
             }
         }

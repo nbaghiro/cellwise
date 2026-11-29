@@ -23,6 +23,7 @@ import { COURSES, UNITS } from "./outline";
 import type { CourseOutline, UnitOutline } from "./outline";
 import { accessByRule, CatalogSchema, exerciseId, LEVEL_LABELS, Slug } from "./schema";
 import type { Catalog, ExerciseEntry, Unit } from "./schema";
+import drill, { drillItems } from "@cellwise/exercises/formats/drill";
 
 export interface ContentProblem {
     /** "formulas/lock-it-with-dollar, step 2", "course core" or "catalogue". */
@@ -40,6 +41,14 @@ export interface ExportedStep {
     readonly keys: readonly ShortcutId[];
     readonly solution: readonly SolutionAction[];
     readonly typedValues?: readonly SolutionAction[];
+    /** A drill's cards, so a journey can answer whichever card comes up. */
+    readonly drill?: readonly ExportedDrillItem[];
+}
+
+export interface ExportedDrillItem {
+    readonly id: string;
+    readonly shortcut?: ShortcutId;
+    readonly sequence?: readonly string[];
 }
 
 export interface ExportedExercise {
@@ -238,6 +247,15 @@ export function checkExercise(
             hints: Math.min(step.hints?.length ?? 0, MAX_HINTS),
             keys: copyShortcuts(step),
             solution: [...(step.solution ?? [])],
+            ...(drill.is(step)
+                ? {
+                      drill: drillItems(step).map((item) =>
+                          item.shortcut !== undefined
+                              ? { id: item.id, shortcut: item.shortcut }
+                              : { id: item.id, sequence: item.sequence },
+                      ),
+                  }
+                : {}),
         });
     });
     if (!ready) return { problems, exported: exported(steps) };

@@ -43,7 +43,7 @@ const drill: DrillStep = withDrillSolution({
     title: "Formula keys",
     task: "Press each shortcut when its card comes up. The ones you miss come back a few cards later.",
     concept:
-        "[[autoSum]] writes a SUM of the numbers above the active cell. [[edit]] opens a formula to change it, and [[cycleRef]] then steps the reference at the cursor through `$F$1`, `F$1`, `$F1` and `F1`. On a Mac the browser keeps Cmd+T and Cmd+Shift+T for its tabs, so those two are listed for reference: practise them in Excel.",
+        "[[autoSum]] writes a SUM of the numbers above the active cell. [[edit]] opens a formula to change it, and [[cycleRef]] then steps the reference at the cursor through `$F$1`, `F$1`, `$F1` and `F1`. On a Mac the browser keeps the AutoSum and $ keys for its tabs, so those two are listed for reference: practise them in Excel.",
     items: ["sum", "lock", "edit"],
     layout: "split",
 });
@@ -53,7 +53,7 @@ const autoSum: GuidedStep = {
     title: "AutoSum",
     task: "Total the sales in `B6` with [[autoSum]].",
     concept:
-        "AutoSum guesses the range from the numbers above and leaves the formula open, so you can check it before pressing Enter. On a Mac, where the browser keeps Cmd+Shift+T, type the SUM yourself.",
+        "AutoSum guesses the range from the numbers above and leaves the formula open, so you can check it before pressing Enter. On a Mac, where the browser keeps the AutoSum keys for its tabs, type the SUM yourself.",
     keys: [
         ["AutoSum", "[[autoSum]]"],
         ["Keep the formula", "Enter"],
@@ -94,7 +94,7 @@ const lockRate: GuidedStep = {
     title: "Lock the rate with a key",
     task: "In `C2`, multiply North's sales by the rate in `F1`. Lock `F1` with [[cycleRef]], then fill down to `C5`.",
     concept:
-        "Type `=B2*F1`, leave the cursor on `F1` and press [[cycleRef]] once. It becomes `$F$1`, so every copy keeps reading the rate. On a Mac, where the browser keeps Cmd+T, type the $ signs yourself.",
+        "Type `=B2*F1`, leave the cursor on `F1` and press [[cycleRef]] once. It becomes `$F$1`, so every copy keeps reading the rate. On a Mac, where the browser keeps that key for its tabs, type the $ signs yourself.",
     keys: [
         ["Cycle $ signs on a reference", "[[cycleRef]]"],
         ["Fill down", "[[fillDown]]"],

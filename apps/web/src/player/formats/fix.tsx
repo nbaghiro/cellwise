@@ -4,10 +4,12 @@ import { iconParts } from "@cellwise/brand";
 import fix, { fixHint, fixOutcome } from "@cellwise/exercises/formats/fix";
 import type { FixStep } from "@cellwise/exercises/formats/fix";
 import type { ExerciseSheet } from "@cellwise/exercises";
+import type { Grid } from "@cellwise/grid";
 import { createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { FMT } from "../../testids";
 import { Svg } from "../../ui/svg";
 import type { FormatViewProps } from "../format-view";
+import { Ribbon } from "../parts/ribbon";
 import { Rich } from "../rich";
 import { SheetView } from "../sheet-view";
 import "./hands.css";
@@ -15,6 +17,9 @@ import "./hands.css";
 function FixStage(props: FormatViewProps & { step: FixStep; sheet: ExerciseSheet }) {
     const { step, sheet, session } = untrack(() => ({ ...props }));
     const [fixed, setFixed] = createSignal<readonly boolean[]>(step.issues.map(() => false));
+    const [grid, setGrid] = createSignal<Grid | null>(null);
+    // A sheet whose problems are conditional formatting rules gets the Format tab to fix them.
+    const rules = step.issues.some((issue) => issue.checks.some((c) => c.kind === "conditional"));
     let outlined = false;
 
     const paint = () => {
@@ -94,15 +99,23 @@ function FixStage(props: FormatViewProps & { step: FixStep; sheet: ExerciseSheet
                 </ol>
             </section>
             <div class="fix-sheet">
+                <Show when={rules}>
+                    <Ribbon grid={grid()} sheet={sheet} os={props.os} tabs={["Format"]} />
+                </Show>
                 <SheetView
                     sheet={sheet}
                     os={props.os}
                     marks={props.state.marks}
                     {...(step.start ? { start: step.start } : {})}
+                    onReady={setGrid}
                 />
                 <p class="hands-tip">
                     <Rich
-                        text="Select a cell to see its formula. [[edit]] edits it, [[cycleRef]] cycles $ while editing."
+                        text={
+                            rules
+                                ? "Select a range, then add or clear its rules on the Format tab."
+                                : "Select a cell to see its formula. [[edit]] edits it, [[cycleRef]] cycles $ while editing."
+                        }
                         os={props.os}
                     />
                 </p>

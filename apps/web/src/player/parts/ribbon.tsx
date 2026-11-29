@@ -5,12 +5,18 @@
 import { iconParts, isIconName } from "@cellwise/brand";
 import type { ExerciseSheet, Os } from "@cellwise/exercises";
 import { shortcutLabel } from "@cellwise/exercises";
-import { applyRibbon, RIBBON_BUTTONS, RIBBON_TABS } from "@cellwise/exercises/formats/exam-task";
+import {
+    addRule,
+    applyRibbon,
+    DEFAULT_THRESHOLD,
+    RIBBON_BUTTONS,
+    RIBBON_TABS,
+} from "@cellwise/exercises/formats/exam-task";
 import type { RibbonAction, RibbonButton, RibbonTab } from "@cellwise/exercises/formats/exam-task";
 import type { Grid } from "@cellwise/grid";
 import { GRID } from "@cellwise/grid";
 import { createEffect, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import { RIBBON } from "../../testids";
+import { CF_RULE, RIBBON } from "../../testids";
 import { Svg } from "../../ui/svg";
 import "./ribbon.css";
 
@@ -30,14 +36,12 @@ const GRID_KEYS: Partial<Record<RibbonAction, Keys>> = {
     sum: { code: "Equal", key: "=", alt: true },
 };
 
-const DEFAULT_THRESHOLD = 1000;
-
 export interface RibbonProps {
     readonly grid: Grid | null;
     readonly sheet: ExerciseSheet;
     readonly os: Os;
     readonly tabs?: readonly RibbonTab[] | undefined;
-    /** The starting value in the highlight rule's threshold box. */
+    /** The starting value in the rule box. */
     readonly threshold?: number | undefined;
     /** Bottom border and fill, which the workbook doesn't hold: the format decides where they go. */
     readonly decorate?: ((kind: "border" | "fill", cells: readonly string[]) => void) | undefined;
@@ -51,9 +55,14 @@ export function Ribbon(props: RibbonProps) {
     const buttons = () =>
         RIBBON_BUTTONS[tab()].filter((b) => props.decorate !== undefined || !decorated(b));
     const [selection, setSelection] = createSignal("");
-    const [threshold, setThreshold] = createSignal(
-        untrack(() => props.threshold) ?? DEFAULT_THRESHOLD,
+    const [ruleValue, setRuleValue] = createSignal(
+        String(untrack(() => props.threshold) ?? DEFAULT_THRESHOLD),
     );
+    /** The range the New rule dialog adds its rule to, while it's open. */
+    const [newRuleOn, setNewRuleOn] = createSignal<{ sheet: string; range: string } | null>(null);
+    const [formula, setFormula] = createSignal("");
+    /** True between the rule box taking focus and the end of the click that gave it focus. */
+    let justFocused = false;
 
     createEffect(() => {
         const g = props.grid;
@@ -93,10 +102,13 @@ export function Ribbon(props: RibbonProps) {
             const cells = props.sheet.resolve(`${g.activeSheet}!${range}`).addrs;
             props.decorate?.(action === "bb" ? "border" : "fill", cells);
             g.focus();
+        } else if (action === "cfnew") {
+            setFormula("");
+            setNewRuleOn({ sheet: g.activeSheet, range });
         } else {
             applyRibbon(props.sheet, action, range, {
                 sheetName: g.activeSheet,
-                threshold: threshold(),
+                value: ruleValue(),
             });
             g.focus();
         }
@@ -155,17 +167,87 @@ export function Ribbon(props: RibbonProps) {
                 </For>
                 <Show when={tab() === "Format"}>
                     <label class="ribbon-threshold">
-                        Greater than
+                        Rule value
                         <input
-                            type="number"
+                            type="text"
                             data-testid={RIBBON.threshold}
-                            value={threshold()}
-                            aria-label="Highlight threshold"
-                            onInput={(e) => setThreshold(Number(e.currentTarget.value) || 0)}
+                            value={ruleValue()}
+                            title="A number, a cell such as =$H$1, text, or a period such as Last 7 days"
+                            onFocus={(e) => {
+                                e.currentTarget.select();
+                                justFocused = true;
+                            }}
+                            onMouseUp={(e) => {
+                                // Safari clears the selection when the focusing click ends.
+                                if (justFocused) e.preventDefault();
+                                justFocused = false;
+                            }}
+                            onInput={(e) => setRuleValue(e.currentTarget.value)}
                         />
                     </label>
                 </Show>
             </div>
+            <Show when={newRuleOn()} keyed>
+                {(on) => (
+                    <form
+                        class="ribbon-rule"
+                        role="dialog"
+                        aria-label="New rule"
+                        data-testid={CF_RULE.root}
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const text = formula().trim();
+                            if (!text) return;
+                            const range = on.range.includes(":")
+                                ? on.range
+                                : `${on.range}:${on.range}`;
+                            addRule(props.sheet, {
+                                sheet: on.sheet,
+                                range,
+                                type: "formula",
+                                formula: text.startsWith("=") ? text : `=${text}`,
+                            });
+                            setNewRuleOn(null);
+                            props.grid?.focus();
+                        }}
+                    >
+                        <p class="ribbon-rule-head">New rule for {on.range}</p>
+                        <label class="ribbon-rule-kind">
+                            <input type="radio" name="cf-rule-kind" checked />
+                            Use a formula to decide which cells to format
+                        </label>
+                        <label class="ribbon-rule-formula">
+                            Formula
+                            <input
+                                type="text"
+                                data-testid={CF_RULE.formula}
+                                value={formula()}
+                                placeholder={'=$D2="Late"'}
+                                spellcheck={false}
+                                onInput={(e) => setFormula(e.currentTarget.value)}
+                            />
+                        </label>
+                        <p class="ribbon-rule-note">
+                            Write it for the top-left cell. A $ keeps a column or row fixed as the
+                            rule moves across the range.
+                        </p>
+                        <div class="ribbon-rule-actions">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setNewRuleOn(null);
+                                    props.grid?.focus();
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button type="submit" class="primary" data-testid={CF_RULE.ok}>
+                                OK
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </Show>
         </div>
     );
 }

@@ -343,9 +343,21 @@ export const RIBBON = {
     /** With ATTR.value set to the tab name. */
     tab: "ribbon-tab",
     selection: "ribbon-selection",
-    /** With ATTR.value: "bold" | "cur" | "pct" | "int" | "bb" | "fill" | "sum" | "table" | "freeze" | "cf". */
+    /**
+     * With ATTR.value: "bold" | "cur" | "pct" | "int" | "bb" | "fill" | "sum" | "table" | "freeze",
+     * or a rule: "cf" (greater than), "cfless", "cfequal", "cftext", "cftop", "cfbottom",
+     * "cfabove", "cfbelow", "cfdupes", "cfdate", "cfbar", "cfscale", "cficons", "cfclear", "cfnew".
+     */
     action: "ribbon-action",
+    /** The rule box the rule buttons read: a number, a reference such as =$H$1, text or a period. */
     threshold: "ribbon-threshold",
+} as const;
+
+/** The New rule dialog the ribbon's New rule button opens, for a formula rule. */
+export const CF_RULE = {
+    root: "cf-rule",
+    formula: "cf-rule-formula",
+    ok: "cf-rule-ok",
 } as const;
 
 /** Format-specific regions inside PLAYER.stage. */
@@ -630,6 +642,7 @@ export const TESTIDS = {
     ERROR,
     GRID,
     RIBBON,
+    CF_RULE,
     FMT,
     ACCOUNT,
     BILLING,
