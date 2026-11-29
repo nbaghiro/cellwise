@@ -53,7 +53,7 @@
         "internal": [
             "@cellwise/brand",
             "@cellwise/badges",
-            "@cellwise/content",
+            "@cellwise/content/listing",
             "@cellwise/grid",
             "@cellwise/engine"
         ],

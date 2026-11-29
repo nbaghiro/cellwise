@@ -34,6 +34,7 @@
         "check:ports": "tsx scripts/check-ports.ts",
         "check:journeys": "tsx scripts/check-e2e-journeys.ts",
         "check:content": "tsx scripts/check-content.ts",
+        "content:listing": "tsx scripts/write-listing.ts",
         "scratchpad": "tsx scripts/serve-scratchpad.ts",
         "ports:audit": "tsx scripts/audit-ports.ts",
         "check": "pnpm format:check && pnpm check:suppressions && pnpm check:boundaries && pnpm check:ports && pnpm check:journeys && pnpm check:content && pnpm lint && pnpm typecheck && pnpm test"

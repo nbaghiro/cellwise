@@ -4,9 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { UNITS } from "./content";
 
-// The site links each exercise by an id derived from its title until the unit folders in
-// @cellwise/content are written. Once an exercise file exists, its slug is the one the app routes by,
-// so the derived id has to match it.
+// The site lists each exercise from the light listing in @cellwise/content, so its links use the
+// slug the app routes by for every exercise file in the unit folders.
 
 const UNITS_DIR = fileURLToPath(new URL("../../../packages/content/src/units/", import.meta.url));
 

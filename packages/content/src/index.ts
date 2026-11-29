@@ -18,6 +18,8 @@ export type {
     OutlineExercise,
     OutlineUnit,
 } from "./catalog-outline";
+export { listingOf } from "./listing-of";
+export type { ListedCourse, ListedExercise, ListedUnit, Listing } from "./listing-of";
 export { COURSES, UNITS } from "./outline";
 export type { CourseOutline, UnitOutline, UnitSlug } from "./outline";
 export {
