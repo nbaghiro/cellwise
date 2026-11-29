@@ -1,0 +1,171 @@
+# Staging: the same three services as render.yaml under -staging names, on Render's own onrender.com
+# addresses, with Neon's staging branch and Stripe in test mode. It runs with production settings
+# (NODE_ENV=production, no stand-ins) so it behaves like the real thing, and search engines are kept
+# out. Create it as a separate Blueprint pointing at this file; see .docs/deploy.md. If Render adds a
+# suffix to a service's address, update the URLs here.
+#
+# Secrets marked sync: false are entered in the Render dashboard and never committed. The headers
+# must match render.yaml's; apps/api/src/headers.test.ts checks it.
+services:
+    - type: web
+      name: cellwise-staging-api
+      runtime: node
+      region: ohio # beside Neon's AWS us-east-2
+      plan: starter
+      branch: main
+      # Each commit on main that passes CI.
+      autoDeployTrigger: checksPass
+      buildCommand: pnpm install --frozen-lockfile --prod=false
+      # Runs once per deploy, before the new instance takes traffic. A failed migration leaves the
+      # old deploy live.
+      preDeployCommand: pnpm db:migrate
+      startCommand: pnpm start
+      healthCheckPath: /health
+      maxShutdownDelaySeconds: 30
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: NODE_ENV
+            value: production
+          - key: HOST
+            value: 0.0.0.0
+          - key: WEB_URL
+            value: https://cellwise-staging-web.onrender.com
+          - key: SITE_URL
+            value: https://cellwise-staging-site.onrender.com
+          # Neon's direct connection string for the staging branch (the host without -pooler).
+          - key: DATABASE_URL
+            sync: false
+          # The staging branch's Auth URL, from Neon's console.
+          - key: NEON_AUTH_BASE_URL
+            sync: false
+          - key: NEON_AUTH_COOKIE_SECRET
+            generateValue: true
+          # A test-mode restricted key on GalleoApp, Inc.'s Stripe account.
+          - key: STRIPE_SECRET_KEY
+            sync: false
+          # The signing secret of the endpoint https://cellwise-staging-api.onrender.com/api/v1/billing/webhook.
+          - key: STRIPE_WEBHOOK_SECRET
+            sync: false
+          # Optional: error tracking stays off until the API project's DSN is set.
+          - key: SENTRY_DSN
+            sync: false
+          - key: SENTRY_ENVIRONMENT
+            value: staging
+
+    - type: web
+      name: cellwise-staging-web
+      runtime: static
+      branch: main
+      autoDeployTrigger: checksPass
+      buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @cellwise/web build
+      staticPublishPath: apps/web/dist
+      # Files in the build are served as they are; these rules cover every other path, in order.
+      routes:
+          - type: rewrite
+            source: /api/*
+            destination: https://cellwise-staging-api.onrender.com/api/*
+          - type: rewrite
+            source: /health
+            destination: https://cellwise-staging-api.onrender.com/health
+          - type: rewrite
+            source: /*
+            destination: /index.html
+      headers:
+          - path: /*
+            name: Content-Security-Policy
+            value: >-
+                default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'
+                https://*.ingest.sentry.io https://*.ingest.us.sentry.io
+                https://*.ingest.de.sentry.io; object-src 'none'; base-uri 'none';
+                form-action 'self'; frame-ancestors 'none'
+          - path: /*
+            name: Strict-Transport-Security
+            value: max-age=63072000; includeSubDomains
+          - path: /*
+            name: X-Content-Type-Options
+            value: nosniff
+          - path: /*
+            name: X-Frame-Options
+            value: DENY
+          - path: /*
+            name: Referrer-Policy
+            value: strict-origin-when-cross-origin
+          - path: /*
+            name: Permissions-Policy
+            value: >-
+                accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(),
+                magnetometer=(), microphone=(), payment=(), usb=()
+          - path: /*
+            name: Cross-Origin-Opener-Policy
+            value: same-origin
+          - path: /assets/*
+            name: Cache-Control
+            value: public, max-age=31536000, immutable
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: VITE_CELLWISE_SITE_URL
+            value: https://cellwise-staging-site.onrender.com
+          # Optional: the web app's Sentry DSN, once the app reports errors.
+          - key: VITE_SENTRY_DSN
+            sync: false
+          - key: VITE_SENTRY_ENVIRONMENT
+            value: staging
+
+    - type: web
+      name: cellwise-staging-site
+      runtime: static
+      branch: main
+      autoDeployTrigger: checksPass
+      buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @cellwise/site build
+      staticPublishPath: apps/site/dist
+      # The build writes /pricing as pricing.html, so each page is served from its .html file.
+      routes:
+          - type: rewrite
+            source: /units/:slug
+            destination: /units/:slug.html
+          - type: rewrite
+            source: /:page
+            destination: /:page.html
+      headers:
+          - path: /*
+            name: Content-Security-Policy
+            value: >-
+                default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                img-src 'self' data:; font-src 'self' data:; connect-src 'self';
+                object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+          - path: /*
+            name: Strict-Transport-Security
+            value: max-age=63072000; includeSubDomains
+          - path: /*
+            name: X-Content-Type-Options
+            value: nosniff
+          - path: /*
+            name: X-Frame-Options
+            value: DENY
+          - path: /*
+            name: Referrer-Policy
+            value: strict-origin-when-cross-origin
+          - path: /*
+            name: Permissions-Policy
+            value: >-
+                accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(),
+                magnetometer=(), microphone=(), payment=(), usb=()
+          - path: /*
+            name: Cross-Origin-Opener-Policy
+            value: same-origin
+          - path: /_astro/*
+            name: Cache-Control
+            value: public, max-age=31536000, immutable
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: SITE_URL
+            value: https://cellwise-staging-site.onrender.com
+          - key: WEB_URL
+            value: https://cellwise-staging-web.onrender.com
+          # Only production lets search engines in.
+          - key: SITE_INDEXABLE
+            value: "false"

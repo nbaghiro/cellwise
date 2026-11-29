@@ -9,6 +9,41 @@ import solid from "vite-plugin-solid";
 const port = Number(process.env["CELLWISE_WEB_PORT"] ?? 8142);
 const api = process.env["CELLWISE_WEB_API_PROXY"] ?? "http://127.0.0.1:8143";
 
+/**
+ * The headers render.yaml gives this static site on every path, so `vite preview`, and the
+ * production-build e2e projects with it, run under the same policies as the deploy.
+ */
+function renderHeaders(service: string): Record<string, string> {
+    const lines = readFileSync(new URL("../../render.yaml", import.meta.url), "utf8").split("\n");
+    const start = lines.findIndex((line) => line.trim() === `name: ${service}`);
+    if (start < 0) throw new Error(`render.yaml has no service ${service}`);
+    const end = lines.findIndex((line, i) => i > start && line.startsWith("    - type:"));
+    const block = lines.slice(start, end < 0 ? undefined : end);
+    const headers: Record<string, string> = {};
+    const at = block.findIndex((line) => line.trim() === "headers:");
+    let path = "";
+    let name = "";
+    for (let i = at + 1; at >= 0 && i < block.length; i++) {
+        const line = block[i] ?? "";
+        const field = /^\s*(?:- )?(path|name|value): (.*)$/.exec(line);
+        if (!field) {
+            if (/^\s{0,6}\S/.test(line)) break;
+            continue;
+        }
+        const [, key, raw = ""] = field;
+        if (key === "path") path = raw;
+        else if (key === "name") name = raw;
+        else {
+            const indent = line.search(/\S/);
+            const folded: string[] = [];
+            while (raw === ">-" && (block[i + 1]?.search(/\S/) ?? 0) > indent)
+                folded.push((block[++i] ?? "").trim());
+            if (path === "/*") headers[name] = raw === ">-" ? folded.join(" ") : raw;
+        }
+    }
+    return headers;
+}
+
 const OUTLINE_ID = "virtual:cellwise-outline";
 
 /**
@@ -94,5 +129,5 @@ export default defineConfig({
         strictPort: true,
         proxy: { "/api": api, "/health": api },
     },
-    preview: { host: "127.0.0.1", port, strictPort: true },
+    preview: { host: "127.0.0.1", port, strictPort: true, headers: renderHeaders("cellwise-web") },
 });

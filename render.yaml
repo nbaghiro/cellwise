@@ -1,0 +1,182 @@
+# Production on Render: the API as a Node web service, and the web app and the marketing site as
+# static sites. Postgres and sign-in are on Neon. Staging is the same in render.staging.yaml, as a
+# separate Blueprint. The steps are in .docs/deploy.md.
+#
+# The web app calls the API at its own origin, under /api, so Neon Auth's cookies stay first-party:
+# its static site rewrites /api/* and /health to the API service.
+#
+# Secrets marked sync: false are entered in the Render dashboard and never committed.
+#
+# The headers on the two static sites are read by their preview servers too (apps/web/vite.config.ts
+# and apps/site/astro.config.mjs), so the production-build e2e projects run under these exact
+# policies. Keep render.staging.yaml's headers the same; apps/api/src/headers.test.ts checks it.
+services:
+    - type: web
+      name: cellwise-api
+      runtime: node
+      region: ohio # beside Neon's AWS us-east-2
+      plan: starter
+      branch: main
+      # Production deploys by hand, once the same commit has passed on staging.
+      autoDeployTrigger: "off"
+      buildCommand: pnpm install --frozen-lockfile --prod=false
+      # Runs once per deploy, before the new instance takes traffic. A failed migration leaves the
+      # old deploy live.
+      preDeployCommand: pnpm db:migrate
+      startCommand: pnpm start
+      healthCheckPath: /health
+      maxShutdownDelaySeconds: 30
+      domains:
+          - api.cellwise.app
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: NODE_ENV
+            value: production
+          - key: HOST
+            value: 0.0.0.0
+          - key: WEB_URL
+            value: https://app.cellwise.app
+          - key: SITE_URL
+            value: https://cellwise.app
+          # Neon's direct connection string for the production branch (the host without -pooler).
+          - key: DATABASE_URL
+            sync: false
+          # The production branch's Auth URL, from Neon's console.
+          - key: NEON_AUTH_BASE_URL
+            sync: false
+          - key: NEON_AUTH_COOKIE_SECRET
+            generateValue: true
+          # A restricted key on GalleoApp, Inc.'s live Stripe account.
+          - key: STRIPE_SECRET_KEY
+            sync: false
+          # The signing secret of the endpoint https://api.cellwise.app/api/v1/billing/webhook.
+          - key: STRIPE_WEBHOOK_SECRET
+            sync: false
+          # Optional: error tracking stays off until the API project's DSN is set.
+          - key: SENTRY_DSN
+            sync: false
+          - key: SENTRY_ENVIRONMENT
+            value: production
+
+    - type: web
+      name: cellwise-web
+      runtime: static
+      branch: main
+      autoDeployTrigger: "off"
+      buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @cellwise/web build
+      staticPublishPath: apps/web/dist
+      domains:
+          - app.cellwise.app
+      # Files in the build are served as they are; these rules cover every other path, in order.
+      routes:
+          - type: rewrite
+            source: /api/*
+            destination: https://api.cellwise.app/api/*
+          - type: rewrite
+            source: /health
+            destination: https://api.cellwise.app/health
+          - type: rewrite
+            source: /*
+            destination: /index.html
+      headers:
+          - path: /*
+            name: Content-Security-Policy
+            value: >-
+                default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'
+                https://*.ingest.sentry.io https://*.ingest.us.sentry.io
+                https://*.ingest.de.sentry.io; object-src 'none'; base-uri 'none';
+                form-action 'self'; frame-ancestors 'none'
+          - path: /*
+            name: Strict-Transport-Security
+            value: max-age=63072000; includeSubDomains
+          - path: /*
+            name: X-Content-Type-Options
+            value: nosniff
+          - path: /*
+            name: X-Frame-Options
+            value: DENY
+          - path: /*
+            name: Referrer-Policy
+            value: strict-origin-when-cross-origin
+          - path: /*
+            name: Permissions-Policy
+            value: >-
+                accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(),
+                magnetometer=(), microphone=(), payment=(), usb=()
+          - path: /*
+            name: Cross-Origin-Opener-Policy
+            value: same-origin
+          - path: /assets/*
+            name: Cache-Control
+            value: public, max-age=31536000, immutable
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: VITE_CELLWISE_SITE_URL
+            value: https://cellwise.app
+          # Optional: the web app's Sentry DSN, once the app reports errors.
+          - key: VITE_SENTRY_DSN
+            sync: false
+          - key: VITE_SENTRY_ENVIRONMENT
+            value: production
+
+    - type: web
+      name: cellwise-site
+      runtime: static
+      branch: main
+      autoDeployTrigger: "off"
+      buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @cellwise/site build
+      staticPublishPath: apps/site/dist
+      domains:
+          - cellwise.app
+          - www.cellwise.app
+      # The build writes /pricing as pricing.html, so each page is served from its .html file.
+      routes:
+          - type: rewrite
+            source: /units/:slug
+            destination: /units/:slug.html
+          - type: rewrite
+            source: /:page
+            destination: /:page.html
+      headers:
+          - path: /*
+            name: Content-Security-Policy
+            value: >-
+                default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+                img-src 'self' data:; font-src 'self' data:; connect-src 'self';
+                object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+          - path: /*
+            name: Strict-Transport-Security
+            value: max-age=63072000; includeSubDomains
+          - path: /*
+            name: X-Content-Type-Options
+            value: nosniff
+          - path: /*
+            name: X-Frame-Options
+            value: DENY
+          - path: /*
+            name: Referrer-Policy
+            value: strict-origin-when-cross-origin
+          - path: /*
+            name: Permissions-Policy
+            value: >-
+                accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(),
+                magnetometer=(), microphone=(), payment=(), usb=()
+          - path: /*
+            name: Cross-Origin-Opener-Policy
+            value: same-origin
+          - path: /_astro/*
+            name: Cache-Control
+            value: public, max-age=31536000, immutable
+      envVars:
+          - key: NODE_VERSION
+            value: "22"
+          - key: SITE_URL
+            value: https://cellwise.app
+          - key: WEB_URL
+            value: https://app.cellwise.app
+          # Only production lets search engines in.
+          - key: SITE_INDEXABLE
+            value: "true"

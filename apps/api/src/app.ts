@@ -19,6 +19,7 @@ import type { BillingStore, Session } from "./billing";
 import { catalogRoutes } from "./catalog";
 import { type Config, loadConfig } from "./config";
 import { ApiFailure, notImplemented, sendFailure, toFailure } from "./errors";
+import { securityHeaders } from "./headers";
 import { createLimiter, type Limiter } from "./limits";
 import { type Log, writeLog } from "./log";
 import { progressRoutes } from "./progress";
@@ -120,12 +121,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         if (!/\borigin\b/i.test(vary)) c.header("Vary", "Origin", { append: true });
     });
 
-    app.use(async (c, next) => {
-        await next();
-        c.header("X-Content-Type-Options", "nosniff");
-        c.header("Referrer-Policy", "strict-origin-when-cross-origin");
-        c.res.headers.delete("X-Powered-By");
-    });
+    app.use(securityHeaders(deps.config.standIns));
 
     // State-changing requests from another site's page are refused. Requests without an Origin
     // (servers, Stripe's webhook) carry no browser cookies to abuse and go through.
