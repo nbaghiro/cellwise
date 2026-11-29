@@ -17,12 +17,24 @@ const serverUrl = process.env["CELLWISE_TEST_DATABASE_URL"];
 const WEB = "http://localhost:8142";
 const NOW = "2026-11-20T10:00:00.000Z";
 
+/** The stand-in, but able to act like Neon keeping a deleted account's sign-in. */
+class KeepingAuth extends StandInAuth {
+    keep = false;
+
+    override async remove(session: Parameters<StandInAuth["remove"]>[0]) {
+        const gone = await super.remove(session);
+        return gone && !this.keep;
+    }
+}
+
 describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
     const base = new URL(serverUrl ?? "postgres://localhost/unused");
     const name = `cellwise_api_t${randomBytes(4).toString("hex")}`;
     const admin = postgres(base.toString(), { max: 1, onnotice: () => undefined });
     let handle: DbHandle | undefined;
     let app: ReturnType<typeof createApp>;
+    const auth = new KeepingAuth();
+    const reported: { err: unknown; route: string; userId: string | null }[] = [];
 
     beforeAll(async () => {
         await admin.unsafe(`create database "${name}"`);
@@ -33,8 +45,9 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
         app = createApp({
             config: loadConfig({ WEB_URL: WEB, CELLWISE_STAND_INS: "1" }),
             db: handle,
-            auth: new StandInAuth(),
+            auth,
             log: silent,
+            report: (err, context) => reported.push({ err, ...context }),
         });
     });
 
@@ -171,6 +184,26 @@ describe.skipIf(!serverUrl)("accounts and progress in Postgres", () => {
 
         expect((await call("DELETE", "/api/v1/me")).status).toBe(204);
         expect((await call("GET", "/api/v1/me")).status).toBe(401);
+        expect(reported).toEqual([]);
+    });
+
+    it("reports a deletion that left the sign-in behind", async () => {
+        const call = client();
+        const me = await call("POST", "/api/v1/test/session", { email: "k@example.test" });
+        const user = (await me.json()) as { id: string };
+        auth.keep = true;
+        try {
+            expect((await call("DELETE", "/api/v1/me")).status).toBe(204);
+        } finally {
+            auth.keep = false;
+        }
+        expect(reported).toMatchObject([
+            {
+                err: { name: "SignInKept" },
+                route: "/api/v1/me",
+                userId: user.id,
+            },
+        ]);
     });
 
     it("refuses a state change from another site's page", async () => {
@@ -208,6 +241,7 @@ function fakeNeon() {
     const requests: NeonRequest[] = [];
     let opened = 0;
     let outage: "down" | "unreachable" | null = null;
+    let freshSessions = true;
 
     const userOut = (id: string) => {
         const u = [...users.values()].find((x) => x.id === id);
@@ -315,6 +349,8 @@ function fakeNeon() {
             case "delete-user": {
                 const u = [...users.values()].find((x) => x.id === current);
                 if (!u) return json(401, { code: "UNAUTHORIZED", message: "no" });
+                if (!freshSessions)
+                    return json(400, { code: "SESSION_EXPIRED", message: "sign in again" });
                 users.delete(u.email);
                 return json(200, { success: true, message: "User deleted" });
             }
@@ -367,6 +403,10 @@ function fakeNeon() {
         setOutage: (next: typeof outage) => {
             outage = next;
         },
+        /** Makes delete-user refuse every session, as Neon does once a session isn't fresh. */
+        staleSessions: () => {
+            freshSessions = false;
+        },
     };
 }
 
@@ -374,17 +414,26 @@ describe("Neon Auth through the SDK", () => {
     let neon: ReturnType<typeof fakeNeon>;
     let logged: LogEntry[];
     let auth: NeonAuth;
+    let forgetting: "allowed" | "refused";
 
     beforeEach(() => {
         neon = fakeNeon();
         vi.stubGlobal("fetch", neon.fetch);
         logged = [];
+        forgetting = "allowed";
         auth = new NeonAuth({
             baseUrl: NEON,
             cookieSecret: "s".repeat(32),
             origin: APP,
             secure: true,
             names: (id) => Promise.resolve(id === "neon_1" ? "Ada" : null),
+            forget: (id) => {
+                if (forgetting === "refused")
+                    return Promise.reject(new Error("permission denied for schema neon_auth"));
+                const u = [...neon.users.values()].find((x) => x.id === id);
+                if (u) neon.users.delete(u.email);
+                return Promise.resolve();
+            },
             log: (entry) => logged.push(entry),
         });
     });
@@ -484,15 +533,37 @@ describe("Neon Auth through the SDK", () => {
         expect((await auth.session(signed.token))?.name).toBe("Ada L");
         expect(await auth.publicName("neon_1")).toBe("Ada");
 
-        await auth.remove({ token: signed.token, identity: signed.identity });
+        expect(await auth.remove({ token: signed.token, identity: signed.identity })).toBe(true);
         expect(neon.users.size).toBe(0);
-        await auth.remove({ token: signed.token, identity: signed.identity });
-        expect(logged.at(-1)).toMatchObject({ level: "warn", userId: "neon_1" });
 
         const again = await auth.signIn("ada@example.test", "correct horse 9");
         expect(again).toBeNull();
         await auth.signOut("tok-gone");
         expect(neon.calls("sign-out").at(-1)?.cookies.get(SESSION_NAME)).toBe("tok-gone");
+    });
+
+    it("ends the session and deletes from neon_auth when Neon refuses delete-user", async () => {
+        await signUp();
+        const signed = await auth.verify("ada@example.test", CODE);
+        if (!signed) throw new Error("expected a session");
+        neon.staleSessions();
+        expect(await auth.remove({ token: signed.token, identity: signed.identity })).toBe(true);
+        expect(neon.calls("sign-out").at(-1)?.cookies.get(SESSION_NAME)).toBe(signed.token);
+        expect(neon.sessions.size).toBe(0);
+        expect(neon.users.size).toBe(0);
+        expect(logged.at(-1)).toMatchObject({ level: "warn", userId: "neon_1" });
+    });
+
+    it("says the sign-in is still there when neon_auth can't be written either", async () => {
+        await signUp();
+        const signed = await auth.verify("ada@example.test", CODE);
+        if (!signed) throw new Error("expected a session");
+        neon.staleSessions();
+        forgetting = "refused";
+        expect(await auth.remove({ token: signed.token, identity: signed.identity })).toBe(false);
+        expect(neon.sessions.size).toBe(0);
+        expect(neon.users.size).toBe(1);
+        expect(logged.at(-1)).toMatchObject({ level: "error", userId: "neon_1" });
     });
 
     it("refuses to rename when Neon says no", async () => {

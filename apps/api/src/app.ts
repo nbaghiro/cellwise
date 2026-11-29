@@ -93,6 +93,7 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         store: deps.db?.db ?? null,
         auth: deps.auth,
         limiter: deps.limiter,
+        log: deps.log,
         recheck: deps.recheck,
         beforeDelete: async (user) => {
             if (stripe && user.stripeCustomerId)
@@ -101,6 +102,17 @@ export function createApp(overrides: Partial<AppDeps> = {}) {
         },
         afterTestSession: (setup) => {
             if (isStandIn(stripe)) matchStandInStripe(stripe, setup);
+        },
+        reportKept: (c, userId) => {
+            const err = new Error("A deleted account's sign-in is still in Neon Auth");
+            err.name = "SignInKept";
+            deps.report(err, {
+                requestId: c.get("requestId"),
+                method: c.req.method,
+                path: c.req.path,
+                route: matchedRoute(c),
+                userId,
+            });
         },
     };
     const billingStore =

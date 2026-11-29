@@ -439,7 +439,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
     z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
 
 const StripeEnv = z.object({
-    STRIPE_SECRET_KEY: optional(z.string().startsWith("sk_")),
+    STRIPE_SECRET_KEY: optional(z.string().regex(/^(sk|rk)_(live|test)_/)),
     STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_")),
     CELLWISE_STRIPE_WEBHOOK_SECRET: optional(z.string().min(1)),
 });

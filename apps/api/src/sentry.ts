@@ -68,15 +68,22 @@ export function initSentry(config: Config): Reporter {
     };
 }
 
-/** Keeps the account id and drops anything else that could identify someone. */
-function scrub(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
-    const { user, request, ...rest } = event;
+/**
+ * Keeps the account id and drops anything else that could identify someone. The request's URL and
+ * the transaction name hold the filled-in path, which can name a handle, so the route pattern takes
+ * their place.
+ */
+export function scrub(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+    const { user, request, transaction: _path, ...rest } = event;
     const kept: Sentry.ErrorEvent = rest;
+    const route = event.tags?.["route"];
+    const pattern = typeof route === "string" ? route : undefined;
     if (user?.id !== undefined) kept.user = { id: String(user.id) };
+    if (pattern) kept.transaction = pattern;
     if (request) {
         kept.request = {};
         if (request.method) kept.request.method = request.method;
-        if (request.url) kept.request.url = request.url.split("?")[0] ?? "";
+        if (pattern) kept.request.url = pattern;
     }
     return kept;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config";
-import { initSentry, standInSentry } from "./sentry";
+import { initSentry, scrub, standInSentry } from "./sentry";
 
 const context = (requestId: string, userId: string | null) => ({
     requestId,
@@ -46,5 +46,34 @@ describe("standInSentry", () => {
         const [second] = sentry.events?.({ request: "r2" }) ?? [];
         expect(second?.exception).toEqual({ type: "Error", value: "not an error" });
         expect(second).not.toHaveProperty("user");
+    });
+});
+
+describe("scrub", () => {
+    it("swaps the filled-in path for the route pattern and keeps only the account id", () => {
+        const event = scrub({
+            type: undefined,
+            transaction: "GET /api/v1/profiles/ada",
+            tags: { route: "/api/v1/profiles/:handle" },
+            user: { id: "user_1", email: "ada@example.test", ip_address: "203.0.113.9" },
+            request: {
+                method: "GET",
+                url: "https://api.example.test/api/v1/profiles/ada?x=1",
+                headers: { cookie: "cellwise_session=s" },
+            },
+        });
+        expect(event.user).toEqual({ id: "user_1" });
+        expect(event.transaction).toBe("/api/v1/profiles/:handle");
+        expect(event.request).toEqual({ method: "GET", url: "/api/v1/profiles/:handle" });
+    });
+
+    it("drops the path when there's no route to stand in for it", () => {
+        const event = scrub({
+            type: undefined,
+            transaction: "GET /api/v1/profiles/ada",
+            request: { method: "GET", url: "https://api.example.test/api/v1/profiles/ada" },
+        });
+        expect(event.transaction).toBeUndefined();
+        expect(event.request).toEqual({ method: "GET" });
     });
 });

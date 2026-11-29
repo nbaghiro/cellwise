@@ -82,6 +82,15 @@ describe("stripeFromEnv", () => {
         expect(isStandIn(stripeFromEnv({ ...setup, env: keys }))).toBe(false);
     });
 
+    it("accepts restricted keys and refuses anything else", () => {
+        const env = { STRIPE_SECRET_KEY: "rk_live_abc", STRIPE_WEBHOOK_SECRET: "whsec_1" };
+        expect(isStandIn(stripeFromEnv({ ...setup, production: true, env }))).toBe(false);
+        const wrong = { ...env, STRIPE_SECRET_KEY: "pk_live_abc" };
+        expect(() => stripeFromEnv({ ...setup, production: true, env: wrong })).toThrow(
+            /STRIPE_SECRET_KEY/,
+        );
+    });
+
     it("refuses production without keys", () => {
         expect(() => stripeFromEnv({ ...setup, production: true, env: {} })).toThrow(
             /STRIPE_SECRET_KEY/,

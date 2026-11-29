@@ -43,12 +43,15 @@ export interface AccountDeps {
     readonly store: Db | null;
     readonly auth: AuthProvider | null;
     readonly limiter: Limiter;
+    readonly log: Log;
     /** Runs the server re-check on every completion. */
     readonly recheck: boolean;
     /** Runs before an account's rows are deleted, such as to cancel its subscription. */
     readonly beforeDelete: (user: UserRow) => Promise<void>;
     /** Runs after the stand-in test session sets up an account, so billing can match it. */
     readonly afterTestSession: (setup: TestSessionSetup) => void;
+    /** Sends a deletion that left a sign-in behind to error tracking, so it gets finished. */
+    readonly reportKept: (c: Context, userId: string) => void;
 }
 
 export interface TestSessionSetup {
@@ -209,7 +212,8 @@ export interface AuthProvider {
     signOut(token: string): Promise<void>;
     session(token: string): Promise<Identity | null>;
     rename(session: Session, name: string): Promise<void>;
-    remove(session: Session): Promise<void>;
+    /** Deletes the sign-in and ends its sessions. False when the sign-in is still there. */
+    remove(session: Session): Promise<boolean>;
     /** The name another account shows on its public profile. */
     publicName(id: string): Promise<string | null>;
     /**
@@ -329,9 +333,9 @@ export class StandInAuth implements AuthProvider {
         return Promise.resolve();
     }
 
-    remove(session: Session): Promise<void> {
+    remove(session: Session): Promise<boolean> {
         this.forget(session.identity.id);
-        return Promise.resolve();
+        return Promise.resolve(true);
     }
 
     publicName(id: string): Promise<string | null> {
@@ -412,6 +416,8 @@ export interface NeonAuthOptions {
     readonly secure: boolean;
     /** The name another account shows, read from the tables Neon Auth keeps in the database. */
     readonly names: (id: string) => Promise<string | null>;
+    /** Deletes the user from those tables, for when Neon refuses delete-user. Throws if it can't. */
+    readonly forget: (id: string) => Promise<void>;
     readonly log: Log;
 }
 
@@ -622,19 +628,37 @@ export class NeonAuth implements AuthProvider {
         if (error) throw failed("rename", error);
     }
 
+    // Neon's delete-user wants a fresh session, which a 30-day cookie often isn't. When it says no,
+    // the session still ends and the user comes out of neon_auth directly.
     async remove(session: Session) {
         this.cache.delete(session.token);
         const call = this.client({ [NEON_AUTH_SESSION_COOKIE_NAME]: session.token });
         const { error } = await call.server.deleteUser({});
-        // The account's rows are already gone, so a sign-in left behind starts a fresh account.
-        if (error)
-            this.opts.log({
-                level: "warn",
-                msg: "Neon Auth didn't delete a user",
-                userId: session.identity.id,
-                status: error.status,
-                code: error.code,
-            });
+        if (!error) return true;
+        const userId = session.identity.id;
+        await this.signOut(session.token);
+        const forgotten = await this.opts.forget(userId).then(
+            () => true,
+            (err: unknown) => {
+                this.opts.log({
+                    level: "warn",
+                    msg: "Couldn't delete a user from neon_auth",
+                    userId,
+                    error: err instanceof Error ? err.message : String(err),
+                });
+                return false;
+            },
+        );
+        this.opts.log({
+            level: forgotten ? "warn" : "error",
+            msg: forgotten
+                ? "Neon Auth refused delete-user, so the user was deleted from neon_auth"
+                : "Neon Auth kept a deleted account's sign-in: remove it with neonctl neon-auth user delete",
+            userId,
+            status: error.status,
+            code: error.code,
+        });
+        return forgotten;
     }
 
     publicName(id: string) {
@@ -702,6 +726,10 @@ export function authFromConfig(config: Config, db: Db | null, log: Log): AuthPro
             );
             return rows[0]?.name ?? null;
         },
+        forget: async (id) => {
+            if (!db) throw new Error("No database to delete the user from");
+            await db.execute(sql`delete from neon_auth."user" where id = ${id}`);
+        },
     });
 }
 
@@ -742,7 +770,14 @@ export function authRoutes(deps: AccountDeps) {
 
     // Every attempt counts against the address, and against the address and email together.
     const limit = (c: Context<AppEnv>, email?: string) => {
-        const ip = clientIp(c);
+        const ip = clientIp(c, deps.config.proxyHops);
+        if (deps.config.logClientIp)
+            deps.log({
+                level: "info",
+                msg: "Sign-in request address",
+                forwarded: c.req.header("x-forwarded-for") ?? null,
+                counted: ip,
+            });
         if (email) deps.limiter.hit(c, "auth-email", `${ip}|${normal(email)}`);
         else deps.limiter.hit(c, "auth-ip", ip);
     };
@@ -913,7 +948,8 @@ export function meRoutes(deps: AccountDeps) {
         const { session, row } = await currentAccount(c, deps);
         await deps.beforeDelete(row);
         await requireStore(deps).delete(users).where(eq(users.id, row.id));
-        await requireAuth(deps).remove(session);
+        const removed = await requireAuth(deps).remove(session);
+        if (!removed) deps.reportKept(c, row.id);
         endSession(c);
         return c.body(null, 204);
     });

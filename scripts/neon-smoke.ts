@@ -35,6 +35,8 @@ const auth = new NeonAuth({
     origin,
     secure: origin.startsWith("https:"),
     names: () => Promise.resolve(null),
+    // Leaves Neon's own delete-user as the only way out, so the delete step tests it alone.
+    forget: () => Promise.reject(new Error("The smoke test doesn't delete from neon_auth.")),
     log: (entry: LogEntry) => {
         process.stderr.write(`${JSON.stringify(entry)}\n`);
     },
@@ -86,7 +88,8 @@ await step("Read the session back", async () => {
 await step("Rename", () => auth.rename(signed, `${name} (renamed)`));
 
 await step("Delete the account", async () => {
-    await auth.remove(signed);
+    if (!(await auth.remove(signed)))
+        throw new Error("Neon refused delete-user. See step 10 in .docs/neon-auth.md.");
     const again = await auth.signIn(email, password);
     if (again) throw new Error("The account still signs in. Turn on user deletion in Neon.");
 });

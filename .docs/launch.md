@@ -44,6 +44,11 @@ terminal once those exist.
 - [ ] Every item under "To confirm on staging" in `deploy.md` checked: the `/api/*` rewrite with
       POST bodies and cookies, the visitor's address in the rate limiter, clean URLs and the 404
       page on the site.
+- [ ] **Blocks launch:** the two-network check in `deploy.md`. Sign-ins over Wi-Fi and over
+      mobile data log two different `counted` addresses, `TRUSTED_PROXY_HOPS` is set to match in
+      both blueprints, and `CELLWISE_LOG_CLIENT_IP` is removed from staging.
+- [ ] Deleting an account removes its row from `neon_auth."user"`, with no `SignInKept` error in
+      Sentry.
 - [ ] `/health` through the app answers `{"ok":true,"db":"up"}`.
 - [ ] Headers on the app, the site and the API match `deploy.md`, and the browser console shows no
       content security policy reports on the site, the auth pages, the library and an exercise.
@@ -70,6 +75,9 @@ terminal once those exist.
 - [ ] The privacy policy, terms and cookie page reviewed by someone qualified, for the countries
       Cellwise sells in. They need to name the processors in use: Render, Neon, Stripe, Sentry,
       Google (sign-in) and the analytics provider.
+- [ ] Before `VITE_POSTHOG_KEY`, `VITE_SENTRY_DSN` or `SENTRY_DSN` is set in production, the privacy
+      page names PostHog and Sentry and says error reports carry the account id. It does today;
+      check it again if the provider or what's sent changes.
 - [ ] Stripe's tax settings decided (Stripe Tax registrations), and the prices shown on the site
       matching what Checkout charges.
 - [ ] Refund and cancellation wording in the terms matching the portal's settings.

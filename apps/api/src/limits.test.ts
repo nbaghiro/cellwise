@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
-import { clientIp, createLimiter, opens, RULES } from "./limits";
+import { clientIp, createLimiter, opens, pickIp, RULES } from "./limits";
 import { silent } from "./log";
 
 function limited(clock: () => number) {
@@ -38,9 +38,17 @@ describe("the rate limiter", () => {
 
 describe("the client address", () => {
     it("takes the entry the proxy added, not one the client wrote", async () => {
-        const app = new Hono().get("/", (c) => c.text(clientIp(c)));
+        const app = new Hono().get("/", (c) => c.text(clientIp(c, 1)));
         const res = await app.request("/", { headers: { "X-Forwarded-For": "6.6.6.6, 10.0.0.9" } });
         expect(await res.text()).toBe("10.0.0.9");
+    });
+
+    it("counts back one entry per proxy of ours, and falls back to the connection", () => {
+        const chain = "6.6.6.6, 203.0.113.7, 10.0.0.9";
+        expect(pickIp(chain, 2, "10.1.1.1")).toBe("203.0.113.7");
+        expect(pickIp(chain, 0, "10.1.1.1")).toBe("10.1.1.1");
+        expect(pickIp("203.0.113.7", 2, "10.1.1.1")).toBe("10.1.1.1");
+        expect(pickIp(undefined, 1, "10.1.1.1")).toBe("10.1.1.1");
     });
 });
 

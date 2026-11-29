@@ -61,11 +61,23 @@ function send(Sentry: SentryModule, err: unknown, scope: ErrorScope): void {
     });
 }
 
-/** Keeps the account id and the page's path; drops anything else that could identify someone. */
-function scrub(event: ErrorEvent): ErrorEvent {
-    const { user, request, ...rest } = event;
+/**
+ * Keeps the account id and the page's route pattern; drops anything else that could identify
+ * someone. Errors caught outside a screen have no route tag, so their path is masked instead.
+ */
+export function scrub(event: ErrorEvent): ErrorEvent {
+    const { user, request, transaction, ...rest } = event;
     const kept: ErrorEvent = rest;
+    const route = event.tags?.["route"];
     if (user?.id !== undefined) kept.user = { id: String(user.id) };
-    if (request?.url) kept.request = { url: request.url.split(/[?#]/)[0] ?? "" };
+    if (typeof route === "string") kept.request = { url: route };
+    else if (request?.url) kept.request = { url: maskPath(request.url) };
+    if (transaction) kept.transaction = typeof route === "string" ? route : maskPath(transaction);
     return kept;
+}
+
+/** The path of a URL, with the parts that can name someone swapped for their pattern. */
+export function maskPath(url: string): string {
+    const path = url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, "").split(/[?#]/)[0] ?? "";
+    return path.replace(/^\/u\/[^/]+/, "/u/:handle") || "/";
 }

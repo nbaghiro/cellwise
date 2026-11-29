@@ -11,10 +11,11 @@ on:
                 type: boolean
                 default: false
 
-# A new push cancels the run still going on the same branch or pull request.
+# A new push to a pull request cancels its run still going. Every commit on main gets a run of its
+# own, since a shared group would cancel the pending ones and staging deploys only checked commits.
 concurrency:
-    group: ci-${{ github.event.pull_request.number || github.ref }}
-    cancel-in-progress: true
+    group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
     check:

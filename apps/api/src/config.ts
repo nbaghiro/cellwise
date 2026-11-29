@@ -23,6 +23,10 @@ const EnvSchema = z.object({
     /** The release errors are filed under. Render sets RENDER_GIT_COMMIT to the deployed sha. */
     SENTRY_RELEASE: optional(z.string().min(1)),
     RENDER_GIT_COMMIT: optional(z.string().min(1)),
+    /** How many of our proxies add to X-Forwarded-For. 0 uses the connection's address. */
+    TRUSTED_PROXY_HOPS: optional(z.coerce.number().int().min(0).max(5)),
+    /** "1" logs each sign-in request's forwarded chain, to set the hops on a new host. */
+    CELLWISE_LOG_CLIENT_IP: optional(z.enum(["0", "1"])),
     /** "1" serves the test routes and reads the test headers. Never in production. */
     CELLWISE_STAND_INS: optional(z.enum(["0", "1"])),
 });
@@ -39,6 +43,9 @@ export interface Config {
     sentry: { dsn: string; environment: string } | null;
     /** The git sha this build came from, or "dev" outside a deploy. */
     release: string;
+    /** How many X-Forwarded-For entries, from the right, our own proxies added. */
+    proxyHops: number;
+    logClientIp: boolean;
     /** Test routes and headers for the e2e suite, in place of the third parties. */
     standIns: boolean;
 }
@@ -87,6 +94,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
             ? { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT ?? nodeEnv }
             : null,
         release: e.SENTRY_RELEASE ?? e.RENDER_GIT_COMMIT ?? "dev",
+        proxyHops: e.TRUSTED_PROXY_HOPS ?? 1,
+        logClientIp: e.CELLWISE_LOG_CLIENT_IP === "1",
         standIns: e.CELLWISE_STAND_INS === "1",
     };
 }

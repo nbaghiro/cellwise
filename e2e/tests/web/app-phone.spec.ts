@@ -143,7 +143,10 @@ test.describe("APP-PHONE The app at phone width", () => {
         await page.goto(APP_ROUTES.badges);
         expect(await scrollsSideways(page)).toBe(false);
         const wall = tid(page, BADGES.wallItem);
-        expect(await top(wall.last())).toBeGreaterThan(await top(wall.first()));
+        // The wall can still be rendering as the account's progress arrives.
+        await expect
+            .poll(async () => (await top(wall.last())) > (await top(wall.first())))
+            .toBe(true);
         await page.goto(APP_ROUTES.profile);
         expect(await scrollsSideways(page)).toBe(false);
         expect(await top(tid(page, PROFILE.countUnit))).toBeGreaterThanOrEqual(

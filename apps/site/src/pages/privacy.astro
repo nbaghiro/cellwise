@@ -75,16 +75,24 @@ const mail = `mailto:${COMPANY.email}`;
         </li>
         <li>
             <b>Sentry</b> receives error reports from the app and the API, so we can find and fix
-            problems. Reports are set up to leave out personal details.
+            problems. A report carries your account id, so we can tell whether a problem affects one
+            account or many. Reports are set up to leave out your name, email address, handle and
+            what you type.
+        </li>
+        <li>
+            <b>PostHog</b> receives product analytics from the app: when an exercise is started or
+            finished, when a unit's badge is earned, and when a trial or checkout starts, with the
+            exercise and whether you're on Free or Pro. The events carry no account id, name or
+            email address, PostHog discards your IP address, and no cookie is set. The app sends
+            nothing when your browser asks sites not to track you.
         </li>
         <li>
             <b>Render</b> hosts the site, the app and the API.
         </li>
     </ul>
     <p>
-        We don't use advertising or third-party analytics tools. If we add product analytics, we'll
-        name the provider here before it's switched on, and anything that needs a non-essential
-        cookie will ask you first.
+        We don't use advertising tools. Anything that needs a non-essential cookie will ask you
+        first.
     </p>
 
     <h2>How long we keep it</h2>
@@ -97,10 +105,11 @@ const mail = `mailto:${COMPANY.email}`;
     <h2>Deleting your data</h2>
     <p>
         You can delete your account from Settings in <a href={APP.library}>the app</a>. Deleting it
-        removes your account record and all your progress from our database straight away, and signs
-        you out. If you sign in again with the same email address, you start with a new, empty
-        account. You can also ask us to delete your data by writing to
-        <a href={mail}>{COMPANY.email}</a>.
+        removes your account record and all your progress from our database straight away, deletes
+        your name, email address and password from Neon Auth, and signs you out. If Neon Auth can't
+        delete your sign-in at that moment, we're alerted and remove it by hand. If you sign up
+        again with the same email address, you start with a new, empty account. You can also ask us
+        to delete your data by writing to <a href={mail}>{COMPANY.email}</a>.
     </p>
     <p>
         To remove only your public profile, clear your handle in settings. You can also write to us

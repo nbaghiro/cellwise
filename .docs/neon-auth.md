@@ -88,9 +88,13 @@ its own Auth URL.
       is chosen. Turn off **Allow Localhost** on this branch before launch.
 9. Set the application name to Cellwise. It appears in Neon's emails.
 10. If the console has a switch for letting people **delete their own account**, turn it on.
-    Tondo found that Neon refused `delete-user` on its project. When that happens Cellwise still
-    deletes the account's progress and settings, logs a warning, and the Neon user has to be
-    removed by hand with `neonctl neon-auth user delete`.
+    Tondo found that Neon refused `delete-user` on its project, and Better Auth asks for a fresh
+    session to delete without a password, which a 30-day cookie often isn't. When Neon refuses,
+    Cellwise still deletes the account's progress and settings, ends the Neon session, and deletes
+    the user from `neon_auth."user"` through `DATABASE_URL`. If the database refuses that too, the
+    API sends a `SignInKept` error to Sentry with the account id, and the user has to be removed
+    by hand with `neonctl neon-auth user delete`. The smoke script tests `delete-user` on its own,
+    without the fallback.
 
 ## Set up Google
 

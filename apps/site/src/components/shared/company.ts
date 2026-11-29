@@ -5,4 +5,4 @@ export const COMPANY = {
 } as const;
 
 /** The date the legal pages were last changed. */
-export const LEGAL_UPDATED = "28 November 2026";
+export const LEGAL_UPDATED = "29 November 2026";

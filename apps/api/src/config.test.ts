@@ -15,6 +15,8 @@ describe("loadConfig", () => {
             neonAuth: null,
             sentry: null,
             release: "dev",
+            proxyHops: 1,
+            logClientIp: false,
             standIns: false,
         });
     });
@@ -30,6 +32,8 @@ describe("loadConfig", () => {
             NEON_AUTH_COOKIE_SECRET: SECRET,
             SENTRY_DSN: "https://key@o1.ingest.sentry.io/1",
             RENDER_GIT_COMMIT: "3f2a9c1",
+            TRUSTED_PROXY_HOPS: "2",
+            CELLWISE_LOG_CLIENT_IP: "1",
         });
         expect(config).toEqual({
             env: "production",
@@ -40,6 +44,8 @@ describe("loadConfig", () => {
             neonAuth: { baseUrl: "https://ep-x.neonauth.test/neondb/auth", cookieSecret: SECRET },
             sentry: { dsn: "https://key@o1.ingest.sentry.io/1", environment: "production" },
             release: "3f2a9c1",
+            proxyHops: 2,
+            logClientIp: true,
             standIns: false,
         });
     });
@@ -71,6 +77,8 @@ describe("loadConfig", () => {
         { DATABASE_URL: "mysql://x@y/z" },
         { WEB_URL: "not a url" },
         { NODE_ENV: "staging" },
+        { TRUSTED_PROXY_HOPS: "-1" },
+        { TRUSTED_PROXY_HOPS: "two" },
         {
             NODE_ENV: "production",
             WEB_URL: "https://app.cellwise.test",

@@ -35,6 +35,10 @@ services:
             value: production
           - key: HOST
             value: 0.0.0.0
+          # Proxies of ours that add to X-Forwarded-For. Unchecked behind the web app's /api
+          # rewrite, which may add a second; see "The visitor's address" in .docs/deploy.md.
+          - key: TRUSTED_PROXY_HOPS
+            value: "1"
           - key: WEB_URL
             value: https://app.cellwise.app
           - key: SITE_URL
