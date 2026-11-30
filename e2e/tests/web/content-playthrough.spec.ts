@@ -28,15 +28,17 @@ test.use({
     allowedErrors: [/status of 429 \(Too Many Requests\) \S+\/api\/v1\/progress\//],
 });
 
-const exercises = (): ExportedExercise[] => loadCatalog().units.flatMap((u) => u.exercises);
+// One test per unit and journey, so CI shards share the catalogue instead of one taking all of it.
+const UNITS = loadCatalog().units;
+const allExercises = (): ExportedExercise[] => UNITS.flatMap((u) => u.exercises);
 
 async function open(page: Page, exercise: ExportedExercise): Promise<void> {
     await page.goto(APP_ROUTES.exercise(exercise.id));
     await expect(tid(page, PLAYER.title)).toHaveText(exercise.title);
 }
 
-async function playAll(page: Page, os: Os): Promise<void> {
-    for (const exercise of exercises()) {
+async function playAll(page: Page, os: Os, exercises: ExportedExercise[]): Promise<void> {
+    for (const exercise of exercises) {
         await test.step(exercise.id, async () => {
             await open(page, exercise);
             await playExercise(page, exercise, os);
@@ -46,87 +48,93 @@ async function playAll(page: Page, os: Os): Promise<void> {
 }
 
 surface("CONTENT-PLAYTHROUGH", () => {
-    test.describe.configure({ timeout: 3_600_000 });
+    test.describe.configure({ timeout: 900_000 });
     // Formats, charts, PivotTables, drills and runs need a keyboard and a wide screen.
     test.skip(({ isMobile }) => isMobile, "Playing every exercise needs a desktop");
 
-    test("CONTENT-PLAYTHROUGH-01 every exercise passes with its reference solution", async ({
-        page,
-    }) => {
-        pending("APP-EXERCISE", "APP-DONE");
-        await playAll(page, await osOf(page));
-    });
+    for (const unit of UNITS) {
+        test(`CONTENT-PLAYTHROUGH-01 every exercise passes with its reference solution, ${unit.slug}`, async ({
+            page,
+        }) => {
+            pending("APP-EXERCISE", "APP-DONE");
+            await playAll(page, await osOf(page), unit.exercises);
+        });
 
-    test("CONTENT-PLAYTHROUGH-02 typed values don't pass steps that check formulas", async ({
-        page,
-    }) => {
-        pending("APP-EXERCISE");
-        const os = await osOf(page);
-        for (const exercise of exercises()) {
-            if (!exercise.steps.some((s) => s.checksFormulas)) continue;
-            await test.step(exercise.id, async () => {
-                await open(page, exercise);
-                for (const [i, step] of exercise.steps.entries()) {
-                    await atStep(page, i);
-                    if (step.checksFormulas) {
-                        for (const action of step.typedValues ?? []) await act(page, action, os);
-                        await settle(page);
-                        // A step that checks as you type shows no Check button until it passes,
-                        // and a task run's button restarts the run.
-                        const primary = tid(page, PLAYER.primary);
-                        const check =
-                            (await primary.isVisible()) && /check/i.test(await primary.innerText());
-                        if (check) {
-                            await primary.click();
-                            await expect(tid(page, PLAYER.feedback)).toHaveAttribute(
-                                ATTR.state,
-                                "bad",
-                            );
-                        } else
-                            await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(
-                                ATTR.state,
-                                "ok",
-                            );
+        test(`CONTENT-PLAYTHROUGH-02 typed values don't pass steps that check formulas, ${unit.slug}`, async ({
+            page,
+        }) => {
+            pending("APP-EXERCISE");
+            const os = await osOf(page);
+            for (const exercise of unit.exercises) {
+                if (!exercise.steps.some((s) => s.checksFormulas)) continue;
+                await test.step(exercise.id, async () => {
+                    await open(page, exercise);
+                    for (const [i, step] of exercise.steps.entries()) {
+                        await atStep(page, i);
+                        if (step.checksFormulas) {
+                            for (const action of step.typedValues ?? [])
+                                await act(page, action, os);
+                            await settle(page);
+                            // A step that checks as you type shows no Check button until it passes,
+                            // and a task run's button restarts the run.
+                            const primary = tid(page, PLAYER.primary);
+                            const check =
+                                (await primary.isVisible()) &&
+                                /check/i.test(await primary.innerText());
+                            if (check) {
+                                await primary.click();
+                                await expect(tid(page, PLAYER.feedback)).toHaveAttribute(
+                                    ATTR.state,
+                                    "bad",
+                                );
+                            } else
+                                await expect(tid(page, PLAYER.feedback)).not.toHaveAttribute(
+                                    ATTR.state,
+                                    "ok",
+                                );
+                        }
+                        await solveStep(page, step, os);
+                        await tid(page, PLAYER.primary).click();
                     }
-                    await solveStep(page, step, os);
-                    await tid(page, PLAYER.primary).click();
-                }
-            });
-        }
-    });
+                });
+            }
+        });
 
-    test("CONTENT-PLAYTHROUGH-03 every hint level shows on every step with hints", async ({
-        page,
-    }) => {
-        pending("APP-EXERCISE", "APP-HINTS");
-        const os = await osOf(page);
-        for (const exercise of exercises()) {
-            if (!exercise.steps.some((s) => s.hints > 0)) continue;
-            await test.step(exercise.id, async () => {
-                await open(page, exercise);
-                for (const [i, step] of exercise.steps.entries()) {
-                    await atStep(page, i);
-                    const seen = new Set<string>();
-                    for (let level = 1; level <= step.hints; level++) {
-                        await tid(page, PLAYER.hint).click();
-                        const text = (await tid(page, PLAYER.feedback).innerText()).trim();
-                        expect(text, `hint ${String(level)} of step ${String(i + 1)}`).not.toBe("");
-                        expect(seen.has(text), `hint ${String(level)} repeats`).toBe(false);
-                        seen.add(text);
+        test(`CONTENT-PLAYTHROUGH-03 every hint level shows on every step with hints, ${unit.slug}`, async ({
+            page,
+        }) => {
+            pending("APP-EXERCISE", "APP-HINTS");
+            const os = await osOf(page);
+            for (const exercise of unit.exercises) {
+                if (!exercise.steps.some((s) => s.hints > 0)) continue;
+                await test.step(exercise.id, async () => {
+                    await open(page, exercise);
+                    for (const [i, step] of exercise.steps.entries()) {
+                        await atStep(page, i);
+                        const seen = new Set<string>();
+                        for (let level = 1; level <= step.hints; level++) {
+                            await tid(page, PLAYER.hint).click();
+                            const text = (await tid(page, PLAYER.feedback).innerText()).trim();
+                            expect(text, `hint ${String(level)} of step ${String(i + 1)}`).not.toBe(
+                                "",
+                            );
+                            expect(seen.has(text), `hint ${String(level)} repeats`).toBe(false);
+                            seen.add(text);
+                        }
+                        await solveStep(page, step, os);
+                        await tid(page, PLAYER.primary).click();
                     }
-                    await solveStep(page, step, os);
-                    await tid(page, PLAYER.primary).click();
-                }
-            });
-        }
-    });
+                });
+            }
+        });
+    }
 
     test("CONTENT-PLAYTHROUGH-04 copy that names keys shows the Mac and Windows labels", async ({
         page,
         setKeyboard,
     }) => {
         pending("APP-EXERCISE", "APP-KEYBOARD");
-        const withKeys = exercises().filter((e) => e.steps[0]?.keys.length);
+        const withKeys = allExercises().filter((e) => e.steps[0]?.keys.length);
         expect(withKeys.length).toBeGreaterThan(0);
         for (const os of ["mac", "win"] as Os[]) {
             // Signed in, the account's keyboard is the one the app uses.
@@ -154,6 +162,6 @@ surface("CONTENT-PLAYTHROUGH", () => {
     }) => {
         pending("X-SMOKE");
         test.skip(!process.env["CELLWISE_WEB_URL"], "Set CELLWISE_WEB_URL to the staging app");
-        await playAll(page, await osOf(page));
+        await playAll(page, await osOf(page), allExercises());
     });
 });

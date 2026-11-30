@@ -44,6 +44,7 @@ surface("APP-PROFILE", () => {
         await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.profile);
         const pins = tid(tid(page, PROFILE.pinned), PROFILE.pinnedItem);
+        await expect(pins.nth(1)).toBeVisible();
         const n = await pins.count();
         expect(n).toBeGreaterThan(1);
         expect(n).toBeLessThanOrEqual(6);

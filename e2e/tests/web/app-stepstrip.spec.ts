@@ -7,7 +7,7 @@ import {
     openExercise,
     passLockStep,
     primary,
-    readOutline,
+    loadCatalog,
     readRaw,
     stepLabel,
     STORAGE,
@@ -35,7 +35,11 @@ surface("APP-STEPSTRIP", () => {
     });
 
     test("APP-STEPSTRIP-01 a one-step exercise has no strip", async ({ page }) => {
-        const ids = (await readOutline(page)).units.flatMap((u) => u.exercises);
+        // Only one-step exercises from the exported catalogue, so a phone doesn't open every one.
+        const ids = loadCatalog()
+            .units.flatMap((u) => u.exercises)
+            .filter((e) => e.steps.length === 1)
+            .map((e) => e.id);
         let found = "";
         for (const id of ids) {
             await page.goto(APP_ROUTES.exercise(id));
