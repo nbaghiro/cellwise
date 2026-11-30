@@ -7,6 +7,8 @@ import {
     expect,
     item,
     pending,
+    playById,
+    proWhenGated,
     SheetGrid,
     surface,
     test,
@@ -17,6 +19,9 @@ import {
 // a pass mark: an intro card and clock, then a SUM exam task on the orders sheet (D2:D9), a
 // High/Low label filled down E2:E9, a rep-name clean (B2:B4) and a three-key drill. Cases give no
 // hints.
+
+/** A free case from the launch catalogue, for the journey that finishes one in the app. */
+const CASE = "grid-basics/case-shelter-intake";
 
 const DRILL: Record<string, ShortcutId> = {
     "Fill down": "fillDown",
@@ -146,10 +151,11 @@ surface("FMT-CASE", () => {
         page,
     }) => {
         pending("APP-DONE");
-        await open(page);
-        await playSteps(page);
-        await tid(page, PLAYER.primary).click();
-        await expect(tid(page, DONE.root)).toBeVisible();
+        // The harness has no completion moment, so this plays a free catalogue case in the app.
+        await proWhenGated(page);
+        await page.goto(APP_ROUTES.exercise(CASE));
+        await expect(tid(page, PLAYER.root)).toBeVisible();
+        await playById(page, CASE);
         await expect(tid(page, DONE.badge)).toBeVisible();
         await expect(tid(page, DONE.time)).toHaveText(/\d+:\d{2}/);
         await expect(tid(page, DONE.hints)).toContainText("0");

@@ -222,6 +222,12 @@ export function Ribbon(props: RibbonProps) {
                                 spellcheck={false}
                                 onFocus={(e) => {
                                     e.currentTarget.select();
+                                    justFocused = true;
+                                }}
+                                onMouseUp={(e) => {
+                                    // Safari clears the selection when the focusing click ends.
+                                    if (justFocused) e.preventDefault();
+                                    justFocused = false;
                                 }}
                                 onKeyDown={(e) => {
                                     if (e.key === "Enter") {

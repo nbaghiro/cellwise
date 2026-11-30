@@ -1009,7 +1009,7 @@ hold or abort requests with `page.route`.
 | FMT-CASE-03 | Under one minute left                                       | Clock gets `data-state="bad"`                                                             |
 | FMT-CASE-04 | Clock reaches zero                                          | Clock stops at 0:00; you can still finish (a case isn't failed by time)                    |
 | FMT-CASE-05 | Work through mixed steps                                    | Each step uses its own format; hints follow the case's rule                               |
-| FMT-CASE-06 | Finish                                                      | Earns its badge like any exercise (no pass mark); time and hints shown                    |
+| FMT-CASE-06 | Finish a free catalogue case in the app (the harness has no completion moment) | Earns its badge like any exercise (no pass mark); time and hints shown                    |
 
 ### FMT-EXAMTASK
 
