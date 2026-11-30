@@ -132,6 +132,7 @@ surface("APP-POSTMARK", () => {
         await page.goto(APP_ROUTES.course(STARTER.id));
         const course = tid(tid(page, COURSE.badge), BADGE.art);
         await expect(course).toHaveAttribute(ATTR.badge, "course");
+        await expect(course).toHaveAttribute(ATTR.state, "earned");
         const c = await drawing(course);
         expect(c.paths, "perforated edge").toBe(1);
         expect(c.rects, "double frame").toBe(2);
@@ -139,6 +140,7 @@ surface("APP-POSTMARK", () => {
         const unit = tid(page, UNIT.root).locator(
             `[data-testid="${BADGE.art}"][${ATTR.badge}="unit"][${ATTR.size}="72"]`,
         );
+        await expect(unit).toHaveAttribute(ATTR.state, "earned");
         const u = await drawing(unit);
         expect(u.paths).toBe(1);
         expect(u.rects, "single frame").toBe(1);

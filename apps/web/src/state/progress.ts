@@ -9,9 +9,13 @@ import type { Progress } from "./progress-model";
 
 const [progress, setProgress] = createSignal<Progress>(emptyProgress());
 const [sync, setSync] = createSignal<Sync>(noSync);
+const [loaded, setLoaded] = createSignal(false);
 
 /** Everything opened and finished, including ids the catalogue no longer has. */
 export { progress };
+
+/** True once the account's record has arrived, so screens don't guess from an empty one. */
+export const progressLoaded = loaded;
 
 /** The sync in use: the account's once signed in, a no-op before then. */
 export const currentSync = sync;
@@ -42,11 +46,13 @@ export function recordFinish(id: string): string {
 /** Puts a whole record in place, such as the account's after sign-in. */
 export function replaceProgress(next: Progress): void {
     setProgress(next);
+    setLoaded(true);
 }
 
 /** Switches where progress goes. Going back to no sync, on sign-out, empties what's shown. */
 export function useSync(next: Sync): void {
     setSync(next);
+    setLoaded(false);
     if (next === noSync) setProgress(emptyProgress());
 }
 

@@ -89,6 +89,7 @@ surface("APP-REFERENCE", () => {
 
     test("APP-REFERENCE-05 a category narrows the list", async ({ page }) => {
         await page.goto(APP_ROUTES.reference);
+        await expect(item(page, REFERENCE.item, ATTR.fn, "SUM")).toBeVisible();
         const all = await tid(page, REFERENCE.item).count();
         await category(page, "Lookup").click();
         await expect(category(page, "Lookup")).toHaveAttribute(ATTR.state, "on");

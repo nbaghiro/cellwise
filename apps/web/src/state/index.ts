@@ -24,7 +24,14 @@ export type {
     UnitView,
 } from "./catalog-view";
 export { account, isLocked, plan, setAccount, setPlanGate, signedIn, trialDaysLeft } from "./plan";
-export { currentSync, progress, refreshFromSync, replaceProgress, useSync } from "./progress";
+export {
+    currentSync,
+    progress,
+    progressLoaded,
+    refreshFromSync,
+    replaceProgress,
+    useSync,
+} from "./progress";
 export { emptyProgress, fromRecords, mergeProgress } from "./progress-model";
 export type { Completion, Progress } from "./progress-model";
 export {

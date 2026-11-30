@@ -16,7 +16,7 @@ Linear tracks status. Each area is a project, each ticket an issue whose descrip
 - **A failure stays on its ticket.** Record what failed on the ticket and move it back to In progress. Only open a separate issue for a bug that blocks other tickets.
 - **An area is done when its tickets are Done and its walk passes.** Each area opens with its outcome and a walk: one pass through the area as a real learner would use it. Run it once its tickets are Done, then mark the Linear project Completed. A failure goes back on the ticket that covers it.
 - **This file comes first.** Change a ticket's text here, then copy it to the Linear description so the two match word for word. Status lives only in Linear (and Not doing for anything dropped).
-- **Dependencies are rare.** `pnpm db:seed` adds one demo account (handle `demo`) with a few completions. The app needs an account, so most tickets start by signing up a throwaway account in a fresh browser (locally the auth stand-in accepts any email and the code `000000`). A ticket depends on another only when it needs something that ticket's flow creates, such as a signed-in account or a Pro plan.
+- **Dependencies are rare.** `pnpm demo:seed` signs up seven accounts at different learner stages (see `.docs/demo-accounts.md`). The app needs an account, so most tickets start by signing up a throwaway account in a fresh browser (locally the auth stand-in accepts any email and the code `000000`). A ticket depends on another only when it needs something that ticket's flow creates, such as a signed-in account or a Pro plan.
 - **Done stays done through automation.** CI runs `pnpm check` (format, suppressions, boundaries, ports, journeys, lint, types and the unit tests) and `pnpm e2e` (Playwright on Chromium, WebKit, Firefox, an iPad Mini and a Pixel 7, against dev servers and production builds) on every push to `main` and every pull request. The pre-commit hook runs the same checks scoped to the staged files and the workspaces they touch. A change that breaks a Done ticket fails CI before it merges. Retest a Done ticket by hand only when a change touches its By hand only steps.
 - **Journeys wait for their surface.** Every journey in `e2e-surfaces.md` already has a test, but a test stays `fixme` until its surface is marked `live` in `e2e/src/surfaces.ts`, which the milestone that builds it does in the same commit. `CELLWISE_E2E_FORCE=<surface id> pnpm e2e` runs pending tests early. The account and billing journeys are written against stand-ins for Neon Auth and Stripe (`CELLWISE_STAND_INS=1`), which M6 and M7 build with the API.
 - **Every ticket uses one layout:** Covers, Before you start, Where to test (one line each for local and production), QA steps (each with its expected result), Done when, By hand only (when needed), Automated by, To automate and Depends on. Each carries an Automation label, in the table below and in Linear, that follows from those lists: Automated when its tests cover every step and it has no By hand only or To automate lines, Partly automated when it has a test that runs today and still has one of those lines, and Manual when it has none that runs yet. A journey marked (pending) is written but waits on its surface, so it doesn't count toward the label until that surface is live.
@@ -72,7 +72,7 @@ A new learner goes from the marketing site to a full-screen auth page, creates a
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev` with `CELLWISE_STAND_INS=1`. Open the site at http://localhost:8144 and the app at http://localhost:8142.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev` with `CELLWISE_STAND_INS=1`. Open the site at http://localhost:8144 and the app at http://localhost:8142.
 - **Production:** Not deployed yet. Once it is, the production site and app in a fresh browser.
 
 **Not built yet:** nothing in this ticket. Screenshots of every auth page at 1440 by 900 and 390 by 844 are in `.docs/screens/auth/`.
@@ -125,7 +125,7 @@ A new learner goes from the marketing site to a full-screen auth page, creates a
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`, with the Neon dev branch's auth settings in `.env` once M6 adds them. Open http://localhost:8142/sign-in. Open the app at `localhost`, not `127.0.0.1`, so cookies carry across.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`, with the Neon dev branch's auth settings in `.env` once M6 adds them. Open http://localhost:8142/sign-in. Open the app at `localhost`, not `127.0.0.1`, so cookies carry across.
 - **Production:** Not deployed yet. Once it is, the production app with throwaway accounts.
 
 **Not built yet:** the Neon Auth project and its code emails (M8). The pages, the auth routes and the Neon Auth adapter are built, and locally everything runs against the auth stand-in (`CELLWISE_STAND_INS=1`, code `000000`).
@@ -176,7 +176,7 @@ A new learner goes from the marketing site to a full-screen auth page, creates a
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142 in two browsers. `pnpm db:studio` shows the `progress` rows.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Open http://localhost:8142 in two browsers. `pnpm db:studio` shows the `progress` rows.
 - **Production:** Not deployed yet. Once it is, the production app with a throwaway account on two devices.
 
 **Not built yet:** nothing in this ticket. The Neon Auth adapter caches a session for 30 seconds, so on production a name change can take that long to show on another device.
@@ -230,7 +230,7 @@ A new learner goes from the marketing site to a full-screen auth page, creates a
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/profile. The seeded `demo` account has its public profile on.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Open http://localhost:8142/profile. The seeded `demo+pro@cellwise.app` account has its public profile on, at `/u/amara-osei`.
 - **Production:** Not deployed yet. Once it is, the production app with a throwaway account.
 
 **Not built yet:** the weekly email itself, which is planned for after launch; its switch is built and saves.
@@ -342,7 +342,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Open http://localhost:8142.
 - **Production:** Not deployed yet. Once it is, the production app.
 
 **Not built yet:** the launch content (M5). The library and search are built, but only Formulas has exercises, so the other unit cards, the courses' counts and the filters can't be checked fully. Reference: `initExplore` in `.scratchpad/simple/simple.js`.
@@ -391,7 +391,7 @@ A learner finds their way round: the shell and rail, the library with what to do
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/course/starter and http://localhost:8142/unit/formulas.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Open http://localhost:8142/course/starter and http://localhost:8142/unit/formulas.
 - **Production:** Not deployed yet. Once it is, the production app.
 
 **Not built yet:** the launch content (M5). Both pages are built; with only Formulas written, Excel starter has no exercises and the midway and complete personas can't be seeded. References: `initCourse` and `initUnit` in `.scratchpad/simple/simple.js`.
@@ -1012,7 +1012,7 @@ Finishing an exercise earns its postmark, finishing a unit or course earns its s
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Open http://localhost:8142/badges and http://localhost:8142/profile.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Open http://localhost:8142/badges and http://localhost:8142/profile.
 - **Production:** Not deployed yet. Once it is, the production app.
 
 **Not built yet:** the launch content the persona journeys need (M5), and the retired-exercise page (step 7, APP-NOTFOUND-04). The badges page, the profile and `/api/v1/badges` are built.
@@ -1063,7 +1063,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`. Set the plan on a test account with `pnpm db:studio` until Checkout works.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`. Set the plan on a test account with `pnpm db:studio` until Checkout works.
 - **Production:** Not deployed yet. Once it is, throwaway accounts on each plan.
 
 **Not built yet:** nothing in this ticket.
@@ -1105,7 +1105,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev`, with Stripe test keys in `.env` once M7 adds them and `stripe listen` forwarding to `/api/v1/billing/webhook`.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev`, with Stripe test keys in `.env` once M7 adds them and `stripe listen` forwarding to `/api/v1/billing/webhook`.
 - **Production:** Not deployed yet. Once it is, Stripe test mode on staging, then one real purchase on production that you refund.
 
 **Not built yet:** the live Stripe keys and products under GalleoApp, Inc.'s account (`cellwise_` namespace), which wait on Naib before M7 goes live. Checkout, the portal, the trial and the webhook are built and run against the Stripe stand-in.
@@ -1157,7 +1157,7 @@ A learner uses the free tier without a card, sees Pro exercises labelled rather 
 
 **Where to test**
 
-- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, then `pnpm dev` with Stripe test keys and `stripe listen`. Use a test clock to move the subscription past its period end.
+- **Local:** `pnpm services:up`, `pnpm db:migrate`, `pnpm demo:seed`, then `pnpm dev` with Stripe test keys and `stripe listen`. Use a test clock to move the subscription past its period end.
 - **Production:** Not deployed yet. Once it is, the real purchase from "The trial, Checkout and Manage billing", cancelled and refunded.
 
 **Not built yet:** nothing in this ticket; it runs against the Stripe stand-in until the live keys are in.

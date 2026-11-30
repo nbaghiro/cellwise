@@ -82,7 +82,6 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm --filter @cellwise/e2e exec playwright install --with-deps chromium
             - run: pnpm db:migrate
-            - run: pnpm db:seed
             - run: pnpm e2e --project=visual --update-snapshots
               env:
                   CELLWISE_E2E_FORCE: VIS-APP,VIS-FORMATS,VIS-BADGES,VIS-SITE

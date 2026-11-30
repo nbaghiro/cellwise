@@ -124,6 +124,12 @@ surface("SITE-HEROSHEET", () => {
         await page.mouse.down();
         await page.mouse.move(x + CW, y + RH, { steps: 4 });
         await page.mouse.up();
+        // The gutter below the canvas can sit past the fold, so bring it into view first.
+        const before = await box(tid(page, SITE.heroSheet));
+        await page.mouse.wheel(
+            0,
+            Math.max(0, before.y + before.height + 120 - (page.viewportSize()?.height ?? 720)),
+        );
         const sheet = await box(tid(page, SITE.heroSheet));
         const hero = await box(tid(page, SITE.hero));
         // The gutter beside the preview, inside the hero but below the canvas.

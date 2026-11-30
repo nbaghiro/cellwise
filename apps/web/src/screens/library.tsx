@@ -4,7 +4,7 @@ import { A } from "@solidjs/router";
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { BadgeArt, courseBadge, exerciseBadge, unitBadge } from "../lib/badge";
 import { whenLabel } from "../lib/dates";
-import { isLocked, library } from "../state";
+import { isLocked, library, progressLoaded } from "../state";
 import type { ExerciseView, UnitView } from "../state";
 import { LIBRARY, SEARCH } from "../testids";
 import { BadgeRow } from "../ui/badge-row";
@@ -109,8 +109,10 @@ export function Library() {
                 </label>
 
                 <div class="card side-card" data-testid={LIBRARY.continueCard}>
-                    <h2>{started().length ? "Continue" : "A good first one"}</h2>
-                    <For each={continueList()}>
+                    <h2>
+                        {started().length || !progressLoaded() ? "Continue" : "A good first one"}
+                    </h2>
+                    <For each={progressLoaded() ? continueList() : []}>
                         {(e) => (
                             <A
                                 class="cont"

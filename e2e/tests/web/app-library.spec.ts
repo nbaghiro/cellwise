@@ -92,7 +92,7 @@ surface("APP-LIBRARY", () => {
     }) => {
         await page.goto(APP_ROUTES.library);
         const cards = tid(tid(page, LIBRARY.courses), LIBRARY.courseCard);
-        expect(await cards.count()).toBeGreaterThan(0);
+        await expect(cards.first()).toBeVisible();
         for (const card of await cards.all()) {
             await expect(
                 card.locator(`[data-testid="${BADGE.art}"][${ATTR.badge}="course"]`),
@@ -204,6 +204,7 @@ surface("APP-LIBRARY", () => {
         await seedPersona(page, seedProgress, "midway");
         await page.goto(APP_ROUTES.library);
         const card = tid(page, LIBRARY.badgesCard);
+        await expect(tid(card, BADGE.art)).toHaveCount(6);
         const earned = ((await badgeCount(page).textContent()) ?? "").replace(/\D+/g, "");
         await expect(tid(card, LIBRARY.badgesCount)).toHaveText(new RegExp(`^${earned} of \\d+$`));
         await expect(tid(card, BADGE.art)).toHaveCount(6);
