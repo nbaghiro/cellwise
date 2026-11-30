@@ -1,14 +1,13 @@
 // pnpm e2e:changed [--base <ref>] [--all-browsers] [playwright flags]
 //
 // Runs the journeys the changes on this branch can affect, in Chromium. The changes are the files
-// that differ from the base (by default the merge base with main), committed or not, plus untracked
-// files. Each file maps to surfaces by where it lives, first match wins:
+// that differ from the base, committed or not, plus untracked files, with both sides of a rename.
+// The base defaults to the merge base with origin/main, or with main when there is no origin/main
+// and that merge base is older than HEAD; with neither, the whole suite runs. Each file maps to
+// surfaces by where it lives, first match wins:
 //
 //   e2e/tests/**/*.spec.ts       the surfaces whose journeys that spec holds, forced on
-//   apps/web/src/account, auth   account surfaces
-//   apps/web/src/billing         billing surfaces and pricing to checkout
-//   apps/web/src/player          exercise formats, the exercise page, hints, done, content
-//   apps/web/src/screens         app screens
+//   apps/web/src/auth            account surfaces
 //   apps/web/src/shell           the shell, routes, not found, phone, loading, app to site
 //   apps/web/src/dev             the grid and format harnesses: grid and format surfaces
 //   apps/web (anything else)     every surface the web app serves
@@ -19,8 +18,11 @@
 //
 // A change to a package everything shares (engine, grid, exercises, content, contract, brand), to
 // the e2e support code or config, or to a file no rule knows, runs the whole suite in the default
-// Chromium projects instead. Mapped surfaces run only once live in e2e/src/surfaces.ts; surfaces
-// from a changed spec run forced, since that spec is likely the work in progress.
+// Chromium projects instead. Only web folders nothing in the app imports but app.tsx, which routes
+// to them, get a narrow mapping; account, billing, player and screens are imported across the app,
+// so a change there runs every web surface. Mapped surfaces run only once live in
+// e2e/src/surfaces.ts; surfaces from a changed spec run forced, since that spec is likely the work
+// in progress.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -35,6 +37,7 @@ import {
     exportContent,
     playwright,
     REPO,
+    RETRY,
     runSurfaces,
 } from "./e2e-run";
 
@@ -74,39 +77,28 @@ const IGNORED = [
     /^docker-compose\.yml$/,
 ];
 
+/** apps/web/src folders that only app.tsx imports, with the surfaces a change in them reaches. */
+export const LEAF_WEB_FOLDERS: Readonly<Record<string, Target>> = {
+    auth: { areas: ["account"], ids: ["APP-PROGRESS"] },
+    shell: {
+        ids: [
+            "APP-SHELL",
+            "APP-ROUTES",
+            "APP-NOTFOUND",
+            "APP-PHONE",
+            "APP-LOADING",
+            "A11Y-SHELL",
+            "X-APP-TO-SITE",
+        ],
+    },
+    dev: { areas: ["grid", "format"], ids: ["X-HARNESS"] },
+};
+
 const RULES: readonly [RegExp, Target][] = [
-    [/^apps\/web\/src\/(account|auth)\//, { areas: ["account"], ids: ["APP-PROGRESS"] }],
-    [/^apps\/web\/src\/billing\//, { areas: ["billing"], ids: ["X-PRICING-TO-CHECKOUT"] }],
-    [
-        /^apps\/web\/src\/player\//,
-        {
-            areas: ["format", "content"],
-            ids: [
-                "APP-EXERCISE",
-                "APP-STEPSTRIP",
-                "APP-HINTS",
-                "APP-DONE",
-                "APP-KEYBOARD",
-                "APP-PROGRESS",
-            ],
-        },
-    ],
-    [/^apps\/web\/src\/screens\//, { areas: ["app"] }],
-    [
-        /^apps\/web\/src\/shell\//,
-        {
-            ids: [
-                "APP-SHELL",
-                "APP-ROUTES",
-                "APP-NOTFOUND",
-                "APP-PHONE",
-                "APP-LOADING",
-                "A11Y-SHELL",
-                "X-APP-TO-SITE",
-            ],
-        },
-    ],
-    [/^apps\/web\/src\/dev\//, { areas: ["grid", "format"], ids: ["X-HARNESS"] }],
+    ...Object.entries(LEAF_WEB_FOLDERS).map(([folder, target]): [RegExp, Target] => [
+        new RegExp(`^apps/web/src/${folder}/`),
+        target,
+    ]),
     [/^apps\/web\//, { areas: WEB_AREAS }],
     [/^(apps\/api|packages\/db)\//, { areas: ["api", "account", "billing", "cross"] }],
     [/^apps\/site\//, { areas: ["site", "cross"] }],
@@ -165,21 +157,33 @@ export function planFor(files: readonly string[], readSpec: (file: string) => st
 const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
 
-function defaultBase(): string {
-    for (const ref of ["main", "origin/main"]) {
-        try {
-            const [base] = git("merge-base", "HEAD", ref);
-            if (base) return base;
-        } catch {
-            // Try the next ref.
-        }
+function mergeBase(ref: string): string | undefined {
+    try {
+        return execFileSync("git", ["merge-base", "HEAD", ref], {
+            cwd: REPO,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+    } catch {
+        return undefined;
     }
-    throw new Error("No merge base with main or origin/main; pass --base <ref>.");
+}
+
+/**
+ * The merge base with origin/main, which counts commits not pushed yet. Without origin/main, the
+ * merge base with main, unless that is HEAD itself, as on main, where it would hide local commits.
+ */
+function defaultBase(): string | undefined {
+    const remote = mergeBase("origin/main");
+    if (remote) return remote;
+    const local = mergeBase("main");
+    return local && local !== git("rev-parse", "HEAD")[0] ? local : undefined;
 }
 
 /** Files that differ from the base, committed or not, and untracked files. */
 export function changedFiles(base: string): string[] {
-    const changed = git("diff", "--name-only", base);
+    // Both sides of a rename, so moving a file out of a shared package counts.
+    const changed = git("diff", "--name-only", "--no-renames", base);
     const untracked = git("ls-files", "--others", "--exclude-standard");
     return [...new Set([...changed, ...untracked])].sort();
 }
@@ -196,21 +200,22 @@ async function main(args: readonly string[]): Promise<number> {
     const allBrowsers = rest.includes("--all-browsers");
     const extra = rest.filter((arg) => arg !== "--all-browsers");
 
+    const wholeSuite = async (why: string) => {
+        process.stdout.write(
+            `${why}, so the whole suite runs in ${DEFAULT_PROJECTS.join(", ")}.\n`,
+        );
+        if (!(await exportContent())) return 1;
+        return playwright([...DEFAULT_PROJECTS.map((p) => `--project=${p}`), RETRY, ...extra]);
+    };
     const ref = base ?? defaultBase();
+    if (!ref) return wholeSuite("Neither origin/main nor main gives a base older than HEAD");
     const files = changedFiles(ref);
     if (!files.length) {
         process.stdout.write(`Nothing changed against ${ref}.\n`);
         return 0;
     }
     const plan = planFor(files, (file) => readFileSync(join(REPO, file), "utf8"));
-    if (plan.all) {
-        process.stdout.write(
-            `${plan.reason ?? "A shared file"} changed, so the whole suite runs in ` +
-                `${DEFAULT_PROJECTS.join(", ")}.\n`,
-        );
-        if (!(await exportContent())) return 1;
-        return playwright([...DEFAULT_PROJECTS.map((p) => `--project=${p}`), ...extra]);
-    }
+    if (plan.all) return wholeSuite(`${plan.reason ?? "A shared file"} changed`);
     if (!plan.ids.length) {
         process.stdout.write(
             `None of the ${String(files.length)} changed files reach a journey.\n`,

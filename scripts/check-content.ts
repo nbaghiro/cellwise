@@ -5,7 +5,8 @@
 //
 // Every passing run records a content hash per unit in node_modules/.cache. With --cached it
 // replays only the units whose files changed since then; a change to anything the units share
-// (the formats, the engine, the grid model, the content schema and checker) replays them all.
+// (the formats, the engine, the grid model, the content schema and checker, the installed
+// dependencies, the Node version and the time zone) replays them all.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -30,7 +31,11 @@ const SHARED_DIRS = [
 ];
 const SHARED_FILES = [
     "scripts/check-content.ts",
+    "scripts/source-files.ts",
+    "tsconfig.base.json",
     "pnpm-lock.yaml",
+    // What `pnpm install` actually installed, which can lag the lockfile.
+    "node_modules/.pnpm/lock.yaml",
     "packages/exercises/package.json",
     "packages/engine/package.json",
     "packages/grid/package.json",
@@ -98,14 +103,20 @@ export interface ContentHashes {
     readonly units: Readonly<Record<string, string>>;
 }
 
+/** The runtime a replay depends on beyond the files: Node's version and the time zone. */
+export function runtimeKey(): string {
+    return `${process.version}\0${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
+}
+
 /** The hash of what every unit shares, and one per unit folder. */
-export function contentHashes(root: string = REPO): ContentHashes {
-    const shared = hashFiles(root, [
+export function contentHashes(root: string = REPO, runtime: string = runtimeKey()): ContentHashes {
+    const files = hashFiles(root, [
         ...SHARED_DIRS.flatMap((dir) =>
             sources(join(root, dir)).filter((f) => !f.startsWith(join(root, UNITS_REL, "/"))),
         ),
         ...SHARED_FILES.map((file) => join(root, file)),
     ]);
+    const shared = createHash("sha256").update(`${files}\0${runtime}`).digest("hex");
     const unitsDir = join(root, UNITS_REL);
     const units: Record<string, string> = {};
     for (const slug of readdirSync(unitsDir).sort()) {

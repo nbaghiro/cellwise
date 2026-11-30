@@ -1,11 +1,11 @@
-// The pre-commit hook: the checks a commit can break, scoped to the staged files. Prettier and
-// ESLint run on the staged files; the cheap repo guards run whole; typecheck and unit tests run
-// for the workspaces the staged files touch and every workspace that depends on them (turbo's
-// `...<workspace>` filter); the content check replays only what changed since its last pass.
-// `pnpm check` stays the full run, and CI runs it on every push.
+// The pre-commit hook: the checks a commit can break, scoped to the staged files. Prettier runs
+// on the staged files; the cheap repo guards run whole; ESLint, typecheck and unit tests run for
+// the workspaces the staged files touch and every workspace that depends on them (turbo's
+// `...<workspace>` filter); the content check replays only what changed since its last pass. A
+// staged file that configures every workspace runs the full `pnpm check` instead, as CI does.
 
 import { spawn, execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO } from "./e2e-run";
@@ -35,28 +35,34 @@ const WORKSPACES: readonly Workspace[] = [
     return { name: json.name, dir };
 });
 
-/** Files the root scripts and their tests import or read, outside scripts/ itself. */
-const ROOT_READS = [
-    /^packages\/(content|exercises|engine|grid|db|brand)\//,
-    /^e2e\//,
-    /^apps\/web\/src\/(dev\/)?testids\.ts$/,
-    /^apps\/site\/src\/(testids\.ts|pages\/)/,
-    /^\.docs\/e2e-surfaces\.md$/,
-    /^(boundaries\.json|tsconfig(\.base)?\.json|package\.json|vitest\.config\.ts)$/,
+/** Root files that change how every workspace is built, linted, formatted or tested. */
+const GLOBAL_INPUTS = [
+    /^(tsconfig(\.base)?\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/,
+    /^(eslint\.config\.js|boundaries\.json|vitest\.config\.ts|\.nvmrc)$/,
+    /^\.prettier(rc[^/]*|ignore)$/,
 ];
+
+/** Files outside the workspaces that the root scripts and their tests read. */
+const ROOT_READS = [/^scripts\//, /^\.docs\/e2e-surfaces\.md$/, /^docker-compose\.yml$/];
 
 const LINTED = /\.(ts|tsx|mts|cts|js|mjs|cjs|astro)$/;
 
 export interface Scope {
     /** Workspaces holding a staged file. */
     readonly workspaces: Workspace[];
-    /** True when the root scripts need their typecheck and tests. */
+    /** True when the root scripts need their lint, typecheck and tests. */
     readonly root: boolean;
 }
 
+/** The first staged file that configures every workspace, if any. */
+export function globalInput(files: readonly string[]): string | undefined {
+    return files.find((f) => GLOBAL_INPUTS.some((r) => r.test(f)));
+}
+
+// The root tests read files across the workspaces and take seconds, so any workspace runs them.
 export function scopeOf(files: readonly string[]): Scope {
     const touched = WORKSPACES.filter((w) => files.some((f) => f.startsWith(`${w.dir}/`)));
-    const root = files.some((f) => f.startsWith("scripts/") || ROOT_READS.some((r) => r.test(f)));
+    const root = touched.length > 0 || files.some((f) => ROOT_READS.some((r) => r.test(f)));
     return { workspaces: touched, root };
 }
 
@@ -111,21 +117,29 @@ function affected(workspaces: readonly Workspace[]): Workspace[] {
     return WORKSPACES.filter((w) => names.has(w.name));
 }
 
-export function tasksFor(files: readonly string[], reach: readonly Workspace[], root: boolean) {
-    const tasks: Task[] = [
-        {
+/**
+ * The checks for a commit. `present` holds the staged files still on disk, which Prettier checks.
+ * ESLint covers every file in the affected workspaces, since its typed rules read imported types.
+ */
+export function tasksFor(present: readonly string[], reach: readonly Workspace[], root: boolean) {
+    const tasks: Task[] = [];
+    if (present.length)
+        tasks.push({
             name: "format",
             command: "pnpm",
-            args: ["exec", "prettier", "--check", "--ignore-unknown", ...files],
-        },
+            args: ["exec", "prettier", "--check", "--ignore-unknown", ...present],
+        });
+    tasks.push(
         tsx("check:suppressions", "scripts/check-suppressions.ts"),
         tsx("check:boundaries", "scripts/check-boundaries.ts"),
         tsx("check:ports", "scripts/check-ports.ts"),
         tsx("check:journeys", "scripts/check-e2e-journeys.ts"),
         tsx("check:content", "scripts/check-content.ts", "--cached"),
-    ];
-    const linted = files.filter((f) => LINTED.test(f));
-    if (linted.length) {
+    );
+    const dirs = [...reach.map((w) => w.dir), ...(root ? ["scripts"] : [])];
+    const loose = present.filter((f) => LINTED.test(f) && !dirs.some((d) => f.startsWith(`${d}/`)));
+    const targets = [...dirs, ...loose];
+    if (targets.length) {
         const lint = [
             "exec",
             "eslint",
@@ -133,10 +147,10 @@ export function tasksFor(files: readonly string[], reach: readonly Workspace[], 
             "0",
             "--report-unused-disable-directives",
             "--no-warn-ignored",
-            ...linted,
+            ...targets,
         ];
         // The site's lint and typecheck read the types `astro sync` generates.
-        const site = linted.some((f) => f.startsWith("apps/site/"));
+        const site = targets.some((t) => t === "apps/site" || t.startsWith("apps/site/"));
         tasks.push(
             site
                 ? {
@@ -175,29 +189,38 @@ const quote = (args: readonly string[]) =>
     args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ");
 
 async function main(): Promise<number> {
-    const files = execFileSync(
-        "git",
-        ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
-        { cwd: REPO, encoding: "utf8" },
-    )
+    // Every path the commit touches: deletions too, and both sides of a rename.
+    const files = execFileSync("git", ["diff", "--cached", "--name-only", "--no-renames", "-z"], {
+        cwd: REPO,
+        encoding: "utf8",
+    })
         .split("\0")
         .filter(Boolean);
     if (!files.length) return 0;
 
-    const scope = scopeOf(files);
-    const reach = affected(scope.workspaces);
-    const names = [
-        ...reach.map((w) => w.name.replace("@cellwise/", "")),
-        ...(scope.root ? ["scripts"] : []),
-    ];
-    process.stdout.write(
-        `Checking ${String(files.length)} staged ${files.length === 1 ? "file" : "files"}.` +
-            (names.length ? ` Typecheck and unit tests for ${names.join(", ")}.` : "") +
-            "\n",
-    );
+    const global = globalInput(files);
+    let tasks: Task[];
+    if (global) {
+        process.stdout.write(`${global} affects every workspace, so the full pnpm check runs.\n`);
+        tasks = [{ name: "pnpm check", command: "pnpm", args: ["check"] }];
+    } else {
+        const scope = scopeOf(files);
+        const reach = affected(scope.workspaces);
+        const names = [
+            ...reach.map((w) => w.name.replace("@cellwise/", "")),
+            ...(scope.root ? ["scripts"] : []),
+        ];
+        process.stdout.write(
+            `Checking ${String(files.length)} staged ${files.length === 1 ? "file" : "files"}.` +
+                (names.length ? ` Lint, typecheck and unit tests for ${names.join(", ")}.` : "") +
+                "\n",
+        );
+        const present = files.filter((f) => existsSync(join(REPO, f)));
+        tasks = tasksFor(present, reach, scope.root);
+    }
     const started = Date.now();
     const results = await Promise.all(
-        tasksFor(files, reach, scope.root).map(async (task) => {
+        tasks.map(async (task) => {
             const result = await run(task);
             const mark = result.code === 0 ? "ok  " : "FAIL";
             process.stdout.write(`${mark} ${task.name} (${result.seconds.toFixed(1)}s)\n`);

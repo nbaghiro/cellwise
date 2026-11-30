@@ -2,7 +2,7 @@
 // content journeys play, running Playwright in the e2e workspace, and narrowing a run to surfaces.
 
 import { spawn, spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runContentCheck } from "./check-content";
 
@@ -42,13 +42,38 @@ export function forcedEnv(ids: readonly string[]): NodeJS.ProcessEnv {
     return force ? { ...process.env, CELLWISE_E2E_FORCE: force } : { ...process.env };
 }
 
+/**
+ * Surface and changed runs retry a failed test once, so a timing blip on a busy machine shows as
+ * flaky rather than failed. The full `pnpm e2e` doesn't retry. A later --retries flag wins.
+ */
+export const RETRY = "--retries=1";
+
 const PLAYWRIGHT = ["--filter", "@cellwise/e2e", "exec", "playwright", "test"];
 
-/** Runs Playwright in the e2e workspace with the terminal attached. Resolves to its exit code. */
+const PLAYWRIGHT_CLI = join(REPO, "e2e/node_modules/@playwright/test/cli.js");
+
+const FORWARDED = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+
+/**
+ * Runs Playwright in the e2e workspace with the terminal attached. Resolves to its exit code.
+ * Playwright runs as a direct child in its own process group, and any signal to this process
+ * reaches it once, as SIGINT, the signal it stops its workers and servers on. So they stop before
+ * this process exits and frees the full-suite lock.
+ */
 export function playwright(args: readonly string[], env = process.env): Promise<number> {
     return new Promise((done) => {
-        const child = spawn("pnpm", [...PLAYWRIGHT, ...args], { cwd: REPO, env, stdio: "inherit" });
+        const child = spawn(process.execPath, [PLAYWRIGHT_CLI, "test", ...args], {
+            cwd: join(REPO, "e2e"),
+            env,
+            stdio: "inherit",
+            detached: true,
+        });
+        const forward = () => {
+            child.kill("SIGINT");
+        };
+        for (const signal of FORWARDED) process.on(signal, forward);
         child.on("exit", (code, signal) => {
+            for (const s of FORWARDED) process.off(s, forward);
             done(code ?? (signal ? 1 : 0));
         });
     });
@@ -116,6 +141,6 @@ export async function runSurfaces(run: SurfaceRun): Promise<number> {
                 ? ` (not ${skipped.join(", ")}; add --all-browsers for those).\n`
                 : ".\n"),
     );
-    const args = [...projects.map((p) => `--project=${p}`), "--grep", grep, ...run.extra];
+    const args = [...projects.map((p) => `--project=${p}`), "--grep", grep, RETRY, ...run.extra];
     return playwright(args, forcedEnv(run.force));
 }
