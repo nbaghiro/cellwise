@@ -19,7 +19,7 @@ work and the decisions I need you to confirm before anything is scaffolded.
 
 Common to all of them: TypeScript only, 4-space indent, double quotes, semicolons, print width
 100, no `any`, no suppression comments, no `void` on promises, Postgres through Drizzle, Vitest,
-Playwright for end-to-end, a `.githooks/pre-commit` that runs `pnpm check`, and a port block per
+Playwright for end-to-end, a `.githooks/pre-commit` that checks the workspaces a commit touches, and a port block per
 repo with a `local.yaml` for the local hostname proxy.
 
 ## Stack
@@ -85,7 +85,7 @@ cellwise/
 ├── scripts/                    ports.ts, check-boundaries.ts, check-suppressions.ts, check-content.ts
 ├── .docs/                      Plan, specs, design language, decisions
 ├── .scratchpad/                Playgrounds (kept as the visual reference)
-├── .githooks/pre-commit        Runs pnpm check
+├── .githooks/pre-commit        Checks what a commit touches
 ├── boundaries.json
 ├── docker-compose.yml          Postgres for local development
 ├── local.yaml                  Local hostnames for dev-proxy

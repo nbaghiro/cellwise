@@ -181,8 +181,10 @@ export default defineConfig({
     testMatch: "**/*.spec.ts",
     fullyParallel: true,
     forbidOnly: CI,
-    retries: CI ? 1 : 0,
-    // A test that passes only on retry fails the run, so retries never hide a flaky journey.
+    // No retries, so neither CI nor the full local run before a merge hides a flaky test. Local
+    // surface and changed runs pass --retries=1 (scripts/e2e-run.ts) for timing blips on a busy
+    // machine; a test that passes only on retry shows as flaky there.
+    retries: 0,
     failOnFlakyTests: CI,
     globalSetup: "./global-setup.ts",
     reporter: CI ? [["github"], ["html", { open: "never" }]] : "list",

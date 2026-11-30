@@ -224,6 +224,18 @@ describe("checkCatalog", () => {
         });
     });
 
+    it("replays only the units asked for, but checks access on every unit", () => {
+        const broken = totalsStep({ solution: [{ do: "enter", cell: "D2", text: "1" }] });
+        const catalog = catalogOf([entry("totals", { steps: [broken] }), entry("again")]);
+        const report = checkCatalog(catalog, {
+            ...options(),
+            replay: (slug) => slug === "basics",
+        });
+        expect(report.exported.units.map((u) => u.slug)).toEqual(["basics"]);
+        expect(report.exercises).toBe(3);
+        expect(report.problems.map((p) => p.where)).toEqual(["formulas/again"]);
+    });
+
     it("names the exercise and step when a solution doesn't pass", () => {
         const broken = totalsStep({
             solution: [

@@ -65,7 +65,7 @@ Touch only the files you own. If you need a change in a shared file (the e2e con
 }
 
 const main = `
-You work in the main tree on branch main. Commit there when your checks pass (the pre-commit hook runs pnpm check).`
+You work in the main tree on branch main. Commit there when your checks pass (the pre-commit hook checks the workspaces your staged files touch; run pnpm check yourself before a merge).`
 
 // ---------- Milestone definitions ----------
 

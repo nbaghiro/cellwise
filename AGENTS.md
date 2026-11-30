@@ -26,19 +26,33 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 
 ## Commands
 
-| Command                | What it does                                                   |
-| ---------------------- | -------------------------------------------------------------- |
-| `pnpm services:up`     | Starts Postgres in Docker                                      |
-| `pnpm db:migrate`      | Applies migrations                                             |
-| `pnpm db:seed`         | Adds the demo account (handle `demo`); safe to run again       |
-| `pnpm demo:seed`       | Signs up the stage accounts and resets their history (below)   |
-| `pnpm dev`             | Runs the web app, the API and the site                         |
-| `pnpm scratchpad`      | Serves the design references in `.scratchpad`                  |
-| `pnpm e2e`             | Runs the Playwright suite, starting the servers it needs       |
-| `pnpm content:listing` | Rewrites the light catalogue listing the site reads            |
-| `pnpm check`           | Runs every check. The pre-commit hook and CI run the same ones |
+| Command                 | What it does                                                     |
+| ----------------------- | ---------------------------------------------------------------- |
+| `pnpm services:up`      | Starts Postgres in Docker                                        |
+| `pnpm db:migrate`       | Applies migrations                                               |
+| `pnpm db:seed`          | Adds the demo account (handle `demo`); safe to run again         |
+| `pnpm demo:seed`        | Signs up the stage accounts and resets their history (below)     |
+| `pnpm dev`              | Runs the web app, the API and the site                           |
+| `pnpm scratchpad`       | Serves the design references in `.scratchpad`                    |
+| `pnpm e2e`              | Runs the Playwright suite, starting the servers it needs         |
+| `pnpm e2e:surface <ID>` | Runs one or more surfaces' journeys in Chromium                  |
+| `pnpm e2e:changed`      | Runs the journeys the branch's changes reach, in Chromium        |
+| `pnpm content:listing`  | Rewrites the light catalogue listing the site reads              |
+| `pnpm check`            | Runs every check. CI runs it on every push and pull request      |
+| `pnpm check:content`    | Replays the whole catalogue; `check:content:cached` only changes |
 
-`pnpm e2e --project=site` runs one project (without `--`: pnpm passes a `--` through, and Playwright then ignores the flags after it). The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. Journeys that need the API's stand-ins and test routes (accounts, billing, the database) skip unless `CELLWISE_STAND_INS=1` is set, as CI sets it; with it set the suite needs Postgres (`pnpm services:up`, then `pnpm db:migrate`) and says so up front if it can't reach it. Runs from one checkout can share it: the web app's servers start with `--bypass-lock`. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
+`pnpm e2e --project=site` runs one project; the e2e scripts drop a `--` that pnpm passes through, so Playwright sees every flag. The suite starts only the servers the chosen projects need and stops them afterwards; it won't reuse a server already on the port unless `CELLWISE_E2E_REUSE=1` is set. Set `CELLWISE_WEB_URL`, `CELLWISE_API_URL` or `CELLWISE_SITE_URL` to test something already running, such as staging. Journeys that need the API's stand-ins and test routes (accounts, billing, the database) skip unless `CELLWISE_STAND_INS=1` is set, as CI sets it; with it set the suite needs Postgres (`pnpm services:up`, then `pnpm db:migrate`) and says so up front if it can't reach it. Runs from one checkout can share it: the web app's servers start with `--bypass-lock`. `.docs/e2e-surfaces.md` lists every journey and `pnpm check:journeys` keeps the specs in step with it.
+
+`pnpm e2e:surface APP-SHELL GRID-FILL` runs only those surfaces' journeys, forced on even while pending in `e2e/src/surfaces.ts`, in the Chromium projects that hold them (web, site, api and cross). `--all-browsers` adds WebKit, Firefox, the tablet, the phone and the build projects that hold them too. `pnpm e2e:changed` maps the files that differ from the merge base with origin/main (or main, or `--base <ref>`), committed or not, to the surfaces they reach and runs those in Chromium. A change to a shared package (engine, grid, exercises, content, contract, brand) or to the e2e support code runs the whole suite in those projects instead; the mapping is documented at the top of `scripts/e2e-changed.ts`. Both pass other Playwright flags through, written as `--flag=value`.
+
+A run of the whole suite (`pnpm e2e` with no `--project`, `--grep` or file filter) first takes a machine-wide lock, a file in the OS temp folder holding its pid and start time, and waits for it while another checkout holds it, saying who that is. A lock whose process has gone, or whose pid now belongs to another process, is cleared. A signal to the run reaches Playwright and its servers, and the lock is freed once they stop. Surface, changed and single-project runs don't take it. Surface and changed runs retry a failed test once and show it as flaky if the retry passes; the full `pnpm e2e` and CI don't retry.
+
+## Which checks to run when
+
+1. While working, run the unit tests next to what you changed (`pnpm test apps/web/src/player`) and `pnpm e2e:surface <ID>` or `pnpm e2e:changed`, in Chromium. `pnpm check:content:cached` replays only the units whose files changed since its last passing run, and replays everything when the formats, the engine, the grid model or the content schema and checker change.
+2. Each commit runs the pre-commit hook (`scripts/pre-commit.ts`): Prettier on the staged files, the suppression, boundary, port and journey guards, the cached content check, and ESLint, typecheck and unit tests for the workspaces the staged files touch (deletions and both sides of a rename count) plus every workspace that depends on them and the root scripts. A staged root config file (the tsconfigs, `package.json`, the pnpm and Turbo files, the ESLint, Prettier and Vitest configs, `boundaries.json`, `.nvmrc`) runs the full `pnpm check` instead.
+3. At a merge or the end of a milestone, run `pnpm check` and the full `pnpm e2e` once.
+4. CI runs the full `pnpm check`, the build and the whole e2e matrix on every push and pull request.
 
 ## Ports
 

@@ -93,6 +93,11 @@ export interface CheckerOptions {
         readonly units: readonly UnitOutline[];
         readonly courses: readonly CourseOutline[];
     };
+    /**
+     * Which units to replay; every unit when left out. Units it skips still get the schema,
+     * outline and access checks, but are left out of the export.
+     */
+    readonly replay?: (unit: string) => boolean;
 }
 
 const MAX_HINTS = 3;
@@ -112,6 +117,7 @@ export function checkCatalog(catalog: Catalog, options: CheckerOptions): Content
     const units: ExportedUnit[] = [];
     let count = 0;
     for (const unit of catalog.units) {
+        const replays = options.replay?.(unit.slug) ?? true;
         const exercises: ExportedExercise[] = [];
         unit.exercises.forEach((entry, index) => {
             const where = exerciseId(unit.slug, entry.slug);
@@ -121,11 +127,13 @@ export function checkCatalog(catalog: Catalog, options: CheckerOptions): Content
                     where,
                     message: `Access is ${entry.access}; the plan rules make it ${expected}`,
                 });
+            count++;
+            if (!replays) return;
             const result = checkExercise(unit, entry, options);
             problems.push(...result.problems);
             exercises.push(result.exported);
-            count++;
         });
+        if (!replays) continue;
         units.push({
             slug: unit.slug,
             title: unit.title,
