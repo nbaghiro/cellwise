@@ -1,6 +1,6 @@
 // /sign-in: Continue with Google, or email and password.
 import { A, useLocation, useNavigate } from "@solidjs/router";
-import { createSignal } from "solid-js";
+import { createSignal, onMount } from "solid-js";
 import { authApi, googleUrl } from "../account/auth-api";
 import { sessionLapsed, signedIn } from "../account/session";
 import { AUTH } from "../testids";
@@ -16,7 +16,8 @@ import {
     Submit,
 } from "./form";
 import type { FieldErrors } from "./form";
-import { AuthFrame } from "./frame";
+import { AuthFrame, takePickedAccount } from "./frame";
+import type { PickedAccount } from "./frame";
 import { planIntent, readAuthState, useAuthPage } from "./page";
 import { afterAuth, AUTH_PATHS, authHref } from "./return";
 
@@ -31,8 +32,9 @@ export function SignInPage() {
     const location = useLocation();
     const navigate = useNavigate();
     const carried = readAuthState(location.state);
-    const [email, setEmail] = createSignal(carried.email ?? "");
-    const [password, setPassword] = createSignal("");
+    const picked = takePickedAccount();
+    const [email, setEmail] = createSignal(picked?.email ?? carried.email ?? "");
+    const [password, setPassword] = createSignal(picked?.password ?? "");
     const [errors, setErrors] = createSignal<FieldErrors>({});
     const [problem, setProblem] = createSignal<string | null>(null);
     const [googleProblem, setGoogleProblem] = createSignal<string | null>(
@@ -73,12 +75,24 @@ export function SignInPage() {
         }
     };
 
+    // The picker fills the form and leaves the person to press Sign in.
+    const fill = (account: PickedAccount) => {
+        setEmail(account.email);
+        setPassword(account.password);
+        setErrors({});
+        setProblem(null);
+        form?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+    };
+    onMount(() => {
+        if (picked) fill(picked);
+    });
+
     const google = () => {
         window.location.assign(googleUrl(afterAuth(returnTo())));
     };
 
     return (
-        <AuthFrame screen="sign-in" title="Sign in">
+        <AuthFrame screen="sign-in" title="Sign in" onPick={fill}>
             <h1>Sign in</h1>
             <p class="au-lead">Pick up where you left off.</p>
             <FormNote text={note} />

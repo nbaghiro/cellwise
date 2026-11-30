@@ -32,7 +32,8 @@
                 "SITE_URL",
                 "SITE_INDEXABLE",
                 "WEB_URL",
-                "CELLWISE_*"
+                "CELLWISE_*",
+                "VITE_*"
             ]
         }
     }

@@ -3,6 +3,8 @@
 // table holds only what Cellwise needs. With stand-ins on, an in-memory provider replaces Neon Auth:
 // it accepts the code 000000 for every email and serves its own Google consent page.
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { Handle, Keyboard, planOf, ProgressRecord, trialEndsAt } from "@cellwise/contract";
 import type { User } from "@cellwise/contract";
 import { mergeProgress, readProgress, users } from "@cellwise/db";
@@ -254,11 +256,47 @@ interface StandInUser {
     password: string | null;
 }
 
-/** Neon Auth for tests and CI: any email, no mail sent, and the code 000000. */
+const StoredUsers = z.object({
+    users: z.array(
+        z.object({
+            id: z.string(),
+            email: z.string(),
+            name: z.string(),
+            password: z.string().nullable(),
+        }),
+    ),
+});
+
+/**
+ * Neon Auth for tests and CI: any email, no mail sent, and the code 000000. Users live in memory,
+ * or, given a file for local work, are also written there so they outlive a restart of the API.
+ */
 export class StandInAuth implements AuthProvider {
     private readonly byId = new Map<string, StandInUser>();
     private readonly sessions = new Map<string, string>();
     private readonly signUps = new Map<string, { name: string; password: string }>();
+    private readonly file: string | null;
+
+    constructor(opts: { file?: string | null } = {}) {
+        this.file = opts.file ?? null;
+        if (!this.file) return;
+        let text: string;
+        try {
+            text = readFileSync(this.file, "utf8");
+        } catch {
+            return;
+        }
+        for (const user of StoredUsers.parse(JSON.parse(text)).users) this.byId.set(user.id, user);
+    }
+
+    /** Writes the users to the file, through a temporary file so a crash can't leave half. */
+    private save(): void {
+        if (!this.file) return;
+        mkdirSync(dirname(this.file), { recursive: true });
+        const temp = `${this.file}.tmp`;
+        writeFileSync(temp, JSON.stringify({ users: [...this.byId.values()] }, null, 2));
+        renameSync(temp, this.file);
+    }
 
     private find(email: string): StandInUser | undefined {
         const key = normal(email);
@@ -279,6 +317,7 @@ export class StandInAuth implements AuthProvider {
             password,
         };
         this.byId.set(user.id, user);
+        this.save();
         return user;
     }
 
@@ -313,6 +352,7 @@ export class StandInAuth implements AuthProvider {
         const user = this.find(email);
         if (!user || code !== STAND_IN_CODE) return Promise.resolve(null);
         user.password = hashPassword(password);
+        this.save();
         for (const [token, id] of this.sessions) if (id === user.id) this.sessions.delete(token);
         return Promise.resolve(this.open(user));
     }
@@ -329,7 +369,10 @@ export class StandInAuth implements AuthProvider {
 
     rename(session: Session, name: string): Promise<void> {
         const user = this.byId.get(session.identity.id);
-        if (user) user.name = name;
+        if (user) {
+            user.name = name;
+            this.save();
+        }
         return Promise.resolve();
     }
 
@@ -359,6 +402,7 @@ export class StandInAuth implements AuthProvider {
 
     forget(id: string): void {
         this.byId.delete(id);
+        this.save();
         for (const [token, owner] of this.sessions) if (owner === id) this.sessions.delete(token);
     }
 
@@ -376,6 +420,7 @@ export class StandInAuth implements AuthProvider {
             this.create(email, opts.name ?? "Ada Lovelace", null);
         if (opts.name !== undefined) user.name = opts.name;
         if (opts.password !== undefined) user.password = hashPassword(opts.password);
+        this.save();
         return { signed: this.open(user), replaced: opts.reset ? (existing?.id ?? null) : null };
     }
 }
@@ -712,7 +757,7 @@ export class NeonAuth implements AuthProvider {
 
 /** The stand-in under stand-ins, Neon Auth when it's configured, otherwise none. */
 export function authFromConfig(config: Config, db: Db | null, log: Log): AuthProvider | null {
-    if (config.standIns) return new StandInAuth();
+    if (config.standIns) return new StandInAuth({ file: config.standInAuthFile });
     if (!config.neonAuth) return null;
     return new NeonAuth({
         ...config.neonAuth,

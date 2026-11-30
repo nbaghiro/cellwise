@@ -11,6 +11,8 @@ declare global {
     interface Window {
         /** Draw calls on the hero sheet's canvas, counted by SITE-HEROSHEET-08. */
         heroDraws?: number;
+        /** Draw calls on the auth band's canvas, counted by AUTH-BAND-09. */
+        bandDraws?: number;
         /** Stages the preview tour has posted, recorded by the SITE-PREVIEW journeys. */
         tourStages?: number[];
     }

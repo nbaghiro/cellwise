@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import type { PlaywrightTestConfig, Project } from "@playwright/test";
 import { OBSERVABILITY_CONNECT_SRC, OBSERVABILITY_ENV } from "./src/support/observability";
+import { PICKER_ACCOUNTS } from "./src/support/picker";
 import { API_TARGET, PORTS, reuseServers, startsLocally, URLS } from "./urls";
 
 const CI = Boolean(process.env["CI"]);
@@ -112,6 +113,8 @@ if (startsLocally.api && needsApi) {
     server(`${at(PORTS.api)}/live`, "pnpm --filter @cellwise/api dev", {
         PORT: String(PORTS.api),
         WEB_URL: URLS.web,
+        // The stand-in keeps its users in memory here, whatever a local .env says.
+        CELLWISE_STAND_IN_AUTH_FILE: "",
         ...(standIns ? { DATABASE_URL: database } : {}),
     });
     // global-setup.ts reads this to check Postgres is up before any test runs.
@@ -124,6 +127,8 @@ if (startsLocally.web && needs.web) {
         CELLWISE_WEB_PORT: String(PORTS.web),
         CELLWISE_WEB_API_PROXY: API_TARGET,
         VITE_CELLWISE_SITE_URL: URLS.site,
+        // The dev server lists the picker's accounts; the build below leaves it off (AUTH-PICKER).
+        VITE_DEMO_ACCOUNTS: JSON.stringify(PICKER_ACCOUNTS),
         ...OBSERVABILITY_ENV,
     });
 }
@@ -137,6 +142,7 @@ if (startsLocally.webPreview && needs.webPreview) {
             VITE_CELLWISE_SITE_URL: URLS.site,
             ...OBSERVABILITY_ENV,
             CELLWISE_PREVIEW_CONNECT_SRC: OBSERVABILITY_CONNECT_SRC,
+            VITE_DEMO_ACCOUNTS: "",
         },
         180_000,
     );

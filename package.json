@@ -17,6 +17,7 @@
         "db:generate": "pnpm --filter @cellwise/db generate",
         "db:migrate": "pnpm --filter @cellwise/db migrate",
         "db:seed": "pnpm --filter @cellwise/db seed",
+        "demo:seed": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
         "db:studio": "pnpm --filter @cellwise/db studio",
         "db:reset": "docker compose down -v && pnpm services:up && pnpm db:migrate && pnpm db:seed",
         "db:psql": "docker compose exec postgres psql -U cellwise -d cellwise",

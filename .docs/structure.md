@@ -66,7 +66,7 @@ apps/
     pages/  index, pricing, units/[slug], privacy, terms, cookies, 404
 packages/
   engine/       conformance/ holds the Excel cases, run as a regression suite
-  grid/         grid.ts, keys.ts, model/
+  grid/         grid.ts, keys.ts, model/, band.ts (the live sheet behind the hero and auth band)
   exercises/    core/ (step and format types, check runner, hints)
                 formats/<type>.ts: concept, guided, predict, explore, choice, assemble, recall,
                   fix, challenge, format, clean, chart, pivot, change, column, drill, run, case,

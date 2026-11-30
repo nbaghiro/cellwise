@@ -9,6 +9,7 @@ export * from "./grid";
 export * from "./keys";
 export * from "./observability";
 export * from "./pending";
+export * from "./picker";
 export * from "./progress";
 export * from "./routes";
 export * from "./shell";

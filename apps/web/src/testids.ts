@@ -418,6 +418,15 @@ export const AUTH = {
     root: "auth-page",
     /** The green band: the whole left half on a computer, a short header on a phone. */
     band: "auth-band",
+    /** The band's live sheet (aria-hidden), and the cell, merged cell or range it shows. */
+    bandSheet: "auth-band-sheet",
+    bandSheetLabel: "auth-band-sheet-label",
+    /** The product line and the line under it, each in a merged cell on the band. */
+    bandLine: "auth-band-line",
+    bandSub: "auth-band-sub",
+    /** Cmd+Shift+D: the accounts from VITE_DEMO_ACCOUNTS, each filling the sign-in form. */
+    accountPicker: "auth-account-picker",
+    accountPickerItem: "auth-account-picker-item",
     /** The logo, which goes to the marketing site. */
     brand: "auth-brand",
     backToSite: "auth-back-to-site",
