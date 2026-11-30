@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { catalog, exerciseId, outlineOf } from "@cellwise/content";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import type { Plugin } from "vite";
 import solid from "vite-plugin-solid";
 
@@ -161,18 +161,66 @@ function proGuard(): Plugin {
     };
 }
 
-export default defineConfig({
-    plugins: [catalogOutline(), proGuard(), solid(), ...sourceMaps()],
-    define: { "import.meta.env.VITE_CELLWISE_RELEASE": JSON.stringify(RELEASE) },
-    build: { sourcemap: uploadToken ? "hidden" : false },
-    // Scan every screen and format up front, so a lazily loaded one never finds a new dependency
-    // mid-session and makes the dev server reload under the page.
-    optimizeDeps: { entries: ["index.html", "src/**/*.tsx"] },
-    server: {
-        host: "127.0.0.1",
-        port,
-        strictPort: true,
-        proxy: { "/api": api, "/health": api },
-    },
-    preview: { host: "127.0.0.1", port, strictPort: true, headers: previewHeaders() },
+const ACCOUNTS_ID = "virtual:cellwise-accounts";
+
+interface PickerAccount {
+    label: string;
+    email: string;
+    password: string;
+}
+
+/**
+ * The accounts the auth pages' picker lists: VITE_DEMO_ACCOUNTS from the environment or the repo's
+ * .env, a JSON list of { label, email, password }. It's taken out of the environment here, so it
+ * reaches the bundle only through the picker's lazily loaded module, never through import.meta.env.
+ */
+function pickerAccounts(mode: string): PickerAccount[] {
+    const root = new URL("../..", import.meta.url).pathname;
+    const raw =
+        process.env["VITE_DEMO_ACCOUNTS"] ??
+        loadEnv(mode, root, "VITE_DEMO_ACCOUNTS")["VITE_DEMO_ACCOUNTS"] ??
+        "";
+    delete process.env["VITE_DEMO_ACCOUNTS"];
+    if (raw.trim() === "") return [];
+    const list: unknown = JSON.parse(raw);
+    const valid = (a: unknown): a is PickerAccount =>
+        typeof a === "object" &&
+        a !== null &&
+        ["label", "email", "password"].every(
+            (key) => typeof (a as Record<string, unknown>)[key] === "string",
+        );
+    if (!Array.isArray(list) || !list.every(valid))
+        throw new Error("VITE_DEMO_ACCOUNTS must be a JSON list of { label, email, password }.");
+    return list.map(({ label, email, password }) => ({ label, email, password }));
+}
+
+function accountList(accounts: PickerAccount[]): Plugin {
+    return {
+        name: "cellwise-accounts",
+        resolveId: (id) => (id === ACCOUNTS_ID ? `\0${ACCOUNTS_ID}` : null),
+        load: (id) =>
+            id === `\0${ACCOUNTS_ID}` ? `export default ${JSON.stringify(accounts)};` : null,
+    };
+}
+
+export default defineConfig(({ mode }) => {
+    const accounts = pickerAccounts(mode);
+    return {
+        plugins: [catalogOutline(), accountList(accounts), proGuard(), solid(), ...sourceMaps()],
+        define: {
+            "import.meta.env.VITE_CELLWISE_RELEASE": JSON.stringify(RELEASE),
+            "import.meta.env.VITE_ACCOUNT_PICKER": JSON.stringify(accounts.length > 0),
+        },
+        build: { sourcemap: uploadToken ? "hidden" : false },
+        // Scan every screen and format up front, so a lazily loaded one never finds a new dependency
+        // mid-session and makes the dev server reload under the page.
+        optimizeDeps: { entries: ["index.html", "src/**/*.tsx"] },
+        server: {
+            host: "127.0.0.1",
+            port,
+            strictPort: true,
+            proxy: { "/api": api, "/health": api },
+        },
+        preview: { host: "127.0.0.1", port, strictPort: true, headers: previewHeaders() },
+    };
 });

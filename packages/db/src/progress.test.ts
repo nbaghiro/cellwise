@@ -7,6 +7,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb, type DbHandle } from "./index";
+import { handleHolder, replaceAccount } from "./accounts";
 import { ensureUser, mergeProgress, readProgress } from "./progress";
 import { progress, users } from "./schema";
 
@@ -175,5 +176,46 @@ describe.skipIf(!serverUrl)("progress in Postgres", () => {
                 { exerciseId: "units/a", openedAt: day(1), finishedAt: null },
             ]),
         ).rejects.toThrow();
+    });
+
+    it("replaces an account's row and progress wholesale, leaving other accounts alone", async () => {
+        await ensureUser(db(), "grace");
+        await mergeProgress(db(), "grace", [
+            { exerciseId: "units/g", openedAt: day(1), finishedAt: day(1) },
+        ]);
+        await mergeProgress(db(), "ada", [
+            { exerciseId: "units/old", openedAt: day(1), finishedAt: day(1) },
+        ]);
+        const state = {
+            handle: "ada",
+            keyboard: "windows" as const,
+            trialStartedAt: new Date(day(2)),
+            proUntil: new Date(day(20)),
+            stripeCustomerId: null,
+            createdAt: new Date(day(1)),
+            progress: [
+                {
+                    exerciseId: "units/a",
+                    openedAt: new Date(day(3)),
+                    finishedAt: new Date(day(3)),
+                },
+                { exerciseId: "units/b", openedAt: new Date(day(4)), finishedAt: null },
+            ],
+        };
+        await replaceAccount(db(), "ada", state);
+        await replaceAccount(db(), "ada", state);
+        expect(await readProgress(db(), "ada")).toEqual([
+            { exerciseId: "units/b", openedAt: day(4), finishedAt: null },
+            { exerciseId: "units/a", openedAt: day(3), finishedAt: day(3) },
+        ]);
+        const [row] = await db().select().from(users).where(eq(users.id, "ada"));
+        expect(row).toMatchObject({
+            handle: "ada",
+            keyboard: "windows",
+            createdAt: new Date(day(1)),
+        });
+        expect(await readProgress(db(), "grace")).toHaveLength(1);
+        expect(await handleHolder(db(), "ada", "grace")).toBe("ada");
+        expect(await handleHolder(db(), "ada", "ada")).toBeNull();
     });
 });

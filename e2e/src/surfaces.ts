@@ -152,6 +152,9 @@ export const SURFACES = {
     "ACCT-SESSION": s("account", "M6", "Expired sessions and offline saves", true),
     "ACCT-PUBLIC": s("account", "M6", "Public profile link", true),
     "ACCT-DELETE": s("account", "M6", "Delete the account and its data", true),
+    "AUTH-BAND": s("account", "M6", "The auth pages' band as a live sheet", true),
+    "AUTH-PICKER": s("account", "M6", "Cmd+Shift+D accounts picker on the auth pages", true),
+    "ACCT-STAGES": s("account", "M6", "Seeded accounts at each stage a learner can be at", true),
     "ACCT-WEEKLY": s("account", "Later", "The weekly badge email"),
 
     "BILL-CHECKOUT": s("billing", "M7", "Stripe Checkout for Pro, monthly or yearly", true),

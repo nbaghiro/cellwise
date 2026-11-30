@@ -31,6 +31,7 @@ Read `.docs/build-plan.md` first. It holds the approved plan and milestones. `.d
 | `pnpm services:up`     | Starts Postgres in Docker                                      |
 | `pnpm db:migrate`      | Applies migrations                                             |
 | `pnpm db:seed`         | Adds the demo account (handle `demo`); safe to run again       |
+| `pnpm demo:seed`       | Signs up the stage accounts and resets their history (below)   |
 | `pnpm dev`             | Runs the web app, the API and the site                         |
 | `pnpm scratchpad`      | Serves the design references in `.scratchpad`                  |
 | `pnpm e2e`             | Runs the Playwright suite, starting the servers it needs       |
@@ -62,7 +63,8 @@ Don't bind 8142 to 8149 from a worktree during verification. Set `CELLWISE_PORT_
 
 Accounts live in Neon Auth. `apps/api/src/auth.ts` defines an `AuthProvider` interface with two implementations: `NeonAuth`, which calls Neon through the official `@neon/auth` SDK (pinned to an exact version) and keeps Neon's session token in the API's own `cellwise_session` cookie, and `StandInAuth`, an in-memory stand-in that accepts the code `000000` and serves its own Google page. The browser only talks to the API, never to Neon.
 
-- `CELLWISE_STAND_INS=1` uses the stand-in. Local work, the unit tests and CI all run this way.
+- `CELLWISE_STAND_INS=1` uses the stand-in. Local work, the unit tests and CI all run this way. Set `CELLWISE_STAND_IN_AUTH_FILE` locally and the stand-in also keeps its users in that file, so they outlive an API restart.
+- `.docs/demo-accounts.md` describes seven ordinary accounts with known passwords, one per learner stage, seeded by `pnpm demo:seed`. The auth pages list them behind Cmd+Shift+D when the build has `VITE_DEMO_ACCOUNTS`, which is readable in the shipped JavaScript, so leave it off production.
 - `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` switch on Neon Auth. Production refuses to start without them, and anywhere else, without them or the stand-in, sign-in says it isn't set up.
 - Public profile names are read from the `neon_auth."user"` table, so `DATABASE_URL` must point at the same Neon branch as the Auth URL.
 - `.docs/neon-auth.md` has the Neon console, Google and email setup, and `scripts/neon-smoke.ts` runs one throwaway account through a real Neon project. It isn't part of CI.

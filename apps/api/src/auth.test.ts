@@ -1,6 +1,9 @@
 // The accounts suite runs against a real Postgres when CELLWISE_TEST_DATABASE_URL is set, in a
 // database of its own that it creates, migrates and drops. The Neon Auth suite fakes Neon's server.
 import { randomBytes } from "node:crypto";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createDb, MIGRATIONS_FOLDER } from "@cellwise/db";
 import type { DbHandle } from "@cellwise/db";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -641,5 +644,60 @@ describe("auth from the config", () => {
         expect(await res.json()).toEqual({ error: "not_implemented" });
         const google = await app.request("/api/v1/auth/google?return=/billing");
         expect(google.headers.get("location")).toBe(`${WEB}/sign-in?google=not-set-up`);
+    });
+});
+
+describe("the stand-in's users file", () => {
+    let dir = "";
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), "cellwise-stand-in-"));
+    });
+    afterEach(() => {
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("keeps users, names and passwords across a restart when given a file", async () => {
+        const file = join(dir, "nested", "users.json");
+        const first = new StandInAuth({ file });
+        const next = await first.signUp({
+            email: "Ada@Example.test",
+            password: "pw-12345",
+            name: "Ada",
+        });
+        expect(next).toBe("code");
+        const signed = await first.verify("ada@example.test", "000000");
+        if (!signed) throw new Error("No session");
+        await first.rename(signed, "Ada Lovelace");
+
+        const second = new StandInAuth({ file });
+        const again = await second.signIn("ada@example.test", "pw-12345");
+        expect(again?.identity).toEqual({
+            id: signed.identity.id,
+            email: "ada@example.test",
+            name: "Ada Lovelace",
+        });
+        expect(await second.signIn("ada@example.test", "wrong-password")).toBeNull();
+        // Sessions stay in memory, so a restart signs people out.
+        expect(await second.session(signed.token)).toBeNull();
+
+        second.forget(signed.identity.id);
+        expect(new StandInAuth({ file }).knownIds()).toEqual([]);
+    });
+
+    it("keeps users in memory only without a file, as tests and CI run", async () => {
+        expect(loadConfig({ CELLWISE_STAND_INS: "1" }).standInAuthFile).toBeNull();
+        const auth = new StandInAuth();
+        await auth.signUp({ email: "b@example.test", password: "pw-12345", name: "B" });
+        await auth.verify("b@example.test", "000000");
+        expect(auth.knownIds()).toHaveLength(1);
+        expect(new StandInAuth().knownIds()).toEqual([]);
+        expect(readdirSync(dir)).toEqual([]);
+    });
+
+    it("reads the file path from CELLWISE_STAND_IN_AUTH_FILE", () => {
+        const file = join(dir, "users.json");
+        const config = loadConfig({ CELLWISE_STAND_INS: "1", CELLWISE_STAND_IN_AUTH_FILE: file });
+        expect(config.standInAuthFile).toBe(file);
+        expect(loadConfig({ CELLWISE_STAND_IN_AUTH_FILE: "" }).standInAuthFile).toBeNull();
     });
 });

@@ -83,7 +83,8 @@ it finishes, in the same commit as the code. The live surfaces today are `APP-SH
 `X-HARNESS`, every `SITE-` surface, `API-HEALTH`, `API-DB`, `X-REACHABLE`, `APP-EXERCISE`,
 `APP-STEPSTRIP`, `APP-HINTS`, `APP-KEYBOARD`, `APP-SETTINGS`, `APP-UNIT`, `APP-BADGES`,
 `APP-POSTMARK`, `APP-PROFILE`, `APP-LOADING`, `ACCT-GATE`, `AUTH-PAGES`, `ACCT-SIGNIN`, `ACCT-SIGNOUT`, `ACCT-GOOGLE`,
-`ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `API-CONTENT`,
+`ACCT-EMAIL`, `ACCT-PUBLIC`, `ACCT-SYNC`, `ACCT-SESSION`, `ACCT-DELETE`, `AUTH-BAND`,
+`AUTH-PICKER`, `ACCT-STAGES`, `API-CONTENT`,
 `API-PROGRESS`, `API-RECHECK`, `API-ME`, `API-ERRORS`, `API-RATELIMIT`, `API-SECURITY`,
 `API-BILLING`, `BILL-GATE`, `BILL-CHECKOUT`, `BILL-TRIAL`, `BILL-PORTAL`, `BILL-WEBHOOK`,
 `BILL-LAPSE`, `APP-PROGRESS`, `X-APP-TO-SITE`, `X-SITE-TO-APP`, `X-TRY-TO-APP`, `X-PRICING-TO-CHECKOUT`, `OBS-API` and `OBS-ERRORS`. A surface can be live while some of its journeys wait on another
@@ -404,6 +405,9 @@ until M4 puts them in the exercise page. References are the step types in
 | ACCT-SESSION | M6        | Not designed                             | Expired session, offline saves            |
 | ACCT-PUBLIC  | M6        | `more.js` Public profile setting         | Public profile link                       |
 | ACCT-DELETE  | M6        | Not designed; needed by the privacy page | Account deletion                          |
+| AUTH-BAND    | M6        | `.scratchpad/auth/index.html` variant A (Split, live sheet) | The auth band as a live sheet |
+| AUTH-PICKER  | M6        | Not designed; styled like `AUTH.lapse`   | Cmd+Shift+D accounts picker               |
+| ACCT-STAGES  | M6        | `.docs/demo-accounts.md`                 | Seeded accounts at each stage             |
 | ACCT-WEEKLY  | Later     | `more.js` Weekly email setting           | Sending the weekly email                  |
 
 ### Billing
@@ -1249,11 +1253,10 @@ inside the app that isn't another auth page.
 
 ### AUTH-PAGES
 
-Reference: the approved site's green band (`.scratchpad/site/index.html`, `.bgl` with 92 by 28px
-gridlines), its nav strip and the hero's merged cells. Each auth page is its own full-screen page,
-outside the app shell: on a computer the band fills the left half, with the nav's solid 64px strip
-holding the mark, and below it the hero's headline and sub-line in two merged cells on the
-gridlines; the form sits on paper on the right, pinned to the top so errors and steps only grow it
+Reference: variant A of `.scratchpad/auth/index.html` ("Split, live sheet"), on the approved site's
+green band and gridlines. Each auth page is its own full-screen page, outside the app shell: on a
+computer the band fills the left half as a live sheet (AUTH-BAND), with a 64px strip holding the
+mark, and the hero's headline and sub-line in two merged cells centred below it; the form sits on paper on the right, pinned to the top so errors and steps only grow it
 downwards. At phone width the band becomes a short header above the form.
 
 | Id            | Steps                                                       | Expected                                                                                 |
@@ -1274,6 +1277,59 @@ downwards. At phone width the band becomes a short header above the form.
 | AUTH-PAGES-14 | `/sign-up?return=/billing?start=trial`, then `?start=checkout&interval=monthly`, then fill the details; then `/sign-in?return=/billing?start=trial` | `AUTH.note` says the trial starts once signed in; then that checkout for Pro, billed monthly, follows, in place of the lead; the code step still says so; sign-in says the trial starts |
 | AUTH-PAGES-15 | Reduced motion: open `/auth/google`                         | The progress line under "Signing you in" doesn't move                                     |
 | AUTH-PAGES-16 | From the site's `/pricing`, follow a link to `/sign-in`     | `AUTH.backToSite` goes back to `/pricing`; `AUTH.brand` still goes to the site's home page |
+
+### AUTH-BAND (desktop)
+
+Reference: variant A of `.scratchpad/auth/index.html` ("Split, live sheet"). On a computer the band
+is a live sheet like the site's hero, drawn by the same `@cellwise/grid/band` module: canvas
+gridlines at 92 by 28, the cell under the pointer highlighted with its address, a drag selecting a
+range with its count, and the product line and sub-line in merged cells whose outlines are ordinary
+gridlines, starting on the logo's column line. `AUTH.bandSheetLabel` mirrors what the canvas shows.
+At phone width the sheet is hidden and draws nothing.
+
+| Id           | Steps                                                       | Expected                                                                                 |
+| ------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| AUTH-BAND-01 | Move the pointer over an empty part of the band             | `AUTH.bandSheetLabel` names the cell, such as `D4`; one column right and one row down name the next cells |
+| AUTH-BAND-02 | Hover the product line, then the sub-line                   | Each reads "<cell>, merged" from any point inside it, the same cell from corner to corner; both cells start in column B, and the line's text starts where the logo does |
+| AUTH-BAND-03 | Drag from one empty cell across 4 columns and 5 rows        | The tag reads like `B16:E20  Count 20`, starting at the first cell                      |
+| AUTH-BAND-04 | Drag a selection into the product line                      | The selection grows to cover the whole merged cell                                      |
+| AUTH-BAND-05 | Resize the window to 1200 wide                              | The merged cells line up with the text again                                            |
+| AUTH-BAND-06 | Touch: press and drag across the band                       | Nothing is selected or highlighted; the label stays empty                               |
+| AUTH-BAND-07 | Reduced motion: open sign-in and hover the band             | Nothing in the band animates; the hovered cell is still named                           |
+| AUTH-BAND-08 | Read the band's accessibility                               | The canvas and its label are `aria-hidden` and take no focus; Tab goes brand, Back to the site, then the form |
+| AUTH-BAND-09 | Narrow the window to 800 wide and move the pointer          | The sheet is hidden and draws nothing                                                   |
+
+### AUTH-PICKER (desktop)
+
+On the auth pages, Cmd+Shift+D (Ctrl+Shift+D on Windows) opens a list of accounts to sign in with,
+read from the build's `VITE_DEMO_ACCOUNTS` (a JSON list of `{ label, email, password }`). The e2e
+web server sets it to one account per project; the production build in `web-build` leaves it
+unset. Choosing an account only fills the ordinary sign-in form.
+
+| Id             | Steps                                                       | Expected                                                                               |
+| -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| AUTH-PICKER-01 | On `/sign-in`, press Cmd+Shift+D (Control on Windows and Linux) | `AUTH.accountPicker` opens as a modal with each account's label and email; focus is on the first |
+| AUTH-PICKER-02 | Choose an account with the keyboard                         | The picker closes; email and password are filled in; focus is on Sign in; nothing is sent yet |
+| AUTH-PICKER-03 | Press Sign in                                               | The regular sign-in runs and the library opens, signed in as that account               |
+| AUTH-PICKER-04 | Open the picker, press Escape                               | It closes and the form stays empty                                                      |
+| AUTH-PICKER-05 | On `/sign-up?return=/badges`, open the picker and choose    | `/sign-in?return=/badges` with the form filled in                                       |
+| AUTH-PICKER-06 | (build) With `VITE_DEMO_ACCOUNTS` unset, press the shortcut on `/sign-in` | Nothing opens, and no built script carries the picker                     |
+
+### ACCT-STAGES (stand-in)
+
+The accounts in `scripts/demo-accounts.ts`, seeded once per run with `pnpm demo:seed` against the
+e2e API and database, then signed into through the sign-in form like anyone else. Runs in `web`
+only, since the seed resets the same accounts. `.docs/demo-accounts.md` describes each stage.
+
+| Id             | Steps                                         | Expected                                                                                  |
+| -------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ACCT-STAGES-01 | Sign in as New                                | Free; Continue suggests a first exercise; badges 0 of every kind; no handle on the profile |
+| ACCT-STAGES-02 | Sign in as Getting started                    | Free; Continue lists 2; 13 exercise badges and no unit badge; a Pro exercise in Formulas shows `BILLING.lock` |
+| ACCT-STAGES-03 | Sign in as On a trial                         | Trial with `SHELL.trialBanner` saying 9 days left; Continue lists 3; 25 exercise badges    |
+| ACCT-STAGES-04 | Sign in as Trial ended                        | Free; 34 exercise badges and 2 unit badges kept; Continue lists only the free exercise left open; a Pro exercise finished in the trial opens read-only with `PLAYER.upgrade` |
+| ACCT-STAGES-05 | Sign in as Pro, midway                        | Pro; 90 exercise, 6 unit and 1 course badges; the profile's public link `/u/amara-osei` shows the name to a signed-out visitor |
+| ACCT-STAGES-06 | Sign in as Pro, nearly everything             | Pro; 170 exercise, 13 unit and 4 course badges; the Windows keyboard selected; profile `/u/kenji-watanabe` |
+| ACCT-STAGES-07 | Sign in as Lapsed                             | Free; 40 exercise badges and the Excel starter course badge kept; Continue suggests a free exercise, since both left open are Pro; one of those opens read-only |
 
 ### ACCT-SIGNIN
 

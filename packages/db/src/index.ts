@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { appliedMigrations } from "./migrations";
 import * as schema from "./schema";
 
+export * from "./accounts";
 export * from "./migrations";
 export * from "./progress";
 export * from "./schema";

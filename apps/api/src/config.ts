@@ -29,6 +29,8 @@ const EnvSchema = z.object({
     CELLWISE_LOG_CLIENT_IP: optional(z.enum(["0", "1"])),
     /** "1" serves the test routes and reads the test headers. Never in production. */
     CELLWISE_STAND_INS: optional(z.enum(["0", "1"])),
+    /** With stand-ins, a file the stand-in keeps its users in, so they outlive a restart. */
+    CELLWISE_STAND_IN_AUTH_FILE: optional(z.string().min(1)),
 });
 
 export interface Config {
@@ -48,6 +50,8 @@ export interface Config {
     logClientIp: boolean;
     /** Test routes and headers for the e2e suite, in place of the third parties. */
     standIns: boolean;
+    /** Where the stand-in keeps its users; null keeps them in memory only. */
+    standInAuthFile: string | null;
 }
 
 export class ConfigError extends Error {
@@ -97,5 +101,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         proxyHops: e.TRUSTED_PROXY_HOPS ?? 1,
         logClientIp: e.CELLWISE_LOG_CLIENT_IP === "1",
         standIns: e.CELLWISE_STAND_INS === "1",
+        standInAuthFile: e.CELLWISE_STAND_IN_AUTH_FILE ?? null,
     };
 }

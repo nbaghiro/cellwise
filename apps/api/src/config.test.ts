@@ -18,6 +18,7 @@ describe("loadConfig", () => {
             proxyHops: 1,
             logClientIp: false,
             standIns: false,
+            standInAuthFile: null,
         });
     });
 
@@ -47,6 +48,7 @@ describe("loadConfig", () => {
             proxyHops: 2,
             logClientIp: true,
             standIns: false,
+            standInAuthFile: null,
         });
     });
 
