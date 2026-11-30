@@ -4,7 +4,15 @@
         "build": {
             "dependsOn": ["^build"],
             "outputs": ["dist/**"],
-            "env": ["SITE_URL", "SITE_INDEXABLE", "WEB_URL", "VITE_*"]
+            "env": [
+                "SITE_URL",
+                "SITE_INDEXABLE",
+                "WEB_URL",
+                "VITE_*",
+                "SENTRY_RELEASE",
+                "RENDER_GIT_COMMIT"
+            ],
+            "passThroughEnv": ["SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"]
         },
         "typecheck": {
             "dependsOn": ["^typecheck"]
@@ -19,6 +27,8 @@
                 "DATABASE_URL",
                 "SENTRY_DSN",
                 "SENTRY_ENVIRONMENT",
+                "SENTRY_RELEASE",
+                "NEON_AUTH_*",
                 "SITE_URL",
                 "SITE_INDEXABLE",
                 "WEB_URL",

@@ -61,18 +61,27 @@ export function createLimiter(
 }
 
 /**
- * The caller's address. Behind the host's proxy that is the last X-Forwarded-For entry, the one the
- * proxy added; earlier entries come from the client and can't be trusted.
+ * Which address to count a caller under. Each proxy adds one entry on the right, so with N proxies
+ * of ours in front, the Nth entry from the right is the first one the caller couldn't forge.
  */
-export function clientIp(c: Context): string {
-    const forwarded = c.req.header("x-forwarded-for");
-    const last = forwarded?.split(",").at(-1)?.trim();
-    if (last) return last;
+export function pickIp(forwarded: string | undefined, hops: number, socket: string): string {
+    if (hops <= 0) return socket;
+    const entries = (forwarded ?? "")
+        .split(",")
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+    return entries[entries.length - hops] ?? socket;
+}
+
+/** The caller's address, believing only as many forwarded entries as we have proxies. */
+export function clientIp(c: Context, hops: number): string {
+    let socket = "unknown";
     try {
-        return getConnInfo(c).remote.address ?? "unknown";
+        socket = getConnInfo(c).remote.address ?? "unknown";
     } catch {
-        return "unknown";
+        // Tests call the app directly, so there's no connection to ask.
     }
+    return pickIp(c.req.header("x-forwarded-for"), hops, socket);
 }
 
 /** Whether a plan opens an exercise with this access. */

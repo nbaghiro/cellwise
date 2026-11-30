@@ -90,7 +90,7 @@ export function Player(props: PlayerProps) {
     // A format that doesn't arrive, such as when the connection drops or the page is left
     // mid-load, ends in a message rather than an uncaught error.
     const [failed, setFailed] = createSignal(false);
-    const [loaded, { refetch }] = createResource(
+    const [loaded] = createResource(
         () => props.exercise,
         async (exercise): Promise<Loaded | null> => {
             const ids = [...new Set([exercise.format, ...exercise.steps.map((s) => s.format)])];
@@ -115,20 +115,7 @@ export function Player(props: PlayerProps) {
     return (
         <Show
             when={runs()}
-            fallback={
-                failed() ? (
-                    <LoadFailed
-                        retry={() => {
-                            setFailed(false);
-                            const again = refetch();
-                            if (again instanceof Promise) again.catch(() => undefined);
-                        }}
-                        back={props.page?.back}
-                    />
-                ) : (
-                    <Loading />
-                )
-            }
+            fallback={failed() ? <LoadFailed reload back={props.page?.back} /> : <Loading />}
             keyed
         >
             {(r) => <Run {...props} loaded={r.l} restart={() => setRun(r.n + 1)} />}

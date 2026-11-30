@@ -12,8 +12,21 @@ const EnvSchema = z.object({
     DATABASE_URL: optional(z.url({ protocol: /^postgres(ql)?$/ })),
     /** Required in production; locally it falls back to the web app's dev origin. */
     WEB_URL: optional(z.url({ protocol: /^https?$/ })),
+    /** The Auth URL from the Neon console. Required in production, with the secret below. */
+    NEON_AUTH_BASE_URL: optional(z.url({ protocol: /^https?$/ })),
+    /** Signs the session cache the Neon Auth SDK keeps. */
+    NEON_AUTH_COOKIE_SECRET: optional(
+        z.string().min(32, "Use at least 32 characters, such as from openssl rand -base64 32."),
+    ),
     SENTRY_DSN: optional(z.url()),
     SENTRY_ENVIRONMENT: optional(z.string().min(1)),
+    /** The release errors are filed under. Render sets RENDER_GIT_COMMIT to the deployed sha. */
+    SENTRY_RELEASE: optional(z.string().min(1)),
+    RENDER_GIT_COMMIT: optional(z.string().min(1)),
+    /** How many of our proxies add to X-Forwarded-For. 0 uses the connection's address. */
+    TRUSTED_PROXY_HOPS: optional(z.coerce.number().int().min(0).max(5)),
+    /** "1" logs each sign-in request's forwarded chain, to set the hops on a new host. */
+    CELLWISE_LOG_CLIENT_IP: optional(z.enum(["0", "1"])),
     /** "1" serves the test routes and reads the test headers. Never in production. */
     CELLWISE_STAND_INS: optional(z.enum(["0", "1"])),
 });
@@ -25,7 +38,14 @@ export interface Config {
     databaseUrl: string | null;
     /** The web app's origin, the only one CORS lets through. */
     webOrigin: string;
+    /** Without it, outside production, sign-in says it isn't set up. */
+    neonAuth: { baseUrl: string; cookieSecret: string } | null;
     sentry: { dsn: string; environment: string } | null;
+    /** The git sha this build came from, or "dev" outside a deploy. */
+    release: string;
+    /** How many X-Forwarded-For entries, from the right, our own proxies added. */
+    proxyHops: number;
+    logClientIp: boolean;
     /** Test routes and headers for the e2e suite, in place of the third parties. */
     standIns: boolean;
 }
@@ -42,10 +62,16 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
     const e = parsed.data;
     const nodeEnv = e.NODE_ENV ?? "development";
+    if (Boolean(e.NEON_AUTH_BASE_URL) !== Boolean(e.NEON_AUTH_COOKIE_SECRET)) {
+        throw new ConfigError("Set NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET together.");
+    }
     if (nodeEnv === "production") {
-        const missing = (["DATABASE_URL", "WEB_URL"] as const).filter((key) => !e[key]);
+        const required = ["DATABASE_URL", "WEB_URL", "NEON_AUTH_BASE_URL"] as const;
+        const missing = required.filter((key) => !e[key]);
         if (missing.length > 0) {
-            throw new ConfigError(`Production needs ${missing.join(" and ")}.`);
+            const last = missing.pop();
+            const list = missing.length > 0 ? `${missing.join(", ")} and ${last}` : last;
+            throw new ConfigError(`Production needs ${list ?? ""}.`);
         }
         if (e.CELLWISE_STAND_INS === "1") {
             throw new ConfigError("Production can't run with CELLWISE_STAND_INS.");
@@ -57,9 +83,19 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
         port: e.PORT ?? 8143,
         databaseUrl: e.DATABASE_URL ?? null,
         webOrigin: new URL(e.WEB_URL ?? "http://localhost:8142").origin,
+        neonAuth:
+            e.NEON_AUTH_BASE_URL && e.NEON_AUTH_COOKIE_SECRET
+                ? {
+                      baseUrl: e.NEON_AUTH_BASE_URL.replace(/\/+$/, ""),
+                      cookieSecret: e.NEON_AUTH_COOKIE_SECRET,
+                  }
+                : null,
         sentry: e.SENTRY_DSN
             ? { dsn: e.SENTRY_DSN, environment: e.SENTRY_ENVIRONMENT ?? nodeEnv }
             : null,
+        release: e.SENTRY_RELEASE ?? e.RENDER_GIT_COMMIT ?? "dev",
+        proxyHops: e.TRUSTED_PROXY_HOPS ?? 1,
+        logClientIp: e.CELLWISE_LOG_CLIENT_IP === "1",
         standIns: e.CELLWISE_STAND_INS === "1",
     };
 }

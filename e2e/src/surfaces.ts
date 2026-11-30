@@ -221,8 +221,8 @@ export const SURFACES = {
     "PERF-SITE": s("perf", "M8", "Site load budgets"),
     "PERF-API": s("perf", "M8", "API latency budgets"),
 
-    "OBS-API": s("obs", "M6", "API error capture"),
-    "OBS-ERRORS": s("obs", "M8", "App error tracking and the error screens"),
+    "OBS-API": s("obs", "M6", "API error capture", true),
+    "OBS-ERRORS": s("obs", "M8", "App error tracking and the error screens", true),
     "OBS-ANALYTICS": s("obs", "M8", "Product analytics events"),
 
     "X-REACHABLE": s("cross", "M1", "Site and app both answer", true),

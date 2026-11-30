@@ -1,13 +1,20 @@
 // Accounts: sign-up with an emailed code, sign-in with a password or Google, the session cookie,
-// and /me. Identity (email, name, password) belongs to Neon Auth; the users table holds only what
-// Cellwise needs. With stand-ins on, an in-memory provider replaces Neon Auth: it accepts the code
-// 000000 for every email and serves its own Google consent page.
+// and /me. Identity (email, name, password) belongs to Neon Auth, reached through its SDK; the users
+// table holds only what Cellwise needs. With stand-ins on, an in-memory provider replaces Neon Auth:
+// it accepts the code 000000 for every email and serves its own Google consent page.
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Handle, Keyboard, planOf, ProgressRecord, trialEndsAt } from "@cellwise/contract";
 import type { User } from "@cellwise/contract";
 import { mergeProgress, readProgress, users } from "@cellwise/db";
 import type { Db, UserRow } from "@cellwise/db";
 import { and, eq, like, ne, notInArray, sql } from "drizzle-orm";
+import {
+    createAuthServer,
+    NEON_AUTH_COOKIE_PREFIX,
+    NEON_AUTH_SESSION_CHALLENGE_COOKIE_NAME,
+    NEON_AUTH_SESSION_COOKIE_NAME,
+} from "@neon/auth/server";
+import type { NeonAuthServer, ResolvedNeonAuthLogging } from "@neon/auth/server";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -15,6 +22,7 @@ import { z } from "zod";
 import type { Config } from "./config";
 import { ApiFailure, readJson } from "./errors";
 import { clientIp, type Limiter } from "./limits";
+import type { Log } from "./log";
 
 // Context.
 
@@ -35,12 +43,15 @@ export interface AccountDeps {
     readonly store: Db | null;
     readonly auth: AuthProvider | null;
     readonly limiter: Limiter;
+    readonly log: Log;
     /** Runs the server re-check on every completion. */
     readonly recheck: boolean;
     /** Runs before an account's rows are deleted, such as to cancel its subscription. */
     readonly beforeDelete: (user: UserRow) => Promise<void>;
     /** Runs after the stand-in test session sets up an account, so billing can match it. */
     readonly afterTestSession: (setup: TestSessionSetup) => void;
+    /** Sends a deletion that left a sign-in behind to error tracking, so it gets finished. */
+    readonly reportKept: (c: Context, userId: string) => void;
 }
 
 export interface TestSessionSetup {
@@ -113,8 +124,9 @@ export function requireStore(deps: AccountDeps): Db {
     return deps.store;
 }
 
+/** Neon Auth or the stand-in. Without either, sign-in isn't set up on this server. */
 function requireAuth(deps: AccountDeps): AuthProvider {
-    if (!deps.auth) throw new ApiFailure(503, "server");
+    if (!deps.auth) throw new ApiFailure(501, "not_implemented");
     return deps.auth;
 }
 
@@ -200,7 +212,8 @@ export interface AuthProvider {
     signOut(token: string): Promise<void>;
     session(token: string): Promise<Identity | null>;
     rename(session: Session, name: string): Promise<void>;
-    remove(session: Session): Promise<void>;
+    /** Deletes the sign-in and ends its sessions. False when the sign-in is still there. */
+    remove(session: Session): Promise<boolean>;
     /** The name another account shows on its public profile. */
     publicName(id: string): Promise<string | null>;
     /**
@@ -320,9 +333,9 @@ export class StandInAuth implements AuthProvider {
         return Promise.resolve();
     }
 
-    remove(session: Session): Promise<void> {
+    remove(session: Session): Promise<boolean> {
         this.forget(session.identity.id);
-        return Promise.resolve();
+        return Promise.resolve(true);
     }
 
     publicName(id: string): Promise<string | null> {
@@ -389,152 +402,334 @@ label{display:block;margin:12px 0 4px}input{width:100%;padding:8px;box-sizing:bo
 </form></body></html>`;
 }
 
-/**
- * Neon Auth, which serves Better Auth's HTTP API. The API calls it server to server and keeps
- * Neon's session token in its own cookie. Not yet run against a live Neon Auth project.
- */
+// Neon Auth. The API calls it server to server and keeps Neon's session token in its own cookie, so
+// the browser only ever talks to Cellwise.
+
+export interface NeonAuthOptions {
+    /** The Auth URL from the Neon console. */
+    readonly baseUrl: string;
+    /** Signs the session cache the SDK keeps; at least 32 characters. */
+    readonly cookieSecret: string;
+    /** The app's origin, sent as Origin. Neon Auth must list it as trusted. */
+    readonly origin: string;
+    /** Whether the cookie that carries Google's challenge is Secure. */
+    readonly secure: boolean;
+    /** The name another account shows, read from the tables Neon Auth keeps in the database. */
+    readonly names: (id: string) => Promise<string | null>;
+    /** Deletes the user from those tables, for when Neon refuses delete-user. Throws if it can't. */
+    readonly forget: (id: string) => Promise<void>;
+    readonly log: Log;
+}
+
+/** Neon couldn't say who this is, which isn't the same as nobody being signed in. */
+export class AuthUnavailable extends Error {
+    override name = "AuthUnavailable";
+}
+
+interface NeonError {
+    readonly status: number;
+    readonly code?: string | undefined;
+    readonly message?: string | undefined;
+}
+
+type NeonResult = { data: unknown; error: null } | { data: null; error: NeonError };
+
+// The SDK serves these endpoints, but its types for the email code plugin come out as unknown.
+interface EmailOtpCalls {
+    sendVerificationOtp(body: {
+        email: string;
+        type: "email-verification" | "forget-password";
+    }): Promise<NeonResult>;
+    verifyEmail(body: { email: string; otp: string }): Promise<NeonResult>;
+    resetPassword(body: { email: string; otp: string; password: string }): Promise<NeonResult>;
+}
+
+interface NeonCall {
+    readonly server: NeonAuthServer;
+    readonly otp: EmailOtpCalls;
+    /** The cookies Neon set on this call, by name, decoded. */
+    readonly set: Map<string, string>;
+}
+
+const NeonUser = z.object({ id: z.string(), email: z.string(), name: z.string() });
+const NeonUserBody = z.object({ user: NeonUser });
+const NeonRedirect = z.object({ url: z.url() });
+
+// Neon has used both spellings for the challenge cookie.
+const LEGACY_CHALLENGE = `${NEON_AUTH_COOKIE_PREFIX}.session_challange`;
+const CHALLENGE_COOKIE = "cellwise_google_challenge";
+const VERIFIER = "neon_auth_session_verifier";
+const SESSION_CACHE_MS = 30_000;
+const SESSION_CACHE_MAX = 5_000;
+
+const failed = (what: string, error: NeonError) =>
+    new AuthUnavailable(`Neon Auth ${what} failed (${String(error.status)} ${error.code ?? ""})`);
+
+/** A failure that says nothing about the person: Neon is down, unreachable or misconfigured. */
+const isOutage = (error: NeonError) => error.status >= 500 || error.status === 0;
+
 export class NeonAuth implements AuthProvider {
     private readonly cache = new Map<string, { identity: Identity | null; until: number }>();
+    private readonly opts: NeonAuthOptions;
+    private readonly sink: ResolvedNeonAuthLogging;
 
-    private readonly base: string;
-    /** Reads a user's name from the tables Neon Auth keeps in the project's database. */
-    private readonly names: (id: string) => Promise<string | null>;
-
-    constructor(base: string, names: (id: string) => Promise<string | null>) {
-        this.base = base;
-        this.names = names;
+    constructor(opts: NeonAuthOptions) {
+        this.opts = opts;
+        const write =
+            (level: "warn" | "error") => (msg: string, meta?: Record<string, unknown>) => {
+                const { err: _err, ...fields } = meta ?? {};
+                opts.log({ level, msg, ...fields });
+            };
+        this.sink = {
+            error: write("error"),
+            warn: write("warn"),
+            info: () => undefined,
+            debug: () => undefined,
+        };
     }
 
-    private async call(
-        path: string,
-        body: unknown,
-        token?: string,
-    ): Promise<{ status: number; json: unknown; token: string | null }> {
-        const headers: Record<string, string> = { "Content-Type": "application/json" };
-        if (token) headers["Authorization"] = `Bearer ${token}`;
-        const res = await fetch(`${this.base}${path}`, {
-            method: body === undefined ? "GET" : "POST",
-            headers,
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    /** One SDK client per call: it sends these cookies and keeps the ones Neon sets. */
+    private client(cookies: Readonly<Record<string, string>> = {}): NeonCall {
+        const set = new Map<string, string>();
+        const header = Object.entries(cookies)
+            .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+            .join("; ");
+        const server = createAuthServer({
+            baseUrl: this.opts.baseUrl,
+            cookieSecret: this.opts.cookieSecret,
+            log: this.sink,
+            context: () => ({
+                getCookies: () => header,
+                setCookie: (name, value) => {
+                    set.set(name, value);
+                },
+                getHeader: () => null,
+                getOrigin: () => this.opts.origin,
+                getFramework: () => "hono",
+            }),
         });
-        const text = await res.text();
-        let json: unknown;
-        try {
-            json = text ? JSON.parse(text) : null;
-        } catch {
-            json = null;
-        }
-        return { status: res.status, json, token: res.headers.get("set-auth-token") };
+        return { server, otp: server.emailOtp as EmailOtpCalls, set };
     }
 
-    private signed(res: { status: number; json: unknown; token: string | null }): Signed | null {
-        const user = z
-            .object({ user: z.object({ id: z.string(), email: z.string(), name: z.string() }) })
-            .safeParse(res.json);
-        const token =
-            res.token ?? z.object({ token: z.string() }).safeParse(res.json).data?.token ?? null;
-        if (res.status >= 300 || !user.success || !token) return null;
-        return { token, identity: user.data.user };
+    private signed(call: NeonCall, data: unknown): Signed | null {
+        const token = call.set.get(NEON_AUTH_SESSION_COOKIE_NAME);
+        const body = NeonUserBody.safeParse(data);
+        if (!token || !body.success) return null;
+        this.cache.delete(token);
+        return { token, identity: body.data.user };
+    }
+
+    private remember(token: string, identity: Identity | null): void {
+        const now = Date.now();
+        if (this.cache.size >= SESSION_CACHE_MAX) {
+            for (const [key, hit] of this.cache) if (hit.until <= now) this.cache.delete(key);
+            if (this.cache.size >= SESSION_CACHE_MAX) this.cache.clear();
+        }
+        this.cache.set(token, { identity, until: now + SESSION_CACHE_MS });
+    }
+
+    private async sendCode(email: string, type: "email-verification" | "forget-password") {
+        const { error } = await this.client().otp.sendVerificationOtp({ email, type });
+        if (error && isOutage(error)) throw failed("sending a code", error);
     }
 
     async signUp(input: { email: string; password: string; name: string }) {
-        const res = await this.call("/sign-up/email", input);
-        if (res.status === 422 || res.status === 409) return "sign-in" as const;
-        if (res.status >= 300) throw new Error(`Neon Auth sign-up failed (${String(res.status)})`);
-        await this.call("/email-otp/send-verification-otp", {
+        const { error } = await this.client().server.signUp.email(input);
+        if (!error) return "code" as const;
+        if (isOutage(error) || (error.code !== "user_already_exists" && error.status !== 422))
+            throw failed("sign-up", error);
+        // An address that signed up but never entered its code gets a new one, when the password
+        // matches. Anyone else is sent to sign in.
+        const attempt = this.client();
+        const res = await attempt.server.signIn.email({
             email: input.email,
-            type: "email-verification",
+            password: input.password,
         });
-        return "code" as const;
+        if (res.error?.code === "email_not_confirmed") {
+            await this.sendCode(input.email, "email-verification");
+            return "code" as const;
+        }
+        const opened = attempt.set.get(NEON_AUTH_SESSION_COOKIE_NAME);
+        if (opened) await this.signOut(opened);
+        return "sign-in" as const;
     }
 
     async verify(email: string, code: string) {
-        return this.signed(await this.call("/email-otp/verify-email", { email, otp: code }));
+        const call = this.client();
+        const { data, error } = await call.otp.verifyEmail({ email, otp: code });
+        if (error) {
+            if (isOutage(error)) throw failed("verification", error);
+            return null;
+        }
+        const signed = this.signed(call, data);
+        if (!signed)
+            throw new AuthUnavailable(
+                "Neon Auth verified the email but opened no session. Turn on sign-in after verification.",
+            );
+        return signed;
     }
 
     async signIn(email: string, password: string) {
-        return this.signed(await this.call("/sign-in/email", { email, password }));
+        const call = this.client();
+        const { data, error } = await call.server.signIn.email({ email, password });
+        if (error) {
+            if (isOutage(error)) throw failed("sign-in", error);
+            return null;
+        }
+        return this.signed(call, data);
     }
 
     async requestReset(email: string) {
-        await this.call("/email-otp/send-verification-otp", { email, type: "forget-password" });
+        await this.sendCode(email, "forget-password");
     }
 
     async confirmReset(email: string, code: string, password: string) {
-        const res = await this.call("/email-otp/reset-password", { email, otp: code, password });
-        if (res.status >= 300) return null;
+        const { error } = await this.client().otp.resetPassword({
+            email,
+            otp: code,
+            password,
+        });
+        if (error) {
+            if (isOutage(error)) throw failed("password reset", error);
+            return null;
+        }
         return this.signIn(email, password);
     }
 
     async signOut(token: string) {
         this.cache.delete(token);
-        await this.call("/sign-out", {}, token);
+        const { error } = await this.client({
+            [NEON_AUTH_SESSION_COOKIE_NAME]: token,
+        }).server.signOut();
+        if (error)
+            this.opts.log({
+                level: "warn",
+                msg: "Neon Auth didn't end a session",
+                status: error.status,
+            });
     }
 
     async session(token: string): Promise<Identity | null> {
         const hit = this.cache.get(token);
         if (hit && hit.until > Date.now()) return hit.identity;
-        const res = await this.call("/get-session", undefined, token);
-        const parsed = z
-            .object({ user: z.object({ id: z.string(), email: z.string(), name: z.string() }) })
-            .safeParse(res.json);
-        const identity = res.status < 300 && parsed.success ? parsed.data.user : null;
-        this.cache.set(token, { identity, until: Date.now() + 30_000 });
+        const call = this.client({ [NEON_AUTH_SESSION_COOKIE_NAME]: token });
+        const { data, error } = await call.server.getSession();
+        if (error && isOutage(error)) throw failed("session lookup", error);
+        const body = NeonUserBody.safeParse(data);
+        const identity = !error && body.success ? body.data.user : null;
+        this.remember(token, identity);
         return identity;
     }
 
     async rename(session: Session, name: string) {
         this.cache.delete(session.token);
-        await this.call("/update-user", { name }, session.token);
+        const call = this.client({ [NEON_AUTH_SESSION_COOKIE_NAME]: session.token });
+        const { error } = await call.server.updateUser({ name });
+        if (error) throw failed("rename", error);
     }
 
+    // Neon's delete-user wants a fresh session, which a 30-day cookie often isn't. When it says no,
+    // the session still ends and the user comes out of neon_auth directly.
     async remove(session: Session) {
         this.cache.delete(session.token);
-        await this.call("/delete-user", {}, session.token);
+        const call = this.client({ [NEON_AUTH_SESSION_COOKIE_NAME]: session.token });
+        const { error } = await call.server.deleteUser({});
+        if (!error) return true;
+        const userId = session.identity.id;
+        await this.signOut(session.token);
+        const forgotten = await this.opts.forget(userId).then(
+            () => true,
+            (err: unknown) => {
+                this.opts.log({
+                    level: "warn",
+                    msg: "Couldn't delete a user from neon_auth",
+                    userId,
+                    error: err instanceof Error ? err.message : String(err),
+                });
+                return false;
+            },
+        );
+        this.opts.log({
+            level: forgotten ? "warn" : "error",
+            msg: forgotten
+                ? "Neon Auth refused delete-user, so the user was deleted from neon_auth"
+                : "Neon Auth kept a deleted account's sign-in: remove it with neonctl neon-auth user delete",
+            userId,
+            status: error.status,
+            code: error.code,
+        });
+        return forgotten;
     }
 
     publicName(id: string) {
-        return this.names(id);
+        return this.opts.names(id);
     }
 
+    // Neon sends Google's answer back to `back` with a verifier; the challenge cookie it sets here
+    // is what proves that answer belongs to this browser.
     async googleStart(c: Context, back: string, returnTo: string, state: string) {
-        const query = new URLSearchParams({ return: returnTo, state });
-        const callbackURL = `${back}?${query.toString()}`;
-        const res = await this.call("/sign-in/social", { provider: "google", callbackURL });
-        const url = z.object({ url: z.url() }).safeParse(res.json).data?.url;
-        if (!url) throw new Error("Neon Auth gave no Google URL");
+        const callbackURL = `${back}?${new URLSearchParams({ return: returnTo, state }).toString()}`;
+        const call = this.client();
+        const { data, error } = await call.server.signIn.social({
+            provider: "google",
+            callbackURL,
+            errorCallbackURL: callbackURL,
+        });
+        if (error) throw failed("Google sign-in", error);
+        const url = NeonRedirect.safeParse(data).data?.url;
+        const challenge =
+            call.set.get(NEON_AUTH_SESSION_CHALLENGE_COOKIE_NAME) ?? call.set.get(LEGACY_CHALLENGE);
+        if (!url || !challenge)
+            throw new AuthUnavailable("Neon Auth gave no Google sign-in to follow");
+        setCookie(c, CHALLENGE_COOKIE, challenge, {
+            httpOnly: true,
+            sameSite: "Lax",
+            secure: this.opts.secure,
+            path: GOOGLE_PATH,
+            maxAge: 600,
+        });
         return c.redirect(url, 302);
     }
 
     async googleFinish(c: Context) {
-        const token = c.req.query("token");
-        if (!token) return null;
-        const res = await this.call("/one-time-token/verify", { token });
-        return this.signed(res);
+        const verifier = c.req.query(VERIFIER);
+        const challenge = getCookie(c, CHALLENGE_COOKIE);
+        deleteCookie(c, CHALLENGE_COOKIE, { path: GOOGLE_PATH });
+        if (!verifier || !challenge) return null;
+        const call = this.client({
+            [NEON_AUTH_SESSION_CHALLENGE_COOKIE_NAME]: challenge,
+            [LEGACY_CHALLENGE]: challenge,
+        });
+        const query = { [VERIFIER]: verifier, disableCookieCache: "true" };
+        const { data, error } = await call.server.getSession({ query });
+        if (error) {
+            if (isOutage(error)) throw failed("Google sign-in", error);
+            return null;
+        }
+        return this.signed(call, data);
     }
 }
 
-export class AuthConfigError extends Error {
-    override name = "AuthConfigError";
-}
-
-/** Neon Auth from NEON_AUTH_URL, the stand-in under stand-ins, or none outside production. */
-export function authFromEnv(
-    config: Config,
-    env: Record<string, string | undefined>,
-    db: Db | null,
-): AuthProvider | null {
+/** The stand-in under stand-ins, Neon Auth when it's configured, otherwise none. */
+export function authFromConfig(config: Config, db: Db | null, log: Log): AuthProvider | null {
     if (config.standIns) return new StandInAuth();
-    const url = env["NEON_AUTH_URL"];
-    if (!url && config.env === "production")
-        throw new AuthConfigError("Production needs NEON_AUTH_URL.");
-    if (!url) return null;
-    return new NeonAuth(url.replace(/\/+$/, ""), async (id) => {
-        if (!db) return null;
-        const rows = await db.execute<{ name: string | null }>(
-            sql`select name from neon_auth."user" where id = ${id}`,
-        );
-        return rows[0]?.name ?? null;
+    if (!config.neonAuth) return null;
+    return new NeonAuth({
+        ...config.neonAuth,
+        origin: config.webOrigin,
+        secure: config.env === "production" || config.webOrigin.startsWith("https:"),
+        log,
+        names: async (id) => {
+            if (!db) return null;
+            const rows = await db.execute<{ name: string | null }>(
+                sql`select name from neon_auth."user" where id = ${id}`,
+            );
+            return rows[0]?.name ?? null;
+        },
+        forget: async (id) => {
+            if (!db) throw new Error("No database to delete the user from");
+            await db.execute(sql`delete from neon_auth."user" where id = ${id}`);
+        },
     });
 }
 
@@ -575,7 +770,14 @@ export function authRoutes(deps: AccountDeps) {
 
     // Every attempt counts against the address, and against the address and email together.
     const limit = (c: Context<AppEnv>, email?: string) => {
-        const ip = clientIp(c);
+        const ip = clientIp(c, deps.config.proxyHops);
+        if (deps.config.logClientIp)
+            deps.log({
+                level: "info",
+                msg: "Sign-in request address",
+                forwarded: c.req.header("x-forwarded-for") ?? null,
+                counted: ip,
+            });
         if (email) deps.limiter.hit(c, "auth-email", `${ip}|${normal(email)}`);
         else deps.limiter.hit(c, "auth-ip", ip);
     };
@@ -657,7 +859,8 @@ export function authRoutes(deps: AccountDeps) {
     // A state value in a short-lived cookie and in the callback ties the callback to a sign-in this
     // browser started, so a link carrying someone else's token can't sign a visitor in.
     app.get("/google", (c) => {
-        const auth = requireAuth(deps);
+        const auth = deps.auth;
+        if (!auth) return c.redirect(`${deps.config.webOrigin}/sign-in?google=not-set-up`, 303);
         const state = randomBytes(18).toString("base64url");
         setCookie(c, GOOGLE_STATE_COOKIE, state, {
             httpOnly: true,
@@ -745,7 +948,8 @@ export function meRoutes(deps: AccountDeps) {
         const { session, row } = await currentAccount(c, deps);
         await deps.beforeDelete(row);
         await requireStore(deps).delete(users).where(eq(users.id, row.id));
-        await requireAuth(deps).remove(session);
+        const removed = await requireAuth(deps).remove(session);
+        if (!removed) deps.reportKept(c, row.id);
         endSession(c);
         return c.body(null, 204);
     });

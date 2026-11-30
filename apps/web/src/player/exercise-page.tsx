@@ -7,6 +7,7 @@ import { A, useNavigate, useParams } from "@solidjs/router";
 import { createMemo, createResource, For, Match, Show, Switch, untrack } from "solid-js";
 import { sessionKnown } from "../account/session";
 import { ReadOnlyNotice, readOnly } from "../billing";
+import { track } from "../lib/analytics";
 import { api, isApiError } from "../lib/api";
 import { BadgeArt, exerciseBadge, RetiredBadge } from "../lib/badge";
 import { findExerciseView, findUnitView, finishExercise, library, openExercise } from "../state";
@@ -121,6 +122,8 @@ function Exercise(props: { id: string }) {
 
     const finish = (state: SessionState): PlayerFinish => {
         const result = finishExercise(id);
+        track("exercise_finished", id);
+        if (result.unitEarned) track("unit_badge_earned", id);
         const ex = () => view() ?? result.exercise;
         const unit = () => findUnitView(ex()?.unitSlug ?? "");
         // As the reference picks it: the first exercise in the unit's order that isn't done.
@@ -225,6 +228,10 @@ function Exercise(props: { id: string }) {
 /** Records the open once the player is shown. */
 function Opened(props: { id: string }) {
     openExercise(untrack(() => props.id));
+    track(
+        "exercise_started",
+        untrack(() => props.id),
+    );
     return null;
 }
 

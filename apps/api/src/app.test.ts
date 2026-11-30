@@ -5,6 +5,7 @@ import { type AppDeps, createApp } from "./app";
 import { loadConfig } from "./config";
 import { ApiFailure, readJson } from "./errors";
 import { silent } from "./log";
+import { standInSentry } from "./sentry";
 
 const WEB = "http://localhost:8142";
 
@@ -131,10 +132,47 @@ describe("errors", () => {
             requestId: id,
             method: "GET",
             path: "/boom",
+            route: "/boom",
+            userId: null,
         });
         expect(log).toHaveBeenCalledWith(
             expect.objectContaining({ level: "error", requestId: id, msg: "secret detail" }),
         );
+    });
+
+    it("reports the route pattern, not the filled-in path", async () => {
+        const report = vi.fn();
+        const a = app({ report });
+        a.get("/u/:handle", () => {
+            throw new Error("boom");
+        });
+        await a.request("/u/ada");
+        expect(report.mock.calls[0]?.[1]).toMatchObject({ path: "/u/ada", route: "/u/:handle" });
+    });
+
+    it("serves the Sentry stand-in's events with stand-ins on, filtered by request", async () => {
+        const sentry = standInSentry({ env: "development", release: "3f2a9c1" });
+        const a = app({
+            config: loadConfig({ WEB_URL: WEB, CELLWISE_STAND_INS: "1" }),
+            report: sentry.report,
+            sentryEvents: sentry.events ?? null,
+        });
+        const res = await a.request("/api/v1/catalog", {
+            headers: { "X-Cellwise-Test-Fault": "throw" },
+        });
+        expect(res.status).toBe(500);
+        const id = res.headers.get("x-request-id") ?? "";
+        const events = await a.request(`/api/v1/test/sentry?request=${id}`);
+        expect(await events.json()).toEqual([
+            {
+                release: "3f2a9c1",
+                environment: "development",
+                exception: { type: "Error", value: "Test fault" },
+                request: { id, method: "GET", route: "/api/v1/catalog" },
+            },
+        ]);
+        const none = await a.request("/api/v1/test/sentry?request=other");
+        expect(await none.json()).toEqual([]);
     });
 
     it("answers a thrown ApiFailure with its status and code, without reporting it", async () => {
