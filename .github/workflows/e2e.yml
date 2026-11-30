@@ -33,6 +33,14 @@ jobs:
                     - { project: web-webkit, browser: webkit, shard: 2, shards: 4 }
                     - { project: web-webkit, browser: webkit, shard: 3, shards: 4 }
                     - { project: web-webkit, browser: webkit, shard: 4, shards: 4 }
+                    - { project: content, browser: chromium, shard: 1, shards: 4 }
+                    - { project: content, browser: chromium, shard: 2, shards: 4 }
+                    - { project: content, browser: chromium, shard: 3, shards: 4 }
+                    - { project: content, browser: chromium, shard: 4, shards: 4 }
+                    - { project: content-webkit, browser: webkit, shard: 1, shards: 4 }
+                    - { project: content-webkit, browser: webkit, shard: 2, shards: 4 }
+                    - { project: content-webkit, browser: webkit, shard: 3, shards: 4 }
+                    - { project: content-webkit, browser: webkit, shard: 4, shards: 4 }
                     - { project: web-mobile, browser: chromium, shard: 1, shards: 4 }
                     - { project: web-mobile, browser: chromium, shard: 2, shards: 4 }
                     - { project: web-mobile, browser: chromium, shard: 3, shards: 4 }

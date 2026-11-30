@@ -22,8 +22,10 @@ they're tagged.
 | `site`        | Desktop Chrome, 1280x720       | `astro dev`                    | `tests/site`                                           |
 | `site-mobile` | Pixel 7                        | `astro dev`                    | `tests/site`                                           |
 | `site-build`  | Desktop Chrome, 1280x720       | `astro build`, `astro preview` | `tests/site/site-{skeleton,404,seo,og,unitpage}.spec.ts`, `tests/site-build` |
-| `web`         | Desktop Chrome, 1280x720       | `vite` dev server              | `tests/web`                                            |
-| `web-webkit`  | Desktop Safari                 | `vite` dev server              | `tests/web`                                            |
+| `web`         | Desktop Chrome, 1280x720       | `vite` dev server              | `tests/web` except the content playthrough             |
+| `web-webkit`  | Desktop Safari                 | `vite` dev server              | `tests/web` except the content playthrough             |
+| `content`     | Desktop Chrome, 1280x720       | `vite` dev server              | `tests/web/content-playthrough.spec.ts`, sharded apart |
+| `content-webkit` | Desktop Safari              | `vite` dev server              | `tests/web/content-playthrough.spec.ts`, sharded apart |
 | `web-firefox` | Desktop Firefox                | `vite` dev server              | `tests/web/{app-shell,grid-keys,fmt-*}.spec.ts`        |
 | `web-tablet`  | iPad Mini, portrait (768px)    | `vite` dev server              | `tests/web/{app-shell,grid-keys,fmt-*}.spec.ts`        |
 | `web-mobile`  | Pixel 7                        | `vite` dev server              | `tests/web`                                            |

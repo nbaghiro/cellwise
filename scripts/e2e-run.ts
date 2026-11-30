@@ -14,6 +14,7 @@ export const DEFAULT_PROJECTS = ["web", "site", "api", "cross"] as const;
 /** Every project that runs in Chromium, for surfaces the default projects don't cover. */
 export const CHROMIUM_PROJECTS = [
     ...DEFAULT_PROJECTS,
+    "content",
     "web-mobile",
     "site-mobile",
     "web-build",

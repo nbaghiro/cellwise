@@ -7,6 +7,7 @@ import { API_TARGET, PORTS, reuseServers, startsLocally, URLS } from "./urls";
 const CI = Boolean(process.env["CI"]);
 // Locally the installed Chrome runs the Chromium projects, so no browser download is needed.
 const chrome = CI ? {} : { channel: "chrome" };
+const PLAYTHROUGH = /content-playthrough\.spec\.ts$/;
 const desktop = { ...devices["Desktop Chrome"], ...chrome };
 const phone = { ...devices["Pixel 7"], ...chrome };
 
@@ -31,10 +32,29 @@ const projects: Project[] = [
         ],
         use: { ...desktop, baseURL: URLS.sitePreview },
     },
-    { name: "web", testDir: "tests/web", use: { ...desktop, baseURL: URLS.web } },
+    {
+        name: "web",
+        testDir: "tests/web",
+        testIgnore: PLAYTHROUGH,
+        use: { ...desktop, baseURL: URLS.web },
+    },
     {
         name: "web-webkit",
         testDir: "tests/web",
+        testIgnore: PLAYTHROUGH,
+        use: { ...devices["Desktop Safari"], baseURL: URLS.web },
+    },
+    // The whole catalogue played through, in projects of its own so CI can give it its own shards.
+    {
+        name: "content",
+        testDir: "tests/web",
+        testMatch: PLAYTHROUGH,
+        use: { ...desktop, baseURL: URLS.web },
+    },
+    {
+        name: "content-webkit",
+        testDir: "tests/web",
+        testMatch: PLAYTHROUGH,
         use: { ...devices["Desktop Safari"], baseURL: URLS.web },
     },
     {
@@ -86,7 +106,17 @@ const runs = (...names: string[]) =>
     requested.length === 0 || requested.some((p) => names.some((name) => glob(p).test(name)));
 
 const needs = {
-    web: runs("web", "web-webkit", "web-firefox", "web-tablet", "web-mobile", "cross", "visual"),
+    web: runs(
+        "web",
+        "web-webkit",
+        "web-firefox",
+        "web-tablet",
+        "web-mobile",
+        "content",
+        "content-webkit",
+        "cross",
+        "visual",
+    ),
     webPreview: runs("web-build"),
     site: runs("site", "site-mobile", "cross", "visual"),
     sitePreview: runs("site-build"),
